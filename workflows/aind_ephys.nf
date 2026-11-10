@@ -19,9 +19,9 @@ include { buildFullParams; writeFullParams; stepSections; sorterSteps; vendoredV
 workflow AIND_EPHYS {
 
     main:
-    def usage = "Usage: nextflow run main.nf -profile <runtime> --ecephys_path <session folder or s3:// URL> [--sorter <sorter>]"
-    // input: --ecephys_path, else --ecephys_url, else the DATA_PATH environment variable
-    def data_path = params.ecephys_path ?: params.ecephys_url ?: System.getenv('DATA_PATH')
+    def usage = "Usage: nextflow run main.nf -profile <runtime> --ecephys_path <session folder> [--sorter <sorter>]"
+    // input: the session folder
+    def data_path = params.ecephys_path
     if( !data_path ) {
         error "No input data. ${usage}"
     }
@@ -30,7 +30,7 @@ workflow AIND_EPHYS {
     if( !System.getenv('RESULTS_PATH') && workflow.outputDir.name == 'null' ) {
         error "No results directory: set the RESULTS_PATH environment variable or pass -output-dir <dir>. ${usage}"
     }
-    println "DATA_PATH: ${data_path}"
+    println "ECEPHYS PATH: ${data_path}"
     println "OUTPUT DIR: ${workflow.outputDir}"
 
     def built = buildFullParams(data_path)
@@ -41,7 +41,6 @@ workflow AIND_EPHYS {
     }
     def full_params_file = writeFullParams(full_params)
     println "PIPELINE VERSION: ${workflow.manifest.version}"
-    println "CONTAINER TAG: ${params.container_tag ?: workflow.manifest.version}"
     println "Using RUNMODE: ${params.runmode}"
     println "Using SORTER: ${sorter}"
 
@@ -52,7 +51,6 @@ workflow AIND_EPHYS {
     def provenance = [
         pipeline_url: workflow.manifest.homePage,
         pipeline_version: workflow.manifest.version,
-        container_tag: params.container_tag ?: workflow.manifest.version,
         sorter: sorter,
         runmode: params.runmode,
         command_line: workflow.commandLine,
@@ -60,7 +58,7 @@ workflow AIND_EPHYS {
         parameters: [
             // step parameters from nextflow.config, -params-file and dotted CLI overrides
             // (before --extra_params, the legacy *_args strings and the adjustments above)
-            params_file_content: [pipeline_version: params.pipeline_version] + stepSections()
+            params_file_content: stepSections()
                 .findAll { section -> params.containsKey(section) && params.get(section) != null }
                 .collectEntries { section -> [(section): params.get(section)] },
             effective_params: full_params

@@ -4,9 +4,8 @@ One process per `<tool>/<step>/main.nf`. Each image is built from the `Dockerfil
 `environment.yml` in its tool folder; `environment.yml` is the exact package lock (recovered
 from the published 1.5.0 image) and the Dockerfile installs it as-is (`pip install --no-deps`).
 Base images are pinned by digest. Every image is published as
-`ghcr.io/allenneuraldynamics/<image>:<tag>`; the tag is `--container_tag`, else the
-`CONTAINER_TAG` environment variable, else the pipeline version (`manifest.version` in
-`nextflow.config`).
+`ghcr.io/allenneuraldynamics/<image>:<tag>`; the tag is the pipeline version
+(`manifest.version` in `nextflow.config`).
 
 | Image | Folder (Dockerfile + environment.yml) | Base | Processes |
 |---|---|---|---|

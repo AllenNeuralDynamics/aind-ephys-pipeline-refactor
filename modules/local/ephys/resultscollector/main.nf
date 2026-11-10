@@ -35,8 +35,8 @@ process EPHYS_RESULTSCOLLECTOR {
     #!/usr/bin/env bash
     set -e
 
-    # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${task.ext.n_jobs ?: task.cpus}
+    # N_JOBS for the step: the CPUs of this task
+    export N_JOBS_EXT=${task.cpus}
     export PIPELINE_VERSION=${workflow.manifest.version}
     export PIPELINE_URL=${workflow.manifest.homePage}
 

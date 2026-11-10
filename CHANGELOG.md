@@ -1,4 +1,4 @@
-# AllenNeuralDynamics/aind-ephys-pipeline: Changelog
+# AllenNeuralDynamics/aind-ephys-pipeline-refactor: Changelog
 
 All notable changes to the pipeline are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
@@ -12,7 +12,7 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   `nextflow_schema.json`, `conf/base.config`, `workflows/aind_ephys.nf`, `subworkflows/local/` (`spikesort`,
   `utils_aind_ephys`) and one process per `modules/local/<tool>/<step>/main.nf` (e.g. `EPHYS_PREPROCESSING`,
   `KILOSORT4_SPIKESORT`, `NWB_UNITS`). Run it with `nextflow run main.nf` or
-  `nextflow run AllenNeuralDynamics/aind-ephys-pipeline -r <version>`.
+  `nextflow run AllenNeuralDynamics/aind-ephys-pipeline-refactor -r <version>`.
 - The code of each step is a script in `bin/` (`bin/<step>.py`), copied from its repository's `run_capsule.py` at a
   pinned commit; a header records the repository, commit and licence. Each module declares its inputs, which
   Nextflow stages into the task directory under their own names, and passes them to the script as arguments
@@ -21,20 +21,20 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   Tasks no longer clone the step repositories at run time.
 - A single `nextflow.config` holds every parameter with its default (pipeline options and step parameters) and the
   profiles; `nextflow_schema.json` describes and validates every parameter when the pipeline starts.
-- Input is given with `--ecephys_path` (else `--ecephys_url`, else `DATA_PATH`). Results go to the pipeline's
+- Input is given with `--ecephys_path`, the path to the session folder (required). Results go to the pipeline's
   `outputDir` (`RESULTS_PATH`, or `-output-dir <dir>`; one is required), published with Nextflow workflow outputs
   (`publish:` / `output {}` in `main.nf`) instead of per-process `publishDir`.
 - `-params-file` is merged over the defaults: a parameter file only needs the values to change. A postprocessing
   extension is switched off by setting it to `null` (`random_spikes` and `templates` are required).
 - Step parameters can be overridden with dotted parameters (`--preprocessing.filter_type bandpass`) or packed into
   `--extra_params`; the legacy `--<step>_args` strings still work.
-- The pipeline version is `manifest.version` in `nextflow.config`; the container tag defaults to it unless
-  `--container_tag` or `CONTAINER_TAG` is set. The image of every process is set in one place, the `CONTAINERS`
+- The pipeline version is `manifest.version` in `nextflow.config`, and the container images are tagged with it. The
+  image of every process is set in one place, the `CONTAINERS`
   section of `nextflow.config`, instead of in each module.
 - Exactly one compute label per process (`process_cpu`, `process_gpu`) in `conf/base.config`, with CPUs and memory
-  sized per step and capped by `--max_cpus`, `--max_memory` and `--max_time`.
+  sized per step. Each step runs as many parallel jobs as its task has CPUs.
 - GPU isolation: only the GPU sorters (Kilosort2.5, Kilosort4, DARTsort) get a GPU, and they stop with an error if
-  none is visible (`nvidia-smi` check) instead of falling back to the CPU. `--gpu_id` pins them to one device.
+  none is visible (`nvidia-smi` check) instead of falling back to the CPU.
 - Tasks killed for lack of memory or time (exit codes 130-145, 104, 175) are retried twice with more memory and
   time.
 - Profiles: `docker`, `apptainer` and `singularity` (local executor). Site settings are added with
@@ -57,6 +57,12 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
 
 ### Removed
 
+- Pipeline options: `--ecephys_url` and the `DATA_PATH` environment variable (the input is `--ecephys_path`),
+  `--container_tag` and the `CONTAINER_TAG` environment variable (images are tagged with the pipeline version),
+  `--n_jobs` (each step uses its task's CPUs), `--pipeline_version` (also gone from `full_params.json` and the
+  test parameter files), `--pass_pipeline_paths` (`results_collector.pipeline_results_path` is always filled in
+  with `outputDir`; `pipeline_data_path` is only set from the step parameters), and the compute options
+  `--max_cpus`, `--max_memory`, `--max_time` (no `resourceLimits`) and `--gpu_id`.
 - The `extra_installs` parameter: nothing is installed while the pipeline runs; every package is in the images'
   `environment.yml` locks. `mtscomp` (reader of compressed SpikeGLX `.cbin` data) is added to the base and NWB
   images, which read the raw data.

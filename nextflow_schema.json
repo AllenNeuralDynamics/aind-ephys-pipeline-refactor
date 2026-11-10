@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/AllenNeuralDynamics/aind-ephys-pipeline/main/nextflow_schema.json",
+    "$id": "https://raw.githubusercontent.com/AllenNeuralDynamics/aind-ephys-pipeline-refactor/main/nextflow_schema.json",
     "title": "AIND Ephys Pipeline parameters",
     "description": "Electrophysiology analysis pipeline with SpikeInterface",
     "type": "object",
@@ -9,30 +9,23 @@
             "title": "Input/output options",
             "type": "object",
             "fa_icon": "fas fa-terminal",
-            "description": "Where the session is read from. Results go to outputDir: the RESULTS_PATH environment variable, or -output-dir <dir>.",
+            "description": "The session folder to process. Results go to outputDir: the RESULTS_PATH environment variable, or -output-dir <dir>.",
             "properties": {
                 "ecephys_path": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Session folder or s3:// URL. Falls back to --ecephys_url, then the DATA_PATH environment variable.",
+                    "type": "string",
+                    "description": "Path to the session folder (local path or s3:// URL).",
                     "format": "path"
-                },
-                "ecephys_url": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Alternative to --ecephys_path (older name)."
                 }
-            }
+            },
+            "required": [
+                "ecephys_path"
+            ]
         },
         "pipeline_options": {
             "title": "Pipeline options",
             "type": "object",
             "fa_icon": "fas fa-cogs",
-            "description": "Sorter, run mode, containers and step execution.",
+            "description": "Sorter and run mode.",
             "properties": {
                 "sorter": {
                     "type": "string",
@@ -54,31 +47,6 @@
                         "fast"
                     ],
                     "default": "full"
-                },
-                "container_tag": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Tag of the ghcr.io/allenneuraldynamics images. Default: CONTAINER_TAG environment variable, else the pipeline version (manifest.version)."
-                },
-                "n_jobs": {
-                    "type": [
-                        "integer",
-                        "null"
-                    ],
-                    "description": "N_JOBS for the steps. Default: the task's cpus."
-                },
-                "pass_pipeline_paths": {
-                    "type": "boolean",
-                    "description": "Pass DATA_PATH / RESULTS_PATH to the results collector and QC (turn off when RESULTS_PATH changes every run, so the results collector can be cached).",
-                    "default": true
-                },
-                "pipeline_version": {
-                    "type": "string",
-                    "description": "Version of the pipeline the step parameters are compatible with.",
-                    "pattern": "^1\\.5\\.[0-9]+$",
-                    "default": "1.5.0"
                 }
             }
         },
@@ -178,35 +146,6 @@
                         "null"
                     ],
                     "description": "Legacy overrides for the quality_control_collector step: \"--key value --other_key value\"."
-                }
-            }
-        },
-        "compute_options": {
-            "title": "Compute options",
-            "type": "object",
-            "fa_icon": "fas fa-microchip",
-            "description": "Caps for every resource request (conf/base.config). Default: this machine.",
-            "properties": {
-                "max_cpus": {
-                    "type": "integer",
-                    "description": "Maximum cpus per task."
-                },
-                "max_memory": {
-                    "type": "string",
-                    "description": "Maximum memory per task, e.g. '128.GB'.",
-                    "pattern": "^\\d+(\\.\\d+)?\\.?\\s*(K|M|G|T)?B$"
-                },
-                "max_time": {
-                    "type": "string",
-                    "description": "Maximum time per task, e.g. '240.h'.",
-                    "pattern": "^(\\d+\\.?\\s*(s|m|h|d|day)\\s*)+$"
-                },
-                "gpu_id": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Pin GPU tasks to one device id (docker / apptainer)."
                 }
             }
         },
@@ -1772,7 +1711,7 @@
                                 "null"
                             ],
                             "default": null,
-                            "description": "Pipeline input data path. If null, set from the pipeline DATA_PATH."
+                            "description": "Pipeline input data path to remap recording paths relative to. If null, paths are not remapped."
                         },
                         "pipeline_results_path": {
                             "type": [
@@ -1904,7 +1843,7 @@
                                 "null"
                             ],
                             "default": null,
-                            "description": "Pipeline input data path. If null, set from the pipeline DATA_PATH."
+                            "description": "Pipeline input data path to remap recording paths relative to. If null, paths are not remapped."
                         }
                     }
                 },
@@ -3410,9 +3349,6 @@
         },
         {
             "$ref": "#/$defs/step_parameter_strings"
-        },
-        {
-            "$ref": "#/$defs/compute_options"
         },
         {
             "$ref": "#/$defs/step_parameters"

@@ -1,7 +1,7 @@
 #!/usr/bin/env nextflow
 /*
  * AIND Ephys Pipeline
- * https://github.com/AllenNeuralDynamics/aind-ephys-pipeline
+ * https://github.com/AllenNeuralDynamics/aind-ephys-pipeline-refactor
  *
  * Usage:
  *   nextflow run main.nf -profile docker --ecephys_path /path/to/session [--sorter kilosort4]

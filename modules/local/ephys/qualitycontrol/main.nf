@@ -28,8 +28,8 @@ process EPHYS_QUALITYCONTROL {
     #!/usr/bin/env bash
     set -e
 
-    # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${task.ext.n_jobs ?: task.cpus}
+    # N_JOBS for the step: the CPUs of this task
+    export N_JOBS_EXT=${task.cpus}
 
     # repository and commit the step code comes from (recorded in its processing metadata)
     export CODE_REPO=\$(sed -n 's/^# vendored-from: //p' "\$(command -v quality_control.py)")

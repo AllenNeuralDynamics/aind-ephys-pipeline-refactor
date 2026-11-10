@@ -159,7 +159,7 @@ def buildFullParams(String data_path) {
     def schema_file = "${projectDir}/nextflow_schema.json"
     def schema = new groovy.json.JsonSlurper().parseText(file(schema_file).text)
 
-    def step_params = [pipeline_version: params.pipeline_version]
+    def step_params = [:]
     stepSections().each { section ->
         if (params.containsKey(section) && params.get(section) != null) step_params[section] = deepCopy(params.get(section))
     }
@@ -184,7 +184,7 @@ def buildFullParams(String data_path) {
     // Spikesorting: params.spikesorting.sorter wins over --sorter
     def sorter = step_params.spikesorting?.sorter ?: (params.sorter ?: 'kilosort4')
 
-    // Start from the step parameters (keeps pipeline_version, ...) and replace every step
+    // Start from the step parameters and replace every step
     // section with the version merged with the legacy CLI `*_args` strings
     def full_params = deepCopy(step_params)
     legacyArgParams().each { section, cli_name ->
@@ -194,14 +194,8 @@ def buildFullParams(String data_path) {
     full_params.spikesorting = (full_params.spikesorting ?: [:]) + [sorter: sorter]
     full_params.spikesorting[sorter] = buildStepArgs(step_params.spikesorting?.get(sorter), 'spikesorting_args')
 
-    // Fill in pipeline paths unless set explicitly in the params
-    if (params.pass_pipeline_paths) {
-        def env_data_path = System.getenv('DATA_PATH')
-        def env_results_path = workflow.outputDir.toString()   // where the results are published
-        full_params.results_collector.pipeline_data_path = full_params.results_collector.pipeline_data_path ?: env_data_path
-        full_params.results_collector.pipeline_results_path = full_params.results_collector.pipeline_results_path ?: env_results_path
-        full_params.quality_control.pipeline_data_path = full_params.quality_control.pipeline_data_path ?: env_data_path
-    }
+    // Where the results are published (outputDir), unless set explicitly in the params
+    full_params.results_collector.pipeline_results_path = full_params.results_collector.pipeline_results_path ?: workflow.outputDir.toString()
 
     // Parameters merge over the defaults, so an extension is switched off by setting it to null
     if (full_params.postprocessing?.extensions instanceof Map) {
@@ -240,8 +234,8 @@ def buildFullParams(String data_path) {
     }
     println "Logging acquisition_name: ${full_params.logging.acquisition_name}"
 
-    // Validate the final map (params + legacy args + runmode/log/path adjustments)
-    def full_errors = validate(deepCopy(full_params), schema_file, exitOnError: false)
+    // Validate the final map (params + legacy args + runmode/log/path adjustments), with the pipeline options
+    def full_errors = validate(coerceToSchema(pipelineParams(schema), schemaRoot(schema), schema) + deepCopy(full_params), schema_file, exitOnError: false)
     if (full_errors) {
         error "Invalid full parameters:\n" + full_errors.collect { err -> "  * ${err}" }.join('\n')
     }

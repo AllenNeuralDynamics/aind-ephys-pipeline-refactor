@@ -1,4 +1,4 @@
-# AllenNeuralDynamics/aind-ephys-pipeline
+# AllenNeuralDynamics/aind-ephys-pipeline-refactor
 
 ## Introduction
 
@@ -69,8 +69,8 @@ flowchart LR
 Run the pipeline on a session folder with Docker:
 
 ```bash
-git clone https://github.com/AllenNeuralDynamics/aind-ephys-pipeline.git
-cd aind-ephys-pipeline
+git clone https://github.com/AllenNeuralDynamics/aind-ephys-pipeline-refactor.git
+cd aind-ephys-pipeline-refactor
 
 nextflow run main.nf \
     -profile docker \
@@ -81,7 +81,7 @@ nextflow run main.nf \
 or without cloning, from GitHub:
 
 ```bash
-nextflow run AllenNeuralDynamics/aind-ephys-pipeline -r <version> \
+nextflow run AllenNeuralDynamics/aind-ephys-pipeline-refactor -r <version> \
     -profile docker \
     --ecephys_path /path/to/session \
     -output-dir /path/to/results
@@ -117,7 +117,7 @@ The code of each step is developed in its own repository under
 ## Contributions and support
 
 If you would like to contribute to this pipeline, or if you find a bug or need help, please open an issue
-on [GitHub](https://github.com/AllenNeuralDynamics/aind-ephys-pipeline/issues).
+on [GitHub](https://github.com/AllenNeuralDynamics/aind-ephys-pipeline-refactor/issues).
 
 ## Citations
 

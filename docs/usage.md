@@ -1,4 +1,4 @@
-# AllenNeuralDynamics/aind-ephys-pipeline: Usage
+# AllenNeuralDynamics/aind-ephys-pipeline-refactor: Usage
 
 ## Introduction
 
@@ -29,9 +29,8 @@ not threads within one task.
 
 ## Input
 
-The input session is given with `--ecephys_path` (a local folder or an `s3://` URL). If it is not set, the pipeline
-uses `--ecephys_url`, and then the `DATA_PATH` environment variable. The session is staged into every task as
-`data/ecephys_session`.
+The input session is given with `--ecephys_path`, the path to the session folder (a local folder or an `s3://`
+URL); it is required. The session is staged into every task as `ecephys_session`.
 
 The format of the session is selected with the `job_dispatch.input` step parameter
 (`--job_dispatch.input <format>`):
@@ -114,21 +113,21 @@ results/             # Pipeline results (outputDir: -output-dir, or RESULTS_PATH
 The results go to the pipeline's `outputDir`, set in `nextflow.config` from the `RESULTS_PATH` environment variable;
 `-output-dir <dir>` on the command line overrides it. One of the two is required: without them the pipeline stops
 before running anything. Every published output (see [output.md](output.md)) is copied there, as declared in the
-`output {}` block of `main.nf`. The input and output can therefore also be given as environment variables:
+`output {}` block of `main.nf`. The output can therefore also be given as an environment variable:
 
 ```bash
-DATA_PATH=/path/to/session RESULTS_PATH=/path/to/results nextflow run main.nf -profile docker
+RESULTS_PATH=/path/to/results nextflow run main.nf -profile docker --ecephys_path /path/to/session
 ```
 
 Since `main.nf` is at the repository root, the pipeline can also be run straight from GitHub. Pin a release with
 `-r` so that the same code and containers are used every time:
 
 ```bash
-nextflow run AllenNeuralDynamics/aind-ephys-pipeline -r <version> -profile docker --ecephys_path /path/to/session
+nextflow run AllenNeuralDynamics/aind-ephys-pipeline-refactor -r <version> -profile docker --ecephys_path /path/to/session
 ```
 
 Nextflow caches the pipeline code; get the latest version of a branch with
-`nextflow pull AllenNeuralDynamics/aind-ephys-pipeline`.
+`nextflow pull AllenNeuralDynamics/aind-ephys-pipeline-refactor`.
 
 Add `-resume` to restart a run, reusing the tasks that have already completed. The pipeline keeps the parameter
 file it gives to the steps unchanged between runs when the parameters do not change, so `-resume` caches as
@@ -141,10 +140,9 @@ expected.
 ### Reproducibility
 
 The pipeline version is `manifest.version` in `nextflow.config`. The container images are tagged with that
-version by default, so a given pipeline version always runs the same images and the same vendored step code.
-Use `--container_tag <tag>` (or the `CONTAINER_TAG` environment variable) to run other images, e.g.
-`--container_tag 1.5.0-rc1`. The image of every process is set in one place, the `CONTAINERS` section of
-`nextflow.config` (one `withName` selector per image); edit it there to use another registry or image.
+version, so a given pipeline version always runs the same images and the same vendored step code. The image of
+every process is set in one place, the `CONTAINERS` section of `nextflow.config` (one `withName` selector per
+image); edit it there to use another registry, image or tag.
 
 ## Profiles
 
@@ -164,19 +162,17 @@ nextflow -log ./results/nextflow/nextflow.log \
     run main.nf -profile docker \
     --ecephys_path /path/to/session \
     -output-dir ./results \
-    --n_jobs 8 -resume
+    -resume
 ```
 
-Nextflow only runs as many tasks at once as fit in the machine's CPUs and memory. Task requests are capped by
-`--max_cpus`/`--max_memory`/`--max_time`, which default to the size of the local machine. On a machine with
-several GPUs, `--gpu_id <id>` pins the GPU steps to one device.
+Nextflow only runs as many tasks at once as fit in the machine's CPUs and memory.
 
 ## Parameters
 
 Every parameter and its default is defined in the `params {}` block of [`nextflow.config`](../nextflow.config) and
 described in [`nextflow_schema.json`](../nextflow_schema.json). There are two kinds:
 
-- **pipeline options** (input/output, sorter, run mode, compute caps), given as `--<name> <value>`;
+- **pipeline options** (input, sorter, run mode), given as `--<name> <value>`;
 - **step parameters**, one nested section per step (`job_dispatch`, `preprocessing`, `spikesorting`,
   `postprocessing`, `curation`, `visualization`, `nwb_ecephys`, `nwb_units`, `results_collector`,
   `quality_control`, `quality_control_collector`, `logging`). They are assembled into a single parameter file that
@@ -186,18 +182,9 @@ described in [`nextflow_schema.json`](../nextflow_schema.json). There are two ki
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `--ecephys_path` | `null` | Session folder or `s3://` URL. Falls back to `--ecephys_url`, then the `DATA_PATH` environment variable. |
-| `--ecephys_url` | `null` | Alternative to `--ecephys_path` (older name). |
+| `--ecephys_path` | required | Path to the session folder (local path or `s3://` URL). |
 | `--sorter` | `kilosort4` | Spike sorter: `kilosort25`, `kilosort4`, `spykingcircus2`, `lupin` or `dartsort`. `spikesorting.sorter` wins when set. |
 | `--runmode` | `full` | `fast` skips motion correction, LFP export, principal components and spike locations. |
-| `--container_tag` | `CONTAINER_TAG`, else the pipeline version | Tag of the `ghcr.io/allenneuraldynamics` images. |
-| `--n_jobs` | the task's cpus | `N_JOBS` used within each step. |
-| `--pass_pipeline_paths` | `true` | Pass `DATA_PATH` / `RESULTS_PATH` to the results collector and QC steps (`results_collector.pipeline_data_path`, `results_collector.pipeline_results_path`, `quality_control.pipeline_data_path`), unless set in the step parameters. |
-| `--pipeline_version` | `1.5.0` | Version of the pipeline the step parameters are compatible with. |
-| `--max_cpus` | this machine | Maximum cpus per task. |
-| `--max_memory` | this machine | Maximum memory per task, e.g. `128.GB`. |
-| `--max_time` | `240.h` | Maximum time per task. |
-| `--gpu_id` | `null` | Pin GPU tasks to one device id (Docker / Apptainer / Singularity). |
 | `--extra_params` | `null` | Dotted step parameter overrides in one string (see below). |
 | `--<step>_args` | `null` | Legacy per-step override strings (see below). |
 
@@ -335,7 +322,6 @@ A full example:
 ```bash
 nextflow run main.nf -profile docker \
     --ecephys_path /path/to/session \
-    --n_jobs 16 \
     --sorter kilosort4 \
     --job_dispatch.input spikeglx \
     --job_dispatch.debug true --job_dispatch.debug_duration 120 \
@@ -378,16 +364,15 @@ CPUs are fixed per step and memory grows with the attempt number:
 - **GPU isolation**: only `process_gpu` tasks get access to a GPU (`--gpus` with Docker, `--nv` with
   Apptainer/Singularity, and `accelerator = 1`, which makes AWS Batch attach one GPU to the job). Before the task
   runs, an `nvidia-smi` check stops it if no GPU is visible (on the host locally, inside the container on AWS
-  Batch; skipped where `nvidia-smi` is not installed). `--gpu_id <id>` pins GPU tasks to one device.
+  Batch; skipped where `nvidia-smi` is not installed).
   `process_cpu` tasks start without GPU access.
 - **Shared memory**: with Docker (including AWS Batch, where `docker.runOptions` is not used) every task gets a
   16 GB `/dev/shm` and `--memory-swappiness 20` (`containerOptions` in `conf/base.config`); SpikeInterface's
   multiprocessing needs more than Docker's 64 MB default.
 - **Retries**: tasks that exit with codes 130-145 (killed, e.g. out of memory or time), 104 or 175 are retried twice
   with more memory and time. Any other failure lets the running tasks finish and stops the pipeline.
-- **Caps**: no request ever exceeds `--max_cpus`, `--max_memory` and `--max_time`.
 
-`--n_jobs` sets the number of parallel jobs within a step; by default it is the task's CPUs.
+Each step runs as many parallel jobs as its task has CPUs (`N_JOBS_EXT`).
 
 ### Data movement on AWS Batch
 
@@ -416,7 +401,7 @@ process {
 nextflow run main.nf -profile apptainer -c site.config ...
 ```
 
-Pipeline and step parameters can also be set in such a file (e.g. `params.n_jobs = 8`).
+Pipeline and step parameters can also be set in such a file (e.g. `params.sorter = 'spykingcircus2'`).
 
 ### Figpack
 
@@ -544,8 +529,8 @@ check that you are running the current version of the pipeline with Nextflow 25.
 
 ### `ERROR: <PROCESS> needs an NVIDIA GPU ... but none is visible`
 
-A GPU sorter (Kilosort2.5, Kilosort4, DARTsort) ran on a host without a visible GPU. Use a GPU machine, check
-`--gpu_id`, or choose a CPU sorter (`--sorter spykingcircus2` or `--sorter lupin`).
+A GPU sorter (Kilosort2.5, Kilosort4, DARTsort) ran on a host without a visible GPU. Use a GPU machine or choose
+a CPU sorter (`--sorter spykingcircus2` or `--sorter lupin`).
 
 ### `OSError: Unable to synchronously open file`
 

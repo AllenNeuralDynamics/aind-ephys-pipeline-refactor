@@ -1,4 +1,4 @@
-# AllenNeuralDynamics/aind-ephys-pipeline: Output
+# AllenNeuralDynamics/aind-ephys-pipeline-refactor: Output
 
 ## Introduction
 
@@ -134,7 +134,7 @@ Zarr by default (`nwb_ecephys.backend`: `zarr` or `hdf5`). Published to `nwb/`.
 
 `EPHYS_PROVENANCE` writes `provenance.json` at the root of the results directory, with:
 
-- the pipeline URL and version, the container tag, the sorter, the run mode and the command line
+- the pipeline URL and version (also the tag of the container images), the sorter, the run mode and the command line
 - the repository and commit of every step used in the run (from the header of `bin/<step>.py`; only the selected
   sorter is listed)
 - the parameters: the step parameters from `nextflow.config`, `-params-file` and dotted overrides
