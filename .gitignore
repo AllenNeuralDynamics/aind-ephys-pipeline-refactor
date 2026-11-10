@@ -1,0 +1,26 @@
+# Data, builds, results, and work directories
+# (explicit names: the pipeline is at the repository root, so /*work*/ would match workflows/ and subworkflows/)
+/data/
+/data[_-]*/
+/*[_-]data/
+/work/
+/work[_-]*/
+/*[_-]work/
+**/work/
+/results/
+/results[_-]*/
+/*[_-]results/
+**/.nextflow*
+tests/.nfs*
+tests/*.sh
+tests/*.json
+tests/sample_dataset/nwb/
+tests/sample_dataset/spikeinterface/
+tests/sample_dataset/nwb_*/
+tests/sample_dataset/spikeinterface_*/
+tests/sample_dataset/**results
+
+# User-specific files (site configs added with -c by the test scripts)
+nextflow_local_custom.config
+.idea
+.claude
