@@ -9,8 +9,8 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
 ### Changed
 
 - The pipeline follows the [nf-core](https://nf-co.re/) layout at the repository root: `main.nf`, `nextflow.config`,
-  `nextflow_schema.json`, `conf/base.config`, `workflows/aind_ephys.nf`, `subworkflows/local/` (`spikesort`,
-  `utils_aind_ephys`) and one process per `modules/local/<tool>/<step>/main.nf` (e.g. `EPHYS_PREPROCESSING`,
+  `nextflow_schema.json`, `conf/base.config`, `workflows/aind_ephys.nf`, `subworkflows/local/spikesort` and one
+  process per `modules/local/<tool>/<step>/main.nf` (e.g. `EPHYS_PREPROCESSING`,
   `KILOSORT4_SPIKESORT`, `NWB_UNITS`). Run it with `nextflow run main.nf` or
   `nextflow run AllenNeuralDynamics/aind-ephys-pipeline-refactor -r <version>`.
 - The code of each step is a script in `bin/` (`bin/<step>.py`), part of this pipeline; its header carries the
@@ -20,14 +20,20 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   carry a `meta` map (`[id: job_<n>]`) and are joined by it, so each task receives only its own recording's files.
   Tasks no longer clone the step repositories at run time.
 - A single `nextflow.config` holds every parameter with its default (pipeline options and step parameters) and the
-  profiles; `nextflow_schema.json` describes and validates every parameter when the pipeline starts.
+  profiles; `nextflow_schema.json` describes every parameter, and nf-schema's `validateParameters()` checks them when
+  the pipeline starts (an unknown parameter stops the run).
+- Parameters are passed to the steps as command-line flags: each module passes its step section's values to its
+  script, one flag per value named like the parameter inside its section
+  (`params.spikesorting.kilosort4.sorter.batch_size` -> `spikesort_kilosort4.py --sorter.batch_size 60000`), and
+  the script rebuilds the parameter dictionary it uses from them. This replaces the parameter file
+  (`full_params.json`, built by `subworkflows/local/utils_aind_ephys`) that every step read with `--params`.
 - Input is given with `--ecephys_path`, the path to the session folder (required). Results go to the pipeline's
   `outputDir` (`RESULTS_PATH`, or `-output-dir <dir>`; one is required), published with Nextflow workflow outputs
   (`publish:` / `output {}` in `main.nf`) instead of per-process `publishDir`.
 - `-params-file` is merged over the defaults: a parameter file only needs the values to change. A postprocessing
   extension is switched off by setting it to `null` (`random_spikes` and `templates` are required).
-- Step parameters can be overridden with dotted parameters (`--preprocessing.filter_type bandpass`) or packed into
-  `--extra_params`; the legacy `--<step>_args` strings still work.
+- Step parameters are overridden like any Nextflow parameter: dotted parameters (`--preprocessing.filter_type
+  bandpass`) or `-params-file`.
 - The pipeline version is `manifest.version` in `nextflow.config`, and the container images are tagged with it. The
   image of every process is set in one place, the `CONTAINERS`
   section of `nextflow.config`, instead of in each module.
@@ -45,7 +51,7 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   `-c site.config` on top of the pipeline configuration.
 - Each container image is built from a `Dockerfile` and an `environment.yml` with exact package locks in
   `modules/local/<tool>/` (`ephys`, `kilosort25`, `kilosort4`, `dartsort`, `nwb`); base images are pinned by digest.
-- `provenance.json` records the pipeline version, the run settings and the effective parameters.
+- `provenance.json` records the pipeline version, the sorter, the command line and the parameters of the run.
 - `export_default_params.py` moved from `scripts/` to `tests/`.
 - The documentation is now `README.md`, `docs/usage.md`, `docs/output.md` and this changelog.
 
@@ -60,6 +66,19 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
 
 ### Removed
 
+- The parameter plumbing: `buildFullParams` and its helpers (`subworkflows/local/utils_aind_ephys`), the
+  `full_params.json` parameter file and the `--params` argument of every step; `--extra_params` and the legacy
+  `--<step>_args` / `--visualization_kwargs` strings; `--runmode` (set its few parameters instead, see
+  docs/usage.md); `spikesorting.sorter` (use `--sorter`); the `logging` section and the log-schema option (every
+  step logs to stdout).
+- Parameters that could not be passed as single values or had no effect: `preprocessing.custom_preprocessing_pipeline`
+  and the empty keyword maps (`motion_correction.*_kwargs`, SpykingCircus2 `method_kwargs` / `pipeline_kwargs` /
+  `job_kwargs`, Lupin `preprocessing_dict` / `job_kwargs`; the scripts use `{}` as before), the postprocessing
+  extensions without parameters (`templates`, `spike_amplitudes`, `amplitude_scalings`, `valid_unit_periods`; always
+  computed), `nwb_ecephys.lfp.*` (never read), `quality_control.pipeline_data_path` (never read),
+  `results_collector.pipeline_results_path` (the module passes `outputDir`), and the DARTsort sorter values the
+  script always overwrote (`matching_threshold`, `initial_threshold`, `subsampling_presence`, `postprocessing`,
+  `n_jobs_small`). `job_dispatch.spikeinterface_info` is now the path to a JSON file (or JSON text).
 - Pipeline options: `--ecephys_url` and the `DATA_PATH` environment variable (the input is `--ecephys_path`),
   `--container_tag` and the `CONTAINER_TAG` environment variable (images are tagged with the pipeline version),
   `--n_jobs` (each step uses its task's CPUs), `--pipeline_version` (also gone from `full_params.json` and the

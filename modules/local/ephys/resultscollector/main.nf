@@ -15,7 +15,6 @@ process EPHYS_RESULTSCOLLECTOR {
     path curation
     path visualization
     path data_process
-    path params_file
 
     output:
     path '{preprocessed,postprocessed,spikesorted,curated}', emit: collected
@@ -49,7 +48,8 @@ process EPHYS_RESULTSCOLLECTOR {
         ${visualization_arg} \\
         --pipeline-url ${workflow.manifest.homePage} \\
         --pipeline-version ${workflow.manifest.version} \\
-        --params ${params_file}
+        --pipeline_data_path '${params.results_collector.pipeline_data_path}' \\
+        --pipeline_results_path '${workflow.outputDir}'
 
     echo "[${task.tag}] completed!"
     """

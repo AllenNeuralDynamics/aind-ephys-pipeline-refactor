@@ -37,10 +37,28 @@ from aind_data_schema.components.identifiers import Code
 from aind_data_schema_models.process_names import ProcessName
 
 
-
 LABEL_CHOICES = ["good", "mua", "noise"]
 
-cli = argparse.ArgumentParser(description="visualization step of the AIND ephys pipeline")
+def value(text):
+    """A parameter value as given on the command line: null, true/false, a number, or text."""
+    if text == "null":
+        return None
+    if text in ("true", "false"):
+        return text == "true"
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
+
+
+def listval(values):
+    """A list parameter; None when the list was given as null."""
+    return None if values == [None] else values
+
+
+cli = argparse.ArgumentParser(description="visualization step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="*", default=[])
 cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True)
@@ -49,7 +67,26 @@ cli.add_argument("--motion", dest="motion", nargs="*", default=[])
 cli.add_argument("--postprocessed", dest="postprocessed", nargs="*", default=[])
 cli.add_argument("--unit-labels", dest="unit_labels", nargs="*", default=[])
 cli.add_argument("--data-process-spikesorting", dest="data_process_spikesorting", nargs="*", default=[])
-cli.add_argument("--params", dest="params", required=True)
+# step parameters: one flag per value (defaults in nextflow.config)
+cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
+cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
+cli.add_argument("--timeseries.n_snippets_per_segment", type=value, required=True)
+cli.add_argument("--timeseries.snippet_duration_s", type=value, required=True)
+cli.add_argument("--drift.detection.peak_sign", type=value, required=True)
+cli.add_argument("--drift.detection.detect_threshold", type=value, required=True)
+cli.add_argument("--drift.detection.exclude_sweep_ms", type=value, required=True)
+cli.add_argument("--drift.localization.ms_before", type=value, required=True)
+cli.add_argument("--drift.localization.ms_after", type=value, required=True)
+cli.add_argument("--drift.localization.radius_um", type=value, required=True)
+cli.add_argument("--drift.n_skip", type=value, required=True)
+cli.add_argument("--drift.alpha", type=value, required=True)
+cli.add_argument("--drift.vmin", type=value, required=True)
+cli.add_argument("--drift.vmax", type=value, required=True)
+cli.add_argument("--drift.cmap", type=value, required=True)
+cli.add_argument("--drift.figsize", type=value, nargs="+", required=True)
+cli.add_argument("--motion.cmap", type=value, required=True)
+cli.add_argument("--motion.scatter_decimate", type=value, required=True)
+cli.add_argument("--motion.figsize", type=value, nargs="+", required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
@@ -60,18 +97,43 @@ results_folder = Path(".")
 scratch_folder = Path("scratch")
 scratch_folder.mkdir(exist_ok=True)
 
-PARAMS_FILE = Path(cli_args.params)
-
-
 
 def run() -> None:
     """Entrypoint for the visualization step."""
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Params file not found: {PARAMS_FILE}")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    visualization_params = full_params["visualization"]
-    LOGGING = full_params.get("logging", None)
+    args = vars(cli_args)
+    visualization_params = {
+        "job_kwargs": {
+            "chunk_duration": args["job_kwargs.chunk_duration"],
+            "progress_bar": args["job_kwargs.progress_bar"],
+        },
+        "timeseries": {
+            "n_snippets_per_segment": args["timeseries.n_snippets_per_segment"],
+            "snippet_duration_s": args["timeseries.snippet_duration_s"],
+        },
+        "drift": {
+            "detection": {
+                "peak_sign": args["drift.detection.peak_sign"],
+                "detect_threshold": args["drift.detection.detect_threshold"],
+                "exclude_sweep_ms": args["drift.detection.exclude_sweep_ms"],
+            },
+            "localization": {
+                "ms_before": args["drift.localization.ms_before"],
+                "ms_after": args["drift.localization.ms_after"],
+                "radius_um": args["drift.localization.radius_um"],
+            },
+            "n_skip": args["drift.n_skip"],
+            "alpha": args["drift.alpha"],
+            "vmin": args["drift.vmin"],
+            "vmax": args["drift.vmax"],
+            "cmap": args["drift.cmap"],
+            "figsize": listval(args["drift.figsize"]),
+        },
+        "motion": {
+            "cmap": args["motion.cmap"],
+            "scatter_decimate": args["motion.scatter_decimate"],
+            "figsize": listval(args["motion.figsize"]),
+        },
+    }
 
     N_JOBS = str(visualization_params.get("n_jobs", "-1"))
     N_JOBS = int(N_JOBS) if not N_JOBS.startswith("0.") else float(N_JOBS)
@@ -80,29 +142,7 @@ def run() -> None:
     N_JOBS = cli_args.n_jobs
 
     # setup logging before any other logging call
-    if LOGGING is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if LOGGING["package"] == "logging":
-            logging_cfg = LOGGING.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif LOGGING["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = LOGGING.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = LOGGING.get("acquisition_name", "unknown")
-
-            config = LOGGING.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "Visualization"
-                }
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
 

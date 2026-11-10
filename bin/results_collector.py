@@ -48,7 +48,26 @@ from aind_metadata_upgrader.processing.v1v2 import ProcessingV1V2
 PIPELINE_NAME = "AIND Ephys Pipeline"
 
 
-cli = argparse.ArgumentParser(description="results_collector step of the AIND ephys pipeline")
+def value(text):
+    """A parameter value as given on the command line: null, true/false, a number, or text."""
+    if text == "null":
+        return None
+    if text in ("true", "false"):
+        return text == "true"
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
+
+
+def listval(values):
+    """A list parameter; None when the list was given as null."""
+    return None if values == [None] else values
+
+
+cli = argparse.ArgumentParser(description="results_collector step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="*", default=[])
 cli.add_argument("--data-process", dest="data_process", nargs="*", default=[])
@@ -59,7 +78,9 @@ cli.add_argument("--spikesorted-motion", dest="spikesorted_motion", nargs="*", d
 cli.add_argument("--postprocessed", dest="postprocessed", nargs="*", default=[])
 cli.add_argument("--curation", dest="curation", nargs="*", default=[])
 cli.add_argument("--visualization", dest="visualization", nargs="*", default=[])
-cli.add_argument("--params", dest="params", required=True)
+# step parameters: one flag per value (defaults in nextflow.config)
+cli.add_argument("--pipeline_data_path", type=value, required=True)
+cli.add_argument("--pipeline_results_path", required=True)   # where the results are published (outputDir)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)
 cli.add_argument("--pipeline-version", dest="pipeline_version", required=True)
 cli_args = cli.parse_args()
@@ -69,9 +90,6 @@ PIPELINE_VERSION = cli_args.pipeline_version
 # Nextflow stages every input into the task directory; outputs are written there too
 data_folder = Path(".")
 results_folder = Path(".")
-
-
-PARAMS_FILE = Path(cli_args.params)
 
 
 def remap_extractor_path(recording_dict, base_folder, relative_to=None):
@@ -133,12 +151,11 @@ def run() -> None:
     """Entrypoint for the results collector step."""
     ###### COLLECT RESULTS #########
     t_collection_start = time.perf_counter()
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Parameters file not found: {PARAMS_FILE}")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    collector_params = full_params.get("results_collector", {})
-    logging_params = full_params.get("logging", None)
+    args = vars(cli_args)
+    collector_params = {
+        "pipeline_data_path": args["pipeline_data_path"],
+        "pipeline_results_path": args["pipeline_results_path"],
+    }
     process_name = collector_params.get("process_name", "sorted")
     pipeline_data_path = collector_params.get("pipeline_data_path", None)
     pipeline_results_path = collector_params.get("pipeline_results_path", None)
@@ -151,29 +168,7 @@ def run() -> None:
         with open(data_description_json, "r") as f:
             data_description = json.load(f)
         acquisition_name = data_description["name"]
-    if logging_params is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if logging_params["package"] == "logging":
-            logging_cfg = logging_params.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif logging_params["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = logging_params.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = logging_params.get("acquisition_name", acquisition_name)
-
-            config = logging_params.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "Collect Results"
-                }
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
 

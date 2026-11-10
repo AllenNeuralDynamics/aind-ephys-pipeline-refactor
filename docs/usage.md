@@ -44,14 +44,12 @@ The format of the session is selected with the `job_dispatch.input` step paramet
 | `spikeinterface` | A SpikeInterface recording (e.g. binary folder, Zarr, JSON, PKL) or any format SpikeInterface can read, described by `job_dispatch.spikeinterface_info` |
 
 For SpikeGLX and Open Ephys input, including `subject.json` and `data_description.json` following the
-[aind-data-schema](https://aind-data-schema.readthedocs.io/en/latest/) specification is recommended. The `name`
-field of `data_description.json` is used to tag the logs (`logging.acquisition_name`); if the file or the field is
-missing, a warning is printed and `undefined` is used.
+[aind-data-schema](https://aind-data-schema.readthedocs.io/en/latest/) specification is recommended.
 
 ### Reading other formats with `spikeinterface`
 
-With `job_dispatch.input = 'spikeinterface'`, `job_dispatch.spikeinterface_info` describes how to load the
-recording:
+With `job_dispatch.input = 'spikeinterface'`, `job_dispatch.spikeinterface_info` is the path to a JSON file (or
+JSON text) that describes how to load the recording:
 
 - `reader_type` (required): the reader type (e.g. `plexon`, `neuralynx`, `intan`). Use `spikeinterface` for any
   format supported by SpikeInterface's universal reader.
@@ -61,20 +59,20 @@ recording:
 - `probe_paths` (optional): path to a ProbeInterface JSON file, or a map of stream name to probe path. Required if
   the reader does not load the probe automatically.
 
-Set it in a parameter file (lists and maps cannot be given as dotted command line values):
+For example, `intan_reader.json`:
 
 ```json
 {
-    "job_dispatch": {
-        "input": "spikeinterface",
-        "spikeinterface_info": {
-            "reader_type": "intan",
-            "reader_kwargs": { "file_path": "/path/to/intan.rhd" },
-            "skip_stream_substrings": ["EVENTS"],
-            "probe_paths": "path/to/probe.json"
-        }
-    }
+    "reader_type": "intan",
+    "reader_kwargs": { "file_path": "/path/to/intan.rhd" },
+    "skip_stream_substrings": ["EVENTS"],
+    "probe_paths": "path/to/probe.json"
 }
+```
+
+```bash
+nextflow run main.nf -profile docker --ecephys_path /path/to/session \
+    --job_dispatch.input spikeinterface --job_dispatch.spikeinterface_info /path/to/intan_reader.json
 ```
 
 The images contain every package the steps need; nothing is installed while the pipeline runs. Readers that need
@@ -170,27 +168,27 @@ Nextflow only runs as many tasks at once as fit in the machine's CPUs and memory
 ## Parameters
 
 Every parameter and its default is defined in the `params {}` block of [`nextflow.config`](../nextflow.config) and
-described in [`nextflow_schema.json`](../nextflow_schema.json). There are two kinds:
+described in [`nextflow_schema.json`](../nextflow_schema.json). At start-up every parameter is checked against the
+schema (types, allowed values); an unknown parameter, e.g. a typo, stops the pipeline.
 
-- **pipeline options** (input, sorter, run mode), given as `--<name> <value>`;
-- **step parameters**, one nested section per step (`job_dispatch`, `preprocessing`, `spikesorting`,
-  `postprocessing`, `curation`, `visualization`, `nwb_ecephys`, `nwb_units`, `results_collector`,
-  `quality_control`, `quality_control_collector`, `logging`). They are assembled into a single parameter file that
-  every step reads as `params.json`.
+- **pipeline options**: `--ecephys_path` and `--sorter`;
+- **step parameters**: one section per step (`job_dispatch`, `preprocessing`, `spikesorting.<sorter>`,
+  `postprocessing`, `curation`, `visualization`, `results_collector`, `nwb_ecephys`, `nwb_units`). Each module
+  passes its section's values to its script as flags, named like the parameter inside its section:
+  `params.preprocessing.filter_type` becomes `preprocessing.py --filter_type highpass`,
+  `params.spikesorting.kilosort4.sorter.batch_size` becomes `spikesort_kilosort4.py --sorter.batch_size 60000`.
+  The task's `.command.sh` shows every value a step received.
 
 ### Pipeline options
 
 | Parameter | Default | Description |
 | --- | --- | --- |
 | `--ecephys_path` | required | Path to the session folder (local path or `s3://` URL). |
-| `--sorter` | `kilosort4` | Spike sorter: `kilosort25`, `kilosort4`, `spykingcircus2`, `lupin` or `dartsort`. `spikesorting.sorter` wins when set. |
-| `--runmode` | `full` | `fast` skips motion correction, LFP export, principal components and spike locations. |
-| `--extra_params` | `null` | Dotted step parameter overrides in one string (see below). |
-| `--<step>_args` | `null` | Legacy per-step override strings (see below). |
+| `--sorter` | `kilosort4` | Spike sorter: `kilosort25`, `kilosort4`, `spykingcircus2`, `lupin` or `dartsort`. |
 
 ### Setting step parameters
 
-The step parameters can be set in several ways; later ones win:
+Set them like any Nextflow parameter; later ones win:
 
 1. the defaults in `nextflow.config`;
 2. a JSON or YAML parameter file, passed with Nextflow's `-params-file`. It is **merged over the defaults**, so it
@@ -207,32 +205,21 @@ The step parameters can be set in several ways; later ones win:
    nextflow run main.nf -profile docker --ecephys_path /path/to/session -params-file my_params.json
    ```
 
-3. dotted parameters on the command line, following the layout of the parameter file:
+3. dotted parameters on the command line:
 
    ```bash
    --preprocessing.filter_type bandpass
-   --spikesorting.kilosort4.sorter.batch_size=30000
+   --spikesorting.kilosort4.sorter.batch_size 30000
    ```
 
-   Dotted overrides take scalar values (strings, numbers, booleans); lists, maps and `null` must be set in a
-   parameter file.
-4. `--extra_params`, the same dotted overrides packed in one string (values cannot contain spaces):
-
-   ```bash
-   --extra_params "--preprocessing.filter_type=bandpass --spikesorting.kilosort4.sorter.batch_size=30000"
-   ```
-
-   Each entry must start with a step section (`preprocessing`, `spikesorting`, ...); other entries are ignored
-   with a warning.
-5. the legacy per-step strings `--<step>_args "--key value --other_key value"` (`--visualization_kwargs` for the
-   visualization step; `--spikesorting_args` applies to the selected sorter). They are applied last.
-
-In the `spikesorting` section, `spikesorting.sorter`, when set, overrides `--sorter`.
+   Dotted parameters take single values (text, numbers, booleans); lists and `null` are set in a parameter file.
 
 Because a parameter file is merged over the defaults, leaving a key out keeps its default; it does not remove it.
-To switch off a postprocessing extension, set it to `null` (e.g. `"principal_components": null`): the pipeline
-drops `null` extensions before the steps run. `random_spikes` and `templates` are required and cannot be `null`.
-For example, this computes only `random_spikes`, `templates`, `correlograms` and `unit_locations`:
+To switch off a postprocessing extension, set it to `null` in a parameter file (e.g. `"principal_components": null`):
+its values reach the script as `null` and the extension is not computed. `random_spikes` and `templates` are
+required. `templates`, `spike_amplitudes`, `amplitude_scalings` and `valid_unit_periods` have no parameters and are
+always computed. For example, this computes only `random_spikes`, `templates`, `spike_amplitudes`,
+`amplitude_scalings`, `valid_unit_periods`, `correlograms` and `unit_locations`:
 
 ```json
 {
@@ -240,14 +227,11 @@ For example, this computes only `random_spikes`, `templates`, `correlograms` and
         "extensions": {
             "noise_levels": null,
             "waveforms": null,
-            "spike_amplitudes": null,
             "template_similarity": null,
             "isi_histograms": null,
             "spike_locations": null,
             "template_metrics": null,
             "principal_components": null,
-            "amplitude_scalings": null,
-            "valid_unit_periods": null,
             "quality_metrics": null
         }
     }
@@ -257,8 +241,18 @@ For example, this computes only `random_spikes`, `templates`, `correlograms` and
 With this configuration the curation step is skipped, since it relies on the `quality_metrics` and
 `template_metrics` extensions.
 
-The final parameter map (defaults, parameter file and all overrides) is written to `<work dir>/full_params.json`,
-given to every step as its `params.json`, and recorded in `provenance.json` in the results folder.
+### A faster run
+
+To trade some outputs for speed (what the removed `--runmode fast` did), skip motion estimation, the LFP export, and
+the principal components and spike locations, in a parameter file:
+
+```json
+{
+    "preprocessing": { "motion_correction": { "compute": false } },
+    "nwb_ecephys": { "write_lfp": false },
+    "postprocessing": { "extensions": { "spike_locations": null, "principal_components": null } }
+}
+```
 
 ### Viewing the defaults
 
@@ -275,19 +269,6 @@ starting point for your own), run (requires Nextflow):
 python tests/export_default_params.py -o defaults.json
 ```
 
-The schema can also validate a complete parameter file outside the pipeline:
-
-```python
-import json, jsonschema
-
-with open("nextflow_schema.json") as f:
-    schema = json.load(f)
-with open("my_params.json") as f:
-    params = json.load(f)
-
-jsonschema.validate(params, schema)  # raises on error
-```
-
 ### Most-used step parameters
 
 | Parameter | Default | Description |
@@ -301,21 +282,19 @@ jsonschema.validate(params, schema)  # raises on error
 | `preprocessing.min_preprocessing_duration` | `120` | Recordings shorter than this (seconds) are skipped. |
 | `preprocessing.motion_correction.compute` / `apply` | `true` / `false` | Estimate motion (always saved) / interpolate the traces with it. |
 | `preprocessing.motion_correction.preset` | `dredge_fast` | Motion preset: `dredge`, `dredge_fast`, `nonrigid_accurate`, `nonrigid_fast_and_accurate`, `rigid_fast`, `kilosort_like`. |
-| `preprocessing.custom_preprocessing_pipeline` | `null` | A map of SpikeInterface preprocessing steps replacing the default pipeline; `{}` skips preprocessing (for data preprocessed externally). |
 | `spikesorting.<sorter>.skip_motion_correction` | `false` | Turn off the sorter's own motion correction (Kilosort). |
 | `spikesorting.<sorter>.raise_if_fails` | `true` | Stop on a sorting failure; `false` logs it and continues with the other jobs (Kilosort). |
 | `spikesorting.<sorter>.sorter.*` | sorter defaults | Parameters passed to the SpikeInterface sorter (e.g. `spikesorting.kilosort4.sorter.batch_size`). |
 | `postprocessing.use_motion_corrected` | `false` | Apply the estimated motion before computing the extensions. |
 | `postprocessing.duplicate_threshold` | `0.9` | Template similarity above which units are duplicates (the unit with fewer spikes is removed). |
 | `postprocessing.sparsity.radius_um` | `100` | Radius of the channels kept for each unit. |
-| `postprocessing.extensions.*` | see `nextflow.config` | SpikeInterface extensions and their parameters; `null` skips one. |
+| `postprocessing.extensions.*` | see `nextflow.config` | SpikeInterface extensions and their parameters; `null` (in a parameter file) skips one. |
 | `postprocessing.extensions.quality_metrics.metric_names` | see `nextflow.config` | Quality metrics to compute. |
 | `curation.qc_thresholds` | `rp_contamination < 0.5`, `presence_ratio > 0.8`, `amplitude_cutoff < 0.1` | Thresholds for the `default_qc` unit label. |
 | `curation.noise_strategy` | `bombcell+unitrefine` | How noise units are classified (Bombcell, UnitRefine). |
 | `curation.unitrefine.*` | `SpikeInterface/UnitRefine_*` | Hugging Face models for noise/neural and SUA/MUA classification. |
 | `nwb_ecephys.backend` | `zarr` | NWB backend: `zarr` or `hdf5`. |
 | `nwb_ecephys.write_lfp` / `write_raw` | `true` / `false` | Write the LFP / raw `ElectricalSeries` (raw data greatly increases the file size). |
-| `nwb_ecephys.lfp.sampling_rate` | `2500` | LFP sampling rate after downsampling. |
 
 A full example:
 
@@ -328,13 +307,6 @@ nextflow run main.nf -profile docker \
     --preprocessing.motion_correction.preset nonrigid_fast_and_accurate \
     --nwb_ecephys.write_lfp false
 ```
-
-### Logging
-
-The pipeline sets two keys of the `logging` section: `logging.pipeline_name` (default `AIND Ephys Pipeline`) and
-`logging.acquisition_name`, read from the `name` field of `data_description.json` next to the input data (local
-path or `s3://` URL). Values set in a parameter file or with `--logging.acquisition_name=...` take priority. Reading
-from a public S3 bucket needs `aws.client.anonymous = true`, which `-profile docker` sets.
 
 ## Compute resources
 
@@ -448,11 +420,19 @@ postprocessing.py \
     --spikesorted spikesorted_<recording> \
     --n-jobs 16 \
     --pipeline-url https://github.com/AllenNeuralDynamics/aind-ephys-pipeline-refactor \
-    --params full_params.json
+    --job_kwargs.chunk_duration '1s' \
+    --job_kwargs.progress_bar 'false' \
+    --use_motion_corrected 'false' \
+    --sparsity.method 'radius' \
+    --sparsity.radius_um '100' \
+    ...
 ```
 
 `--n-jobs` is the task's CPUs (`task.cpus`); `--pipeline-url` (`manifest.homePage`) is recorded as the code of the
-step's processing metadata.
+step's processing metadata. The other flags are the step's parameters, one per value of `params.postprocessing`:
+the script parses each value (`null`, `true`/`false`, a number, otherwise text) and rebuilds the parameter
+dictionary it uses. To add a parameter to a step, add it to `nextflow.config` and `nextflow_schema.json`, pass it
+in the module (`--<key> '${params.<step>.<key>}'`) and read it in the script (`cli.add_argument("--<key>", ...)`).
 
 The script writes its outputs into the task directory under their usual names (`postprocessed_<recording>.zarr`,
 `data_process_postprocessing_<recording>.json`, ...), which the module declares as named outputs. Per-job steps
@@ -468,16 +448,15 @@ to the images' `environment.yml` (base and NWB images, which read the raw data).
 A template repository for new sorters is available at
 [aind-ephys-spikesort-template](https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-template). To add one:
 
-1. Create a repository from the template, fill in `SORTER_NAME`, `URL` and `VERSION` in `run_capsule.py`, and copy
-   it to `bin/spikesort_newsorter.py` as described above.
+1. Create a repository from the template and copy its `run_capsule.py` to `bin/spikesort_newsorter.py`, with its
+   inputs and parameters as arguments like the other sorter scripts (see above).
 2. If the sorter needs packages that are not in an existing image, build and publish an image for it.
 3. Add a module `modules/local/newsorter/spikesort/main.nf`, using an existing sorter module as a template
    (`process_gpu` label if it needs a GPU, `process_cpu` otherwise).
 4. Add a branch for it to the `SPIKESORT` subworkflow (`subworkflows/local/spikesort/main.nf`).
-5. Register it: add `newsorter: 'spikesort_newsorter'` to `sorterSteps()` in
-   `subworkflows/local/utils_aind_ephys/main.nf`; add `newsorter` to the allowed values of `sorter` and
-   `spikesorting.sorter` in `nextflow_schema.json` and describe its parameters under `spikesorting.newsorter`; add
-   its defaults to `params.spikesorting.newsorter` in `nextflow.config`; and add its CPUs and memory in
+5. Register it: add `newsorter` to the allowed values of `sorter` in `nextflow_schema.json` and describe its
+   parameters under `spikesorting.newsorter`; add its defaults to `params.spikesorting.newsorter` in
+   `nextflow.config` and pass each of them in the module as a flag; and add its CPUs and memory in
    `conf/base.config` (`withName: 'NEWSORTER_SPIKESORT' { cpus = 16; memory = { 64.GB * task.attempt } }`).
 6. Run it with `--sorter newsorter`.
 

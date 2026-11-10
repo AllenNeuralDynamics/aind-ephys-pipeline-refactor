@@ -46,8 +46,7 @@ recording:
 - denoising: bad channel removal, then common median reference (`cmr`) or highpass spatial filter (`destripe`)
 - motion estimation, and optionally correction
 
-Alternatively, `preprocessing.custom_preprocessing_pipeline` replaces the default pipeline. Recordings shorter than
-`preprocessing.min_preprocessing_duration` or with too many bad channels are skipped.
+Recordings shorter than `preprocessing.min_preprocessing_duration` or with too many bad channels are skipped.
 
 Published by the results collector to `preprocessed/`.
 
@@ -74,7 +73,7 @@ preprocessed recording and the sorting into a SpikeInterface `SortingAnalyzer`:
   metrics, principal components, amplitude scalings, valid unit periods and quality metrics
 
 Only `random_spikes` and `templates` are required; the others can be switched off (see
-[usage.md](usage.md#setting-step-parameters)). `--runmode fast` skips the principal components and spike locations.
+[usage.md](usage.md#setting-step-parameters)).
 
 Published by the results collector to `postprocessed/`.
 
@@ -122,8 +121,7 @@ root of the results directory.
 ### NWB export
 
 - [aind-ecephys-nwb](https://github.com/AllenNeuralDynamics/aind-ecephys-nwb) (`NWB_ECEPHYS`) writes session and
-  subject information, the ecephys metadata and, optionally, the LFP (`nwb_ecephys.write_lfp`, default on; off with
-  `--runmode fast`) and raw data (`nwb_ecephys.write_raw`, default off).
+  subject information, the ecephys metadata and, optionally, the LFP (`nwb_ecephys.write_lfp`, default on) and raw data (`nwb_ecephys.write_raw`, default off).
 - [aind-units-nwb](https://github.com/AllenNeuralDynamics/aind-units-nwb) (`NWB_UNITS`) adds the sorted and curated
   units to these files.
 
@@ -134,9 +132,9 @@ Zarr by default (`nwb_ecephys.backend`: `zarr` or `hdf5`). Published to `nwb/`.
 
 `EPHYS_PROVENANCE` writes `provenance.json` at the root of the results directory, with:
 
-- the pipeline URL and version (also the tag of the container images), the sorter, the run mode and the command line
-- the parameters: the step parameters from `nextflow.config`, `-params-file` and dotted overrides
-  (`params_file_content`), and the final parameter map given to the steps (`effective_params`)
+- the pipeline URL and version (also the tag of the container images), the sorter and the command line
+- the parameters of the run (`parameters`): the defaults from `nextflow.config` with `-params-file` and
+  command line values applied, as the modules passed them to the steps
 
 ### Nextflow reports
 

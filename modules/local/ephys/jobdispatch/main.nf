@@ -5,7 +5,6 @@ process EPHYS_JOBDISPATCH {
 
     input:
     path session, stageAs: 'ecephys_session'
-    path params_file
 
     output:
     path 'job_*.json', emit: jobs
@@ -19,7 +18,14 @@ process EPHYS_JOBDISPATCH {
     echo "[${task.tag}] running job_dispatch.py..."
     job_dispatch.py \\
         --session ecephys_session \\
-        --params ${params_file}
+        --split_segments '${params.job_dispatch.split_segments}' \\
+        --split_groups '${params.job_dispatch.split_groups}' \\
+        --debug '${params.job_dispatch.debug}' \\
+        --debug_duration '${params.job_dispatch.debug_duration}' \\
+        --skip_timestamps_check '${params.job_dispatch.skip_timestamps_check}' \\
+        --multi_session '${params.job_dispatch.multi_session}' \\
+        --input '${params.job_dispatch.input}' \\
+        --spikeinterface_info '${params.job_dispatch.spikeinterface_info}'
     MAX_DURATION_MIN=\$(job_dispatch_get_max_recording_duration_min.py --jobs job_*.json)
     echo "\$MAX_DURATION_MIN" > max_duration.txt
 

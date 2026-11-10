@@ -54,10 +54,38 @@ lfp_gap_tolerance_ms = 1
 default_electrical_series_compressors = dict(hdf5="gzip", zarr=Blosc(cname="zstd", clevel=9, shuffle=Blosc.BITSHUFFLE))
 
 # default event line from open ephys
-cli = argparse.ArgumentParser(description="nwb_ecephys step of the AIND ephys pipeline")
+def value(text):
+    """A parameter value as given on the command line: null, true/false, a number, or text."""
+    if text == "null":
+        return None
+    if text in ("true", "false"):
+        return text == "true"
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
+
+
+def listval(values):
+    """A list parameter; None when the list was given as null."""
+    return None if values == [None] else values
+
+
+cli = argparse.ArgumentParser(description="nwb_ecephys step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="+", required=True)
-cli.add_argument("--params", dest="params", required=True)
+# step parameters: one flag per value (defaults in nextflow.config)
+cli.add_argument("--backend", type=value, required=True)
+cli.add_argument("--stub", type=value, required=True)
+cli.add_argument("--stub_seconds", type=value, required=True)
+cli.add_argument("--write_lfp", type=value, required=True)
+cli.add_argument("--write_raw", type=value, required=True)
+cli.add_argument("--lfp_temporal_factor", type=value, required=True)
+cli.add_argument("--lfp_spatial_factor", type=value, required=True)
+cli.add_argument("--lfp_highpass_freq_min", type=value, required=True)
+cli.add_argument("--surface_channel_agar_probes_indices", type=value, required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli_args = cli.parse_args()
 
@@ -67,19 +95,23 @@ results_folder = Path(".")
 scratch_folder = Path("scratch")
 scratch_folder.mkdir(exist_ok=True)
 
-PARAMS_FILE = Path(cli_args.params)
-
 
 def run() -> None:
     """Entrypoint for the NWB packaging ecephys step."""
     t_export_start = time.perf_counter()
 
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Parameters file not found: {PARAMS_FILE}")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    nwb_ecephys_params = full_params["nwb_ecephys"]
-    LOGGING = full_params.get("logging", None)
+    args = vars(cli_args)
+    nwb_ecephys_params = {
+        "backend": args["backend"],
+        "stub": args["stub"],
+        "stub_seconds": args["stub_seconds"],
+        "write_lfp": args["write_lfp"],
+        "write_raw": args["write_raw"],
+        "lfp_temporal_factor": args["lfp_temporal_factor"],
+        "lfp_spatial_factor": args["lfp_spatial_factor"],
+        "lfp_highpass_freq_min": args["lfp_highpass_freq_min"],
+        "surface_channel_agar_probes_indices": args["surface_channel_agar_probes_indices"],
+    }
 
     NWB_BACKEND = nwb_ecephys_params.get("backend", "zarr")
     STUB_TEST = nwb_ecephys_params.get("stub", False)
@@ -97,29 +129,7 @@ def run() -> None:
     si.set_global_job_kwargs(**job_kwargs)
 
     # setup logging before any other logging call
-    if LOGGING is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if LOGGING["package"] == "logging":
-            logging_cfg = LOGGING.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif LOGGING["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = LOGGING.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = LOGGING.get("acquisition_name", "unknown")
-
-            config = LOGGING.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "NWB Packaging Ecephys"
-                }
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
     logging.info("\n\nNWB EXPORT ECEPHYS")

@@ -19,49 +19,18 @@ from aind_data_schema.core.quality_control import QualityControl
 cli = argparse.ArgumentParser(description="quality_control_collector step of the AIND ephys pipeline")
 cli.add_argument("--qc-json", dest="qc_json", nargs="+", required=True)
 cli.add_argument("--qc-figures", dest="qc_figures", nargs="+", required=True)
-cli.add_argument("--params", dest="params", required=True)
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
 data_folder = Path(".")
 results_folder = Path(".")
 
-PARAMS_FILE = Path(cli_args.params)
-
 
 def run() -> None:
     t_qc_start_all = time.perf_counter()
 
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Parameters file not found: {PARAMS_FILE}")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    logging_params = full_params.get("logging", None)
-
     # setup logging before any other logging call
-    if logging_params is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if logging_params["package"] == "logging":
-            logging_cfg = logging_params.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif logging_params["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = logging_params.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = logging_params.get("acquisition_name", "unknown")
-
-            config = logging_params.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "QC collector"
-                }
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
 

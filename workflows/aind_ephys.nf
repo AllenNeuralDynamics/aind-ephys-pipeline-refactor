@@ -14,60 +14,33 @@ include { EPHYS_PROVENANCE       } from '../modules/local/ephys/provenance'
 include { NWB_ECEPHYS            } from '../modules/local/nwb/ecephys'
 include { NWB_UNITS              } from '../modules/local/nwb/units'
 include { SPIKESORT              } from '../subworkflows/local/spikesort'
-include { buildFullParams; writeFullParams; stepSections; sorterSteps } from '../subworkflows/local/utils_aind_ephys'
 
 workflow AIND_EPHYS {
 
     main:
-    def usage = "Usage: nextflow run main.nf -profile <runtime> --ecephys_path <session folder> [--sorter <sorter>]"
-    // input: the session folder
-    def data_path = params.ecephys_path
-    if( !data_path ) {
-        error "No input data. ${usage}"
-    }
-    def sorters = sorterSteps().keySet() as List
     // results: outputDir (RESULTS_PATH, or -output-dir); unset RESULTS_PATH makes it a folder named "null"
     if( !System.getenv('RESULTS_PATH') && workflow.outputDir.name == 'null' ) {
-        error "No results directory: set the RESULTS_PATH environment variable or pass -output-dir <dir>. ${usage}"
+        error "No results directory: set the RESULTS_PATH environment variable or pass -output-dir <dir>"
     }
-    println "ECEPHYS PATH: ${data_path}"
+    println "ECEPHYS PATH: ${params.ecephys_path}"
     println "OUTPUT DIR: ${workflow.outputDir}"
+    println "SORTER: ${params.sorter}"
 
-    def built = buildFullParams(data_path)
-    def full_params = built[0]
-    def sorter = built[1]
-    if( !(sorter in sorters) ) {
-        error "Unsupported sorter: ${sorter}. Available: ${sorters.join(', ')}"
-    }
-    def full_params_file = writeFullParams(full_params)
-    println "PIPELINE VERSION: ${workflow.manifest.version}"
-    println "Using RUNMODE: ${params.runmode}"
-    println "Using SORTER: ${sorter}"
-
-    // Provenance: pipeline version, run settings and parameters
+    // Provenance: pipeline version, command line and the parameters of the run
     def provenance = [
         pipeline_url: workflow.manifest.homePage,
         pipeline_version: workflow.manifest.version,
-        sorter: sorter,
-        runmode: params.runmode,
+        sorter: params.sorter,
         command_line: workflow.commandLine,
-        parameters: [
-            // step parameters from nextflow.config, -params-file and dotted CLI overrides
-            // (before --extra_params, the legacy *_args strings and the adjustments above)
-            params_file_content: stepSections()
-                .findAll { section -> params.containsKey(section) && params.get(section) != null }
-                .collectEntries { section -> [(section): params.get(section)] },
-            effective_params: full_params
-        ]
+        parameters: params
     ]
     EPHYS_PROVENANCE ( groovy.json.JsonOutput.toJson(provenance) )
 
-    // Value channels: the same params file and session are staged into every task
-    def ch_full_params = channel.value(full_params_file)
-    def ch_session = channel.fromPath(data_path + "/", type: 'any').collect()
+    // The session is staged into every task that reads it
+    def ch_session = channel.fromPath(params.ecephys_path + "/", type: 'any').collect()
 
     // Job dispatch: one job_<n>.json per probe/shank; each job carries meta [id: job_<n>]
-    EPHYS_JOBDISPATCH ( ch_session, ch_full_params )
+    EPHYS_JOBDISPATCH ( ch_session )
 
     def ch_max_duration = EPHYS_JOBDISPATCH.out.max_duration_file.map { duration_file -> duration_file.text.trim() }
     ch_max_duration.view { minutes -> "Max recording duration: ${minutes}min" }
@@ -75,15 +48,14 @@ workflow AIND_EPHYS {
     def ch_jobs = EPHYS_JOBDISPATCH.out.jobs.flatten().map { job -> [ [ id: job.baseName ], job ] }
 
     // Preprocessing (one task per job)
-    EPHYS_PREPROCESSING ( ch_jobs, ch_session, ch_full_params )
+    EPHYS_PREPROCESSING ( ch_jobs, ch_session )
 
     // Spike sorting with the selected sorter (one task per job)
     SPIKESORT (
-        sorter,
+        params.sorter,
         EPHYS_PREPROCESSING.out.preprocessed
             .join( EPHYS_PREPROCESSING.out.binary, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_PREPROCESSING.out.motion, failOnMismatch: true, failOnDuplicate: true ),
-        ch_full_params
+            .join( EPHYS_PREPROCESSING.out.motion, failOnMismatch: true, failOnDuplicate: true )
     )
 
     // Postprocessing (one task per job)
@@ -93,12 +65,11 @@ workflow AIND_EPHYS {
             .join( EPHYS_PREPROCESSING.out.binary, failOnMismatch: true, failOnDuplicate: true )
             .join( EPHYS_PREPROCESSING.out.motion, failOnMismatch: true, failOnDuplicate: true )
             .join( SPIKESORT.out.spikesorted, failOnMismatch: true, failOnDuplicate: true ),
-        ch_session,
-        ch_full_params
+        ch_session
     )
 
     // Curation (one task per job)
-    EPHYS_CURATION ( EPHYS_POSTPROCESSING.out.postprocessed, ch_full_params )
+    EPHYS_CURATION ( EPHYS_POSTPROCESSING.out.postprocessed )
 
     // Visualization (one task per job)
     EPHYS_VISUALIZATION (
@@ -109,8 +80,7 @@ workflow AIND_EPHYS {
             .join( EPHYS_POSTPROCESSING.out.postprocessed, failOnMismatch: true, failOnDuplicate: true )
             .join( EPHYS_CURATION.out.unit_labels, failOnMismatch: true, failOnDuplicate: true )
             .join( SPIKESORT.out.data_process, failOnMismatch: true, failOnDuplicate: true ),
-        ch_session,
-        ch_full_params
+        ch_session
     )
 
     // Results collection: the files of every job (an empty list when a step produced none)
@@ -129,8 +99,7 @@ workflow AIND_EPHYS {
         EPHYS_CURATION.out.curation.mix( EPHYS_CURATION.out.unit_labels )
             .map { _meta, files -> files }.flatten().collect().ifEmpty([]),
         EPHYS_VISUALIZATION.out.visualization.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        ch_data_process.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        ch_full_params
+        ch_data_process.map { _meta, files -> files }.flatten().collect().ifEmpty([])
     )
     def ch_collected = EPHYS_RESULTSCOLLECTOR.out.collected.collect()
 
@@ -145,25 +114,22 @@ workflow AIND_EPHYS {
             .join( EPHYS_CURATION.out.unit_labels, failOnMismatch: true, failOnDuplicate: true )
             .join( EPHYS_VISUALIZATION.out.visualization, failOnMismatch: true, failOnDuplicate: true )
             .join( EPHYS_PREPROCESSING.out.data_process, failOnMismatch: true, failOnDuplicate: true ),
-        ch_session,
-        ch_full_params
+        ch_session
     )
 
     // Quality control collection
     EPHYS_QCCOLLECTOR (
         EPHYS_QUALITYCONTROL.out.json.collect(),
-        EPHYS_QUALITYCONTROL.out.figures.collect(),
-        ch_full_params
+        EPHYS_QUALITYCONTROL.out.figures.collect()
     )
 
     // NWB: raw/LFP data, then the sorted units added to it
-    NWB_ECEPHYS ( ch_session, EPHYS_JOBDISPATCH.out.jobs, ch_full_params )
+    NWB_ECEPHYS ( ch_session, EPHYS_JOBDISPATCH.out.jobs )
     NWB_UNITS (
         ch_session,
         EPHYS_JOBDISPATCH.out.jobs,
         ch_collected,
-        NWB_ECEPHYS.out.nwb.flatten().collect(),
-        ch_full_params
+        NWB_ECEPHYS.out.nwb.flatten().collect()
     )
 
     emit:

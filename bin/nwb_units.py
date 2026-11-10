@@ -26,12 +26,33 @@ from aind_nwb_utils.utils import get_ephys_devices_from_metadata
 from nwb_units_utils import add_waveforms_with_uneven_channels
 
 
-cli = argparse.ArgumentParser(description="nwb_units step of the AIND ephys pipeline")
+def value(text):
+    """A parameter value as given on the command line: null, true/false, a number, or text."""
+    if text == "null":
+        return None
+    if text in ("true", "false"):
+        return text == "true"
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
+
+
+def listval(values):
+    """A list parameter; None when the list was given as null."""
+    return None if values == [None] else values
+
+
+cli = argparse.ArgumentParser(description="nwb_units step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="+", required=True)
 cli.add_argument("--collected", dest="collected", nargs="+", required=True)
 cli.add_argument("--nwb", dest="nwb", nargs="+", required=True)
-cli.add_argument("--params", dest="params", required=True)
+# step parameters: one flag per value (defaults in nextflow.config)
+cli.add_argument("--stub", type=value, required=True)
+cli.add_argument("--stub_units", type=value, required=True)
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
@@ -46,19 +67,15 @@ skip_unit_properties = [
     "Amplitude",
 ]
 
-PARAMS_FILE = Path(cli_args.params)
-
 
 def run():
     t_export_start = time.perf_counter()
 
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Parameters file not found: {PARAMS_FILE}")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    # no "units" section in the pipeline params yet: stub options default to the old CLI defaults
-    units_params = full_params["nwb_units"]
-    LOGGING = full_params.get("logging", None)
+    args = vars(cli_args)
+    units_params = {
+        "stub": args["stub"],
+        "stub_units": args["stub_units"],
+    }
 
     STUB_TEST = units_params.get("stub", False)
     STUB_UNITS = int(units_params.get("stub_units", 10))
@@ -75,29 +92,7 @@ def run():
     assert len(ecephys_folders) == 1, "Attach one ecephys folder at a time"
     ecephys_session_folder = ecephys_folders[0]
 
-    if LOGGING is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if LOGGING["package"] == "logging":
-            logging_cfg = LOGGING.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif LOGGING["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = LOGGING.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = LOGGING.get("acquisition_name", "unknown")
-
-            config = LOGGING.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "NWB Packaging Units",
-                },
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
 

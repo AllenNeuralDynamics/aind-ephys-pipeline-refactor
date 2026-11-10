@@ -6,7 +6,6 @@ process EPHYS_QCCOLLECTOR {
     input:
     path qc_json
     path qc_figures
-    path params_file
 
     output:
     path 'quality_control.json', emit: json
@@ -20,8 +19,7 @@ process EPHYS_QCCOLLECTOR {
     echo "[${task.tag}] running quality_control_collector.py..."
     quality_control_collector.py \\
         --qc-json ${qc_json} \\
-        --qc-figures ${qc_figures} \\
-        --params ${params_file}
+        --qc-figures ${qc_figures}
 
     echo "[${task.tag}] completed!"
     """

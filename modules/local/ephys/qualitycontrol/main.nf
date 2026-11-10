@@ -8,7 +8,6 @@ process EPHYS_QUALITYCONTROL {
     tuple val(meta), path(job), path(preprocessed), path(motion), path(postprocessed), path(spikesorted_motion),
           path(curation), path(unit_labels), path(visualization), path(data_process)
     path session, stageAs: 'ecephys_session'
-    path params_file
 
     output:
     path 'quality_control_*.json', emit: json
@@ -40,8 +39,7 @@ process EPHYS_QUALITYCONTROL {
         ${unit_labels_arg} \\
         ${visualization_arg} \\
         ${data_process_arg} \\
-        --n-jobs ${task.cpus} \\
-        --params ${params_file}
+        --n-jobs ${task.cpus}
 
     echo "[${task.tag}] completed!"
     """

@@ -12,38 +12,37 @@ workflow SPIKESORT {
     take:
     sorter          // string: kilosort25 | kilosort4 | spykingcircus2 | lupin | dartsort
     ch_input        // channel: [ val(meta), path(preprocessed), path(binary), path(motion) ], one per job
-    full_params     // channel: path(full_params.json)
 
     main:
     def ch_spikesorted = channel.empty()
     def ch_motion = channel.empty()
     def ch_data_process = channel.empty()
     if( sorter == 'kilosort25' ) {
-        KILOSORT25_SPIKESORT ( ch_input, full_params )
+        KILOSORT25_SPIKESORT ( ch_input )
         ch_spikesorted = KILOSORT25_SPIKESORT.out.spikesorted
         ch_motion = KILOSORT25_SPIKESORT.out.motion
         ch_data_process = KILOSORT25_SPIKESORT.out.data_process
     }
     else if( sorter == 'kilosort4' ) {
-        KILOSORT4_SPIKESORT ( ch_input, full_params )
+        KILOSORT4_SPIKESORT ( ch_input )
         ch_spikesorted = KILOSORT4_SPIKESORT.out.spikesorted
         ch_motion = KILOSORT4_SPIKESORT.out.motion
         ch_data_process = KILOSORT4_SPIKESORT.out.data_process
     }
     else if( sorter == 'spykingcircus2' ) {
-        SPYKINGCIRCUS2_SPIKESORT ( ch_input, full_params )
+        SPYKINGCIRCUS2_SPIKESORT ( ch_input )
         ch_spikesorted = SPYKINGCIRCUS2_SPIKESORT.out.spikesorted
         ch_motion = SPYKINGCIRCUS2_SPIKESORT.out.motion
         ch_data_process = SPYKINGCIRCUS2_SPIKESORT.out.data_process
     }
     else if( sorter == 'lupin' ) {
-        LUPIN_SPIKESORT ( ch_input, full_params )
+        LUPIN_SPIKESORT ( ch_input )
         ch_spikesorted = LUPIN_SPIKESORT.out.spikesorted
         ch_motion = LUPIN_SPIKESORT.out.motion
         ch_data_process = LUPIN_SPIKESORT.out.data_process
     }
     else if( sorter == 'dartsort' ) {
-        DARTSORT_SPIKESORT ( ch_input, full_params )
+        DARTSORT_SPIKESORT ( ch_input )
         ch_spikesorted = DARTSORT_SPIKESORT.out.spikesorted
         ch_motion = DARTSORT_SPIKESORT.out.motion
         ch_data_process = DARTSORT_SPIKESORT.out.data_process

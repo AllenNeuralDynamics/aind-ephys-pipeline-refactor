@@ -11,10 +11,13 @@
  * Results go to outputDir (RESULTS_PATH, or -output-dir <dir>).
  */
 
-include { AIND_EPHYS } from './workflows/aind_ephys'
+include { validateParameters } from 'plugin/nf-schema'
+include { AIND_EPHYS      } from './workflows/aind_ephys'
 
 workflow {
     main:
+    // every parameter against nextflow_schema.json (types, allowed values, unknown parameters)
+    validateParameters()
     AIND_EPHYS ()
 
     publish:

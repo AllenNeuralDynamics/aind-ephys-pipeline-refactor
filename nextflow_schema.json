@@ -25,11 +25,11 @@
             "title": "Pipeline options",
             "type": "object",
             "fa_icon": "fas fa-cogs",
-            "description": "Sorter and run mode.",
+            "description": "Spike sorter.",
             "properties": {
                 "sorter": {
                     "type": "string",
-                    "description": "Spike sorter (params.spikesorting.sorter wins when set).",
+                    "description": "Spike sorter.",
                     "enum": [
                         "kilosort25",
                         "kilosort4",
@@ -38,114 +38,6 @@
                         "dartsort"
                     ],
                     "default": "kilosort4"
-                },
-                "runmode": {
-                    "type": "string",
-                    "description": "'fast' skips motion correction, LFP export, principal components and spike locations.",
-                    "enum": [
-                        "full",
-                        "fast"
-                    ],
-                    "default": "full"
-                }
-            }
-        },
-        "step_parameter_strings": {
-            "title": "Step parameter strings",
-            "type": "object",
-            "fa_icon": "fas fa-keyboard",
-            "description": "Step parameter overrides given as strings (for launchers that only forward named parameters). Prefer dotted parameters (--preprocessing.filter_type bandpass) or -params-file.",
-            "properties": {
-                "extra_params": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Dotted overrides in one string: \"--preprocessing.filter_type=bandpass --spikesorting.kilosort4.sorter.batch_size=30000\" (no spaces inside values)."
-                },
-                "logging_args": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the logging step: \"--key value --other_key value\"."
-                },
-                "job_dispatch_args": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the job_dispatch step: \"--key value --other_key value\"."
-                },
-                "preprocessing_args": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the preprocessing step: \"--key value --other_key value\"."
-                },
-                "spikesorting_args": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the spikesorting step: \"--key value --other_key value\". Applies to the selected sorter."
-                },
-                "postprocessing_args": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the postprocessing step: \"--key value --other_key value\"."
-                },
-                "curation_args": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the curation step: \"--key value --other_key value\"."
-                },
-                "visualization_kwargs": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the visualization step: \"--key value --other_key value\"."
-                },
-                "results_collector_args": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the results_collector step: \"--key value --other_key value\"."
-                },
-                "nwb_ecephys_args": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the nwb_ecephys step: \"--key value --other_key value\"."
-                },
-                "nwb_units_args": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the nwb_units step: \"--key value --other_key value\"."
-                },
-                "quality_control_args": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the quality_control step: \"--key value --other_key value\"."
-                },
-                "quality_control_collector_args": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Legacy overrides for the quality_control_collector step: \"--key value --other_key value\"."
                 }
             }
         },
@@ -153,40 +45,8 @@
             "title": "Step parameters",
             "type": "object",
             "fa_icon": "fas fa-sliders-h",
-            "description": "Configuration schema for the AIND electrophysiology analysis pipeline. See docs/usage.md. Written to full_params.json and read by every step as params.json. Override with dotted parameters (--preprocessing.filter_type bandpass) or -params-file.",
-            "required": [
-                "logging"
-            ],
+            "description": "One section per step; each module passes its section's values to its script as flags. Override with dotted parameters (--preprocessing.filter_type bandpass) or -params-file.",
             "properties": {
-                "logging": {
-                    "type": "object",
-                    "description": "Logging configuration for the pipeline.",
-                    "additionalProperties": false,
-                    "required": [
-                        "package"
-                    ],
-                    "properties": {
-                        "package": {
-                            "type": "string",
-                            "default": "logging",
-                            "description": "The package name for which to configure logging."
-                        },
-                        "logging_cfg": {
-                            "type": "object",
-                            "description": "Logging configuration for the pipeline.",
-                            "default": {}
-                        },
-                        "acquisition_name": {
-                            "type": "string",
-                            "description": "Name of the acquisition being processed (set by the pipeline from data_description.json)."
-                        },
-                        "pipeline_name": {
-                            "type": "string",
-                            "default": "AIND Ephys Pipeline",
-                            "description": "Name of the pipeline (set by the pipeline)."
-                        }
-                    }
-                },
                 "job_dispatch": {
                     "type": "object",
                     "description": "Parameters for the job dispatch step, which generates JSON job files for parallel processing.",
@@ -237,58 +97,11 @@
                         },
                         "spikeinterface_info": {
                             "type": [
-                                "object",
+                                "string",
                                 "null"
                             ],
                             "default": null,
-                            "description": "Configuration for the spikeinterface loader. Only used when input is 'spikeinterface'.",
-                            "properties": {
-                                "reader_type": {
-                                    "type": "string",
-                                    "description": "The SpikeInterface reader type (e.g., 'plexon', 'neuralynx', 'intan')."
-                                },
-                                "reader_kwargs": {
-                                    "type": "object",
-                                    "default": {},
-                                    "description": "Keyword arguments passed to the reader (e.g., {'folder': '/path/to/folder'})."
-                                },
-                                "keep_stream_substrings": {
-                                    "type": [
-                                        "string",
-                                        "array",
-                                        "null"
-                                    ],
-                                    "default": null,
-                                    "description": "Stream name substrings to keep (e.g., 'AP' or ['AP', 'LFP']).",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                },
-                                "skip_stream_substrings": {
-                                    "type": [
-                                        "string",
-                                        "array",
-                                        "null"
-                                    ],
-                                    "default": null,
-                                    "description": "Stream name substrings to skip (e.g., 'NIDQ' or ['USB', 'EVENTS']).",
-                                    "items": {
-                                        "type": "string"
-                                    }
-                                },
-                                "probe_paths": {
-                                    "type": [
-                                        "string",
-                                        "object",
-                                        "null"
-                                    ],
-                                    "default": null,
-                                    "description": "Path(s) to ProbeInterface JSON file(s). If a dict, keys are stream names and values are probe paths."
-                                }
-                            },
-                            "required": [
-                                "reader_type"
-                            ]
+                            "description": "Input 'spikeinterface' only: path to a JSON file (or JSON text) describing the reader: reader_type, reader_kwargs, keep_stream_substrings, skip_stream_substrings, probe_paths, session_names."
                         }
                     }
                 },
@@ -557,14 +370,6 @@
                                 }
                             }
                         },
-                        "custom_preprocessing_pipeline": {
-                            "type": [
-                                "object",
-                                "null"
-                            ],
-                            "default": null,
-                            "description": "Custom preprocessing pipeline configuration. If null, uses the default pipeline."
-                        },
                         "motion_correction": {
                             "type": "object",
                             "description": "Parameters for motion estimation and correction.",
@@ -593,21 +398,6 @@
                                     "default": "dredge_fast",
                                     "description": "Motion correction preset algorithm."
                                 },
-                                "detect_kwargs": {
-                                    "type": "object",
-                                    "default": {},
-                                    "description": "Additional keyword arguments for peak detection."
-                                },
-                                "select_kwargs": {
-                                    "type": "object",
-                                    "default": {},
-                                    "description": "Additional keyword arguments for peak selection."
-                                },
-                                "localize_peaks_kwargs": {
-                                    "type": "object",
-                                    "default": {},
-                                    "description": "Additional keyword arguments for peak localization."
-                                },
                                 "estimate_motion_kwargs": {
                                     "type": "object",
                                     "default": {},
@@ -622,11 +412,6 @@
                                             "description": "Normalized window scale."
                                         }
                                     }
-                                },
-                                "interpolate_motion_kwargs": {
-                                    "type": "object",
-                                    "default": {},
-                                    "description": "Additional keyword arguments for motion interpolation."
                                 }
                             }
                         }
@@ -793,19 +578,6 @@
                                         }
                                     }
                                 },
-                                "templates": {
-                                    "type": "object",
-                                    "default": {},
-                                    "description": "Parameters for template computation."
-                                },
-                                "spike_amplitudes": {
-                                    "type": [
-                                        "object",
-                                        "null"
-                                    ],
-                                    "default": {},
-                                    "description": "Parameters for spike amplitude computation. Set to null to skip this extension."
-                                },
                                 "template_similarity": {
                                     "type": [
                                         "object",
@@ -946,22 +718,6 @@
                                             "description": "Whether to whiten the principal components."
                                         }
                                     }
-                                },
-                                "amplitude_scalings": {
-                                    "type": [
-                                        "object",
-                                        "null"
-                                    ],
-                                    "default": {},
-                                    "description": "Parameters for amplitude scaling computation. Uses SpikeInterface defaults when empty. Set to null to skip this extension."
-                                },
-                                "valid_unit_periods": {
-                                    "type": [
-                                        "object",
-                                        "null"
-                                    ],
-                                    "default": {},
-                                    "description": "Parameters for valid unit period detection. Uses SpikeInterface defaults when empty. Set to null to skip this extension."
                                 },
                                 "quality_metrics": {
                                     "type": [
@@ -1278,78 +1034,6 @@
                                                             "default": 5,
                                                             "minimum": 1,
                                                             "description": "Number of nearest neighbors."
-                                                        }
-                                                    }
-                                                },
-                                                "nn_isolation": {
-                                                    "type": "object",
-                                                    "additionalProperties": false,
-                                                    "properties": {
-                                                        "max_spikes": {
-                                                            "type": "integer",
-                                                            "default": 10000,
-                                                            "minimum": 1,
-                                                            "description": "Maximum number of spikes to use."
-                                                        },
-                                                        "min_spikes": {
-                                                            "type": "integer",
-                                                            "default": 10,
-                                                            "minimum": 1,
-                                                            "description": "Minimum number of spikes required."
-                                                        },
-                                                        "n_neighbors": {
-                                                            "type": "integer",
-                                                            "default": 4,
-                                                            "minimum": 1,
-                                                            "description": "Number of nearest neighbors."
-                                                        },
-                                                        "n_components": {
-                                                            "type": "integer",
-                                                            "default": 10,
-                                                            "minimum": 1,
-                                                            "description": "Number of PCA components."
-                                                        },
-                                                        "radius_um": {
-                                                            "type": "number",
-                                                            "default": 100,
-                                                            "minimum": 0,
-                                                            "description": "Radius in micrometers."
-                                                        }
-                                                    }
-                                                },
-                                                "nn_noise_overlap": {
-                                                    "type": "object",
-                                                    "additionalProperties": false,
-                                                    "properties": {
-                                                        "max_spikes": {
-                                                            "type": "integer",
-                                                            "default": 10000,
-                                                            "minimum": 1,
-                                                            "description": "Maximum number of spikes to use."
-                                                        },
-                                                        "min_spikes": {
-                                                            "type": "integer",
-                                                            "default": 10,
-                                                            "minimum": 1,
-                                                            "description": "Minimum number of spikes required."
-                                                        },
-                                                        "n_neighbors": {
-                                                            "type": "integer",
-                                                            "default": 4,
-                                                            "minimum": 1,
-                                                            "description": "Number of nearest neighbors."
-                                                        },
-                                                        "n_components": {
-                                                            "type": "integer",
-                                                            "default": 10,
-                                                            "minimum": 1,
-                                                            "description": "Number of PCA components."
-                                                        },
-                                                        "radius_um": {
-                                                            "type": "number",
-                                                            "default": 100,
-                                                            "minimum": 0,
-                                                            "description": "Radius in micrometers."
                                                         }
                                                     }
                                                 },
@@ -1712,14 +1396,6 @@
                             ],
                             "default": null,
                             "description": "Pipeline input data path to remap recording paths relative to. If null, paths are not remapped."
-                        },
-                        "pipeline_results_path": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "default": null,
-                            "description": "Pipeline results path. If null, set to the pipeline's outputDir (RESULTS_PATH or -output-dir)."
                         }
                     }
                 },
@@ -1780,38 +1456,6 @@
                             "type": "string",
                             "default": "",
                             "description": "Comma-separated indices of probes with surface channel in agar."
-                        },
-                        "lfp": {
-                            "type": "object",
-                            "description": "LFP processing parameters.",
-                            "additionalProperties": false,
-                            "properties": {
-                                "filter": {
-                                    "type": "object",
-                                    "description": "LFP filter parameters.",
-                                    "additionalProperties": false,
-                                    "properties": {
-                                        "freq_min": {
-                                            "type": "number",
-                                            "default": 0.1,
-                                            "minimum": 0,
-                                            "description": "Minimum frequency for LFP bandpass filter in Hz."
-                                        },
-                                        "freq_max": {
-                                            "type": "number",
-                                            "default": 500,
-                                            "minimum": 0,
-                                            "description": "Maximum frequency for LFP bandpass filter in Hz."
-                                        }
-                                    }
-                                },
-                                "sampling_rate": {
-                                    "type": "number",
-                                    "default": 2500,
-                                    "minimum": 0,
-                                    "description": "Target sampling rate for LFP in Hz."
-                                }
-                            }
                         }
                     }
                 },
@@ -1833,45 +1477,11 @@
                         }
                     }
                 },
-                "quality_control": {
-                    "type": "object",
-                    "description": "Parameters for quality control.",
-                    "properties": {
-                        "pipeline_data_path": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "default": null,
-                            "description": "Pipeline input data path to remap recording paths relative to. If null, paths are not remapped."
-                        }
-                    }
-                },
-                "quality_control_collector": {
-                    "type": "object",
-                    "description": "Parameters for quality control collector."
-                },
                 "spikesorting": {
                     "type": "object",
                     "description": "Parameters for the spike sorting step.",
                     "additionalProperties": false,
                     "properties": {
-                        "sorter": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "enum": [
-                                "kilosort25",
-                                "kilosort4",
-                                "spykingcircus2",
-                                "lupin",
-                                "dartsort",
-                                null
-                            ],
-                            "default": null,
-                            "description": "Spike sorter to use. If null, uses the --sorter command-line parameter."
-                        },
                         "kilosort4": {
                             "$ref": "#/$defs/sorter_wrapper_kilosort4"
                         },
@@ -2434,11 +2044,6 @@
                             "default": true,
                             "description": "Whether to apply internal preprocessing."
                         },
-                        "preprocessing_dict": {
-                            "type": "object",
-                            "default": {},
-                            "description": "Custom preprocessing pipeline configuration."
-                        },
                         "apply_motion_correction": {
                             "type": "boolean",
                             "default": true,
@@ -2596,11 +2201,6 @@
                             "default": "memory",
                             "description": "Mode for gathering results."
                         },
-                        "job_kwargs": {
-                            "type": "object",
-                            "default": {},
-                            "description": "Additional job keyword arguments for Lupin."
-                        },
                         "seed": {
                             "type": [
                                 "integer",
@@ -2688,12 +2288,6 @@
                                     "default": 2,
                                     "minimum": 1,
                                     "description": "Filter order."
-                                },
-                                "margin_ms": {
-                                    "type": "number",
-                                    "default": 20,
-                                    "minimum": 0,
-                                    "description": "Margin in milliseconds."
                                 }
                             }
                         },
@@ -2741,11 +2335,6 @@
                                             "description": "Detection threshold."
                                         }
                                     }
-                                },
-                                "pipeline_kwargs": {
-                                    "type": "object",
-                                    "default": {},
-                                    "description": "Pipeline keyword arguments."
                                 }
                             }
                         },
@@ -2823,11 +2412,6 @@
                                     "type": "string",
                                     "default": "iterative-hdbscan",
                                     "description": "Clustering method."
-                                },
-                                "method_kwargs": {
-                                    "type": "object",
-                                    "default": {},
-                                    "description": "Keyword arguments for the clustering method."
                                 }
                             }
                         },
@@ -2879,16 +2463,6 @@
                                     "type": "string",
                                     "default": "circus-omp",
                                     "description": "Matching method."
-                                },
-                                "method_kwargs": {
-                                    "type": "object",
-                                    "default": {},
-                                    "description": "Keyword arguments for the matching method."
-                                },
-                                "pipeline_kwargs": {
-                                    "type": "object",
-                                    "default": {},
-                                    "description": "Pipeline keyword arguments."
                                 }
                             }
                         },
@@ -2916,12 +2490,6 @@
                                     ],
                                     "default": "memory",
                                     "description": "Caching mode."
-                                },
-                                "memory_limit": {
-                                    "type": "number",
-                                    "default": 0.5,
-                                    "minimum": 0,
-                                    "description": "Memory limit as a fraction of available RAM."
                                 }
                             }
                         },
@@ -2944,11 +2512,6 @@
                             "type": "boolean",
                             "default": false,
                             "description": "Whether to only detect multi-unit activity."
-                        },
-                        "job_kwargs": {
-                            "type": "object",
-                            "default": {},
-                            "description": "Additional job keyword arguments for SpykingCircus2."
                         },
                         "seed": {
                             "type": "integer",
@@ -3007,11 +2570,6 @@
                             "default": 5000,
                             "description": "Maximum number of spikes per channel used for subsampling."
                         },
-                        "subsampling_presence": {
-                            "type": "number",
-                            "default": 0.025,
-                            "description": "Minimum presence fraction for subsampled spikes."
-                        },
                         "matching_iterations": {
                             "type": "integer",
                             "default": 1,
@@ -3036,11 +2594,6 @@
                             "type": "integer",
                             "default": 2,
                             "description": "Number of GPU jobs for motion estimation."
-                        },
-                        "n_jobs_small": {
-                            "type": "integer",
-                            "default": -2,
-                            "description": "Number of jobs for small CPU tasks. Negative values count from the number of CPUs."
                         },
                         "n_jobs_small_gpu": {
                             "type": "integer",
@@ -3135,16 +2688,6 @@
                             "default": 3.0,
                             "description": "Detection threshold for subtraction."
                         },
-                        "matching_threshold": {
-                            "type": "number",
-                            "default": 6.0,
-                            "description": "Detection threshold for template matching."
-                        },
-                        "initial_threshold": {
-                            "type": "number",
-                            "default": 9.0,
-                            "description": "Initial detection threshold."
-                        },
                         "motion_voltage_threshold": {
                             "type": "number",
                             "default": 4.0,
@@ -3217,11 +2760,6 @@
                             "type": "integer",
                             "default": 4,
                             "description": "Temporal upsampling factor for templates."
-                        },
-                        "postprocessing": {
-                            "type": "string",
-                            "default": "agglomerate_and_clean",
-                            "description": "Postprocessing method (e.g. \"agglomerate_and_clean\")."
                         },
                         "rigid": {
                             "type": "boolean",
@@ -3346,9 +2884,6 @@
         },
         {
             "$ref": "#/$defs/pipeline_options"
-        },
-        {
-            "$ref": "#/$defs/step_parameter_strings"
         },
         {
             "$ref": "#/$defs/step_parameters"

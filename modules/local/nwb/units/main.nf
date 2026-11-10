@@ -8,7 +8,6 @@ process NWB_UNITS {
     path jobs
     path collected
     path nwb, stageAs: 'nwb_ecephys/*'
-    path params_file
 
     output:
     path '*.nwb', emit: nwb
@@ -25,7 +24,8 @@ process NWB_UNITS {
         --job ${jobs} \\
         --collected ${collected} \\
         --nwb ${nwb} \\
-        --params ${params_file}
+        --stub '${params.nwb_units.stub}' \\
+        --stub_units '${params.nwb_units.stub_units}'
 
     echo "[${task.tag}] completed!"
     """

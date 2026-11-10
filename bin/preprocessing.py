@@ -35,12 +35,64 @@ from aind_data_schema.components.identifiers import Code
 from aind_data_schema_models.process_names import ProcessName
 
 
+def value(text):
+    """A parameter value as given on the command line: null, true/false, a number, or text."""
+    if text == "null":
+        return None
+    if text in ("true", "false"):
+        return text == "true"
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
 
 
-cli = argparse.ArgumentParser(description="preprocessing step of the AIND ephys pipeline")
+def listval(values):
+    """A list parameter; None when the list was given as null."""
+    return None if values == [None] else values
+
+
+cli = argparse.ArgumentParser(description="preprocessing step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="+", required=True)
-cli.add_argument("--params", dest="params", required=True)
+# step parameters: one flag per value (defaults in nextflow.config)
+cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
+cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
+cli.add_argument("--job_kwargs.mp_context", type=value, required=True)
+cli.add_argument("--filter_type", type=value, required=True)
+cli.add_argument("--remove_out_channels", type=value, required=True)
+cli.add_argument("--remove_bad_channels", type=value, required=True)
+cli.add_argument("--min_preprocessing_duration", type=value, required=True)
+cli.add_argument("--max_bad_channel_fraction", type=value, required=True)
+cli.add_argument("--denoising_strategy", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.phase_shift.margin_ms", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.highpass_filter.freq_min", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.bandpass_filter.freq_min", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.bandpass_filter.freq_max", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.method", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.dead_channel_threshold", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.noisy_channel_threshold", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channel_threshold", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channels_location", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.n_neighbors", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.channel_filters", type=value, nargs="+", required=True)
+cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.seed", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.common_reference.reference", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.common_reference.operator", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.n_channel_pad", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.n_channel_taper", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.direction", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.apply_agc", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.agc_window_length_s", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_order", type=value, required=True)
+cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_wn", type=value, required=True)
+cli.add_argument("--motion_correction.compute", type=value, required=True)
+cli.add_argument("--motion_correction.apply", type=value, required=True)
+cli.add_argument("--motion_correction.preset", type=value, required=True)
+cli.add_argument("--motion_correction.estimate_motion_kwargs.win_step_norm", type=value, required=True)
+cli.add_argument("--motion_correction.estimate_motion_kwargs.win_scale_norm", type=value, required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
@@ -48,7 +100,6 @@ cli_args = cli.parse_args()
 # Nextflow stages every input into the task directory; outputs are written there too
 data_folder = Path(".")
 results_folder = Path(".")
-PARAMS_FILE = Path(cli_args.params)
 
 motion_presets = spre.get_motion_presets()
 
@@ -61,12 +112,68 @@ def dump_to_json_or_pickle(recording, results_folder, base_name, relative_to):
 
 def run() -> None:
     """Entrypoint for the preprocessing step."""
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Params file not found: {PARAMS_FILE}")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    preprocessing_params = full_params["preprocessing"]
-    LOGGING = full_params.get("logging", None)
+    args = vars(cli_args)
+    preprocessing_params = {
+        "job_kwargs": {
+            "chunk_duration": args["job_kwargs.chunk_duration"],
+            "progress_bar": args["job_kwargs.progress_bar"],
+            "mp_context": args["job_kwargs.mp_context"],
+        },
+        "filter_type": args["filter_type"],
+        "remove_out_channels": args["remove_out_channels"],
+        "remove_bad_channels": args["remove_bad_channels"],
+        "min_preprocessing_duration": args["min_preprocessing_duration"],
+        "max_bad_channel_fraction": args["max_bad_channel_fraction"],
+        "denoising_strategy": args["denoising_strategy"],
+        "default_preprocessing_pipeline": {
+            "phase_shift": {
+                "margin_ms": args["default_preprocessing_pipeline.phase_shift.margin_ms"],
+            },
+            "highpass_filter": {
+                "freq_min": args["default_preprocessing_pipeline.highpass_filter.freq_min"],
+            },
+            "bandpass_filter": {
+                "freq_min": args["default_preprocessing_pipeline.bandpass_filter.freq_min"],
+                "freq_max": args["default_preprocessing_pipeline.bandpass_filter.freq_max"],
+            },
+            "detect_and_remove_bad_channels": {
+                "method": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.method"],
+                "dead_channel_threshold": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.dead_channel_threshold"],
+                "noisy_channel_threshold": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.noisy_channel_threshold"],
+                "outside_channel_threshold": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channel_threshold"],
+                "outside_channels_location": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channels_location"],
+                "n_neighbors": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.n_neighbors"],
+                "channel_filters": listval(args["default_preprocessing_pipeline.detect_and_remove_bad_channels.channel_filters"]),
+                "seed": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.seed"],
+            },
+            "common_reference": {
+                "reference": args["default_preprocessing_pipeline.common_reference.reference"],
+                "operator": args["default_preprocessing_pipeline.common_reference.operator"],
+            },
+            "highpass_spatial_filter": {
+                "n_channel_pad": args["default_preprocessing_pipeline.highpass_spatial_filter.n_channel_pad"],
+                "n_channel_taper": args["default_preprocessing_pipeline.highpass_spatial_filter.n_channel_taper"],
+                "direction": args["default_preprocessing_pipeline.highpass_spatial_filter.direction"],
+                "apply_agc": args["default_preprocessing_pipeline.highpass_spatial_filter.apply_agc"],
+                "agc_window_length_s": args["default_preprocessing_pipeline.highpass_spatial_filter.agc_window_length_s"],
+                "highpass_butter_order": args["default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_order"],
+                "highpass_butter_wn": args["default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_wn"],
+            },
+        },
+        "motion_correction": {
+            "compute": args["motion_correction.compute"],
+            "apply": args["motion_correction.apply"],
+            "preset": args["motion_correction.preset"],
+            "detect_kwargs": {},
+            "select_kwargs": {},
+            "localize_peaks_kwargs": {},
+            "estimate_motion_kwargs": {
+                "win_step_norm": args["motion_correction.estimate_motion_kwargs.win_step_norm"],
+                "win_scale_norm": args["motion_correction.estimate_motion_kwargs.win_scale_norm"],
+            },
+            "interpolate_motion_kwargs": {},
+        },
+    }
 
     CUSTOM_PREPROCESSING_PIPELINE = preprocessing_params.pop("custom_preprocessing_pipeline", None)
     DENOISING_STRATEGY = preprocessing_params.pop("denoising_strategy", "cmr")
@@ -104,29 +211,7 @@ def run() -> None:
         ecephys_session_folder = ecephys_session_folders[0]
 
     # setup logging before any other logging call
-    if LOGGING is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if LOGGING["package"] == "logging":
-            logging_cfg = LOGGING.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif LOGGING["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = LOGGING.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = LOGGING.get("acquisition_name", "unknown")
-
-            config = LOGGING.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "Preprocessing"
-                }
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
     logging.info(f"Running preprocessing with the following parameters:")

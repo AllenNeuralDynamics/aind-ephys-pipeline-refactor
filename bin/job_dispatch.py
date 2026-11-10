@@ -31,27 +31,56 @@ DEFAULT_ABS_MAX_TIMESTAMPS_DEVIATION_MS = 2  # absolute maximum deviation allowe
 DEFAULT_MAX_PERCENT_ZERO_TIMESTAMPS_DIFF = 0.02  # percent of zero timestamps diff allowes
 
 
-cli = argparse.ArgumentParser(description="job_dispatch step of the AIND ephys pipeline")
+def value(text):
+    """A parameter value as given on the command line: null, true/false, a number, or text."""
+    if text == "null":
+        return None
+    if text in ("true", "false"):
+        return text == "true"
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
+
+
+def listval(values):
+    """A list parameter; None when the list was given as null."""
+    return None if values == [None] else values
+
+
+cli = argparse.ArgumentParser(description="job_dispatch step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
-cli.add_argument("--params", dest="params", required=True)
+# step parameters: one flag per value (defaults in nextflow.config)
+cli.add_argument("--split_segments", type=value, required=True)
+cli.add_argument("--split_groups", type=value, required=True)
+cli.add_argument("--debug", type=value, required=True)
+cli.add_argument("--debug_duration", type=value, required=True)
+cli.add_argument("--skip_timestamps_check", type=value, required=True)
+cli.add_argument("--multi_session", type=value, required=True)
+cli.add_argument("--input", type=value, required=True)
+cli.add_argument("--spikeinterface_info", type=value, required=True)
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
 data_folder = Path(".")
 results_folder = Path(".")
 
-PARAMS_FILE = Path(cli_args.params)
-
 
 def run() -> None:
     """Entrypoint for the job dispatch step."""
-    if PARAMS_FILE.is_file():
-        with open(PARAMS_FILE, "r") as f:
-            full_params = json.load(f)
-        job_dispatch_params = full_params["job_dispatch"]
-        logging_params = full_params.get("logging", None)
-    else:
-        raise ValueError(f"Parameters file {PARAMS_FILE} not found")
+    args = vars(cli_args)
+    job_dispatch_params = {
+        "split_segments": args["split_segments"],
+        "split_groups": args["split_groups"],
+        "debug": args["debug"],
+        "debug_duration": args["debug_duration"],
+        "skip_timestamps_check": args["skip_timestamps_check"],
+        "multi_session": args["multi_session"],
+        "input": args["input"],
+        "spikeinterface_info": args["spikeinterface_info"],
+    }
 
     SPLIT_SEGMENTS = job_dispatch_params.get("split_segments", False)
     SPLIT_GROUPS = job_dispatch_params.get("split_groups", True)
@@ -88,29 +117,7 @@ def run() -> None:
     )
 
     # setup AIND logging before any other logging call
-    if logging_params is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if logging_params["package"] == "logging":
-            logging_cfg = logging_params.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif logging_params["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = logging_params.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = logging_params.get("acquisition_name", "unknown")
-
-            config = logging_params.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "Job Dispatch"
-                }
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
     logging.info(f"Running job dispatch with the following parameters:")
