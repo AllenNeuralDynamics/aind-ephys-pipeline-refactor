@@ -1,0 +1,1142 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="./">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Deployment Options" href="deployments.html"><link rel="prev" title="Input and Output" href="input_output.html">
+        <link rel="prefetch" href="_static/light-logo.svg" as="image">
+        <link rel="prefetch" href="_static/dark-logo.svg" as="image">
+
+    <link rel="shortcut icon" href="_static/favicon.ico"><!-- Generated with Sphinx 8.2.3 and Furo 2025.12.19 -->
+        <title>Pipeline Parameters - AIND Ephys Pipeline 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">AIND Ephys Pipeline 1.0 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo only-light" src="_static/light-logo.svg" alt="Light Logo"/>
+    <img class="sidebar-logo only-dark" src="_static/dark-logo.svg" alt="Dark Logo"/>
+  </div>
+  
+  <span class="sidebar-brand-text">AIND Ephys Pipeline 1.0 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Pipeline Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pipeline_steps.html">Pipeline Steps</a></li>
+<li class="toctree-l1"><a class="reference internal" href="input_output.html">Input and Output</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Pipeline Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="deployments.html">Deployment Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="customization.html">Customization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="releases.html">Releases</a><input aria-label="Toggle navigation of Releases" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/1.1.0.html">1.1.0 - April 2026</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/1.0.0.html">1.0.0 - August 2025</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/si-0.102.1.html">si-0.102.1 - March 2025</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/si-0.101.2.html">si-0.101.2 - November 2024</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/si-0.100.7.html">si-0.100.7 - February 2024</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="_sources/parameters.rst.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="pipeline-parameters">
+<h1>Pipeline Parameters<a class="headerlink" href="#pipeline-parameters" title="Link to this heading">¶</a></h1>
+<section id="global-parameters">
+<h2>Global Parameters<a class="headerlink" href="#global-parameters" title="Link to this heading">¶</a></h2>
+<p>The pipeline accepts several global parameters that control its overall behavior:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--n_jobs<span class="w"> </span>N_JOBS<span class="w">                 </span>Number<span class="w"> </span>of<span class="w"> </span>parallel<span class="w"> </span><span class="nb">jobs</span><span class="w"> </span><span class="o">(</span><span class="k">for</span><span class="w"> </span><span class="nb">local</span><span class="w"> </span>deployment<span class="o">)</span>
+--runmode<span class="w"> </span><span class="o">{</span>full,fast<span class="o">}</span><span class="w">          </span>Processing<span class="w"> </span>mode<span class="w"> </span><span class="o">(</span><span class="s1">&#39;fast&#39;</span><span class="w"> </span>skips<span class="w"> </span>some<span class="w"> </span>steps<span class="w"> </span>like<span class="w"> </span>motion<span class="w"> </span>correction<span class="o">)</span>
+--sorter<span class="w"> </span><span class="o">{</span>kilosort25,kilosort4,spykingcircus2<span class="o">}</span><span class="w">   </span>Spike<span class="w"> </span>sorter<span class="w"> </span>selection
+</pre></div>
+</div>
+</section>
+<section id="parameter-file">
+<h2>Parameter File<a class="headerlink" href="#parameter-file" title="Link to this heading">¶</a></h2>
+<p>A parameter file can be used to set all parameters at once.
+This is the recommended way to configure the pipeline, especially for complex setups.
+The parameter file should be in JSON format and you can use the <code class="docutils literal notranslate"><span class="pre">pipeline/default_params.json</span></code> file as a template.</p>
+<p>To use a parameter file, specify it with the <code class="docutils literal notranslate"><span class="pre">--params_file</span></code> option:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--params_file<span class="w"> </span>PATH_TO_PARAMS_FILE
+<span class="c1"># Example: --params_file pipeline/default_params.json</span>
+</pre></div>
+</div>
+<p>Note that the parameter file will override any command line parameters specified.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>In the <code class="docutils literal notranslate"><span class="pre">spikesorting</span></code> section of the parameter file, you can specify the sorter and its parameters.
+The <code class="docutils literal notranslate"><span class="pre">sorter</span></code> field, if specified and not null, will override the command line <code class="docutils literal notranslate"><span class="pre">--sorter</span></code> parameter.</p>
+</div>
+</section>
+<section id="process-specific-arguments">
+<h2>Process-Specific Arguments<a class="headerlink" href="#process-specific-arguments" title="Link to this heading">¶</a></h2>
+<section id="job-dispatch-parameters">
+<h3>Job Dispatch Parameters<a class="headerlink" href="#job-dispatch-parameters" title="Link to this heading">¶</a></h3>
+<p>Parameter file section (<code class="docutils literal notranslate"><span class="pre">job_dispatch</span></code>):</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;split_segments&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;split_groups&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;debug&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;debug_duration&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;skip_timestamps_check&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;multi_session&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;input&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;openephys&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;spikeinterface_info&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">split_segments</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, each recording segment is processed independently. If <code class="docutils literal notranslate"><span class="pre">false</span></code>, all segments are
+concatenated before processing.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">split_groups</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, different electrode groups (e.g., probes) are dispatched as separate parallel jobs.
+If <code class="docutils literal notranslate"><span class="pre">false</span></code>, all groups are combined into a single job.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">debug</span></code></dt><dd><p>Enable debug mode: the recording is clipped to <code class="docutils literal notranslate"><span class="pre">debug_duration</span></code> seconds to allow rapid
+end-to-end testing of the pipeline.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">debug_duration</span></code></dt><dd><p>Duration in seconds to which the recording is clipped when <code class="docutils literal notranslate"><span class="pre">debug</span></code> is <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">skip_timestamps_check</span></code></dt><dd><p>Skip validation of sample timestamps. Useful when timestamps are absent or known to be
+unreliable (e.g. some Open Ephys recordings).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">multi_session</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the data folder is expected to contain multiple session sub-folders, each of which
+is processed independently.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">input</span></code></dt><dd><p>Data loader (reader) to use. One of <code class="docutils literal notranslate"><span class="pre">aind</span></code>, <code class="docutils literal notranslate"><span class="pre">spikeglx</span></code>, <code class="docutils literal notranslate"><span class="pre">openephys</span></code>, <code class="docutils literal notranslate"><span class="pre">nwb</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">spikeinterface</span></code>. Use <code class="docutils literal notranslate"><span class="pre">spikeinterface</span></code> together with <code class="docutils literal notranslate"><span class="pre">--spikeinterface-info</span></code> for any
+format supported by SpikeInterface.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">spikeinterface_info</span></code></dt><dd><blockquote>
+<div><p>JSON string containing the information needed to load a recording with SpikeInterface when
+<code class="docutils literal notranslate"><span class="pre">input</span></code> is set to <code class="docutils literal notranslate"><span class="pre">spikeinterface</span></code>. It includes:</p>
+</div></blockquote>
+<ol class="arabic simple">
+<li><dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">reader_type</span></code> (required): string with the reader type (e.g. ‘plexon’, ‘neuralynx’, ‘intan’ etc.).</dt><dd><p>Use ‘spikeinterface’ for any format supported by SpikeInterface’s universal reader.</p>
+</dd>
+</dl>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reader_kwargs</span></code> (optional): dictionary with the reader kwargs (e.g. {‘folder’: ‘/path/to/folder’}).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">keep_stream_substrings</span></code> (optional): string or list of strings with the stream names to load (e.g. ‘AP’ or [‘AP’, ‘LFP’]).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">skip_stream_substrings</span></code> (optional): string (or list of strings) with substrings used to skip streams (e.g. ‘NIDQ’ or [‘USB’, ‘EVENTS’]).</p></li>
+<li><dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">probe_paths</span></code> (optional): string or dict the probe paths to a ProbeInterface JSON file (e.g. ‘/path/to/probe.json’).</dt><dd><p>If a dict is provided, the key is the stream name and the value is the probe path.
+If reader_kwargs is not provided, the reader will be created with default parameters.
+The probe_path is required if the reader doesn’t load the probe automatically.</p>
+</dd>
+</dl>
+</li>
+</ol>
+<blockquote>
+<div><div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;reader_type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;intan&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;reader_kwargs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;file_path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/intan.rhd&quot;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;skip_stream_substrings&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;EVENTS&quot;</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">&quot;probe_paths&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;path/to/probe.json&quot;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</div></blockquote>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>If the reader needs extra packages installed, specify them in the <code class="docutils literal notranslate"><span class="pre">EXTRA_INSTALLS</span></code> variable in the <code class="docutils literal notranslate"><span class="pre">capsule_versions.env</span></code> file
+(e.g. <code class="docutils literal notranslate"><span class="pre">EXTRA_INSTALLS=&quot;mtscomp&quot;</span></code>).</p>
+</div>
+</section>
+<section id="preprocessing-parameters">
+<h3>Preprocessing Parameters<a class="headerlink" href="#preprocessing-parameters" title="Link to this heading">¶</a></h3>
+<dl class="simple">
+<dt>Available motion presets:</dt><dd><ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">dredge</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dredge_fast</span></code> (default)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">nonrigid_accurate</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">nonrigid_fast_and_accurate</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rigid_fast</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">kilosort_like</span></code></p></li>
+</ul>
+</dd>
+</dl>
+<p><strong>Parameter file section (``preprocessing``):</strong></p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;job_kwargs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;chunk_duration&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1s&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;progress_bar&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;min_preprocessing_duration&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">120</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;custom_preprocessing_pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;denoising_strategy&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;cmr&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;filter_type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;highpass&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;highpass_filter&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;freq_min&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">300.0</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;margin_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">5.0</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;bandpass_filter&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;freq_min&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">300.0</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;freq_max&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">6000.0</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;margin_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">5.0</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;phase_shift&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;margin_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">100.0</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;detect_bad_channels&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;method&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;coherence+psd&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;dead_channel_threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">-0.5</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;noisy_channel_threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;outside_channel_threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">-0.3</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;outside_channels_location&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;top&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;n_neighbors&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;seed&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;remove_out_channels&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;remove_bad_channels&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;max_bad_channel_fraction&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;common_reference&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;reference&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;global&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;operator&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;median&quot;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;highpass_spatial_filter&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;n_channel_pad&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">60</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;n_channel_taper&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;direction&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;y&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;apply_agc&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;agc_window_length_s&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.01</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;highpass_butter_order&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;highpass_butter_wn&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.01</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;motion_correction&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;compute&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;apply&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;preset&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;dredge_fast&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;detect_kwargs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">&quot;select_kwargs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">&quot;localize_peaks_kwargs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">&quot;estimate_motion_kwargs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;win_step_norm&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;win_scale_norm&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;interpolate_motion_kwargs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">job_kwargs.chunk_duration</span></code></dt><dd><p>Size of each processing chunk, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;1s&quot;</span></code>. Larger chunks reduce overhead but require more
+memory.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">job_kwargs.progress_bar</span></code></dt><dd><p>Show a progress bar during chunk-based processing.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">min_preprocessing_duration</span></code></dt><dd><p>Minimum recording duration in seconds required to run preprocessing. Recordings shorter than
+this value are skipped entirely.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">custom_preprocessing_pipeline</span></code></dt><dd><p>Path to a Python file or JSON spec defining a fully custom preprocessing pipeline. When
+<code class="docutils literal notranslate"><span class="pre">null</span></code>, the default pipeline (filter → phase-shift → bad-channel detection → CMR/destripe
+→ motion) is used.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">denoising_strategy</span></code></dt><dd><p>Strategy used for channel-level denoising after filtering:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;cmr&quot;</span></code> — Common Median Reference: subtracts the median trace computed across all (good)
+channels.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;destripe&quot;</span></code> — IBL destriping: applies a high-pass spatial filter along the probe axis
+(parameters controlled by <code class="docutils literal notranslate"><span class="pre">highpass_spatial_filter</span></code>).</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">filter_type</span></code></dt><dd><p>Temporal filter applied to the raw signal before phase-shift correction:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;highpass&quot;</span></code> — uses <code class="docutils literal notranslate"><span class="pre">highpass_filter</span></code> settings.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;bandpass&quot;</span></code> — uses <code class="docutils literal notranslate"><span class="pre">bandpass_filter</span></code> settings.</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">highpass_filter.freq_min</span></code></dt><dd><p>High-pass cutoff frequency in Hz.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">highpass_filter.margin_ms</span></code></dt><dd><p>Margin in milliseconds added at segment boundaries to reduce filter edge artifacts.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">bandpass_filter.freq_min</span></code> / <code class="docutils literal notranslate"><span class="pre">bandpass_filter.freq_max</span></code></dt><dd><p>Lower and upper cutoff frequencies in Hz for the bandpass filter (only used when
+<code class="docutils literal notranslate"><span class="pre">filter_type</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;bandpass&quot;</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">bandpass_filter.margin_ms</span></code></dt><dd><p>Boundary margin in ms for the bandpass filter.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">phase_shift.margin_ms</span></code></dt><dd><p>Margin in ms used for inter-sample phase-shift correction. This step compensates for the
+time offset introduced by multiplexed ADCs (e.g. Neuropixels).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">detect_bad_channels.method</span></code></dt><dd><p>Algorithm used to classify bad channels. <code class="docutils literal notranslate"><span class="pre">&quot;coherence+psd&quot;</span></code> combines local signal coherence
+with power-spectral density to identify dead, noisy, and out-of-brain channels.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">detect_bad_channels.dead_channel_threshold</span></code></dt><dd><p>Coherence threshold below which a channel is classified as dead/disconnected.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">detect_bad_channels.noisy_channel_threshold</span></code></dt><dd><p>SNR threshold above which a channel is classified as excessively noisy.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">detect_bad_channels.outside_channel_threshold</span></code></dt><dd><p>Threshold used to detect channels outside the brain (based on PSD features).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">detect_bad_channels.outside_channels_location</span></code></dt><dd><p>Expected anatomical position of out-of-brain channels on the probe: <code class="docutils literal notranslate"><span class="pre">&quot;top&quot;</span></code> (channels at
+the tip end) or <code class="docutils literal notranslate"><span class="pre">&quot;bottom&quot;</span></code> (channels at the base end).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">detect_bad_channels.n_neighbors</span></code></dt><dd><p>Number of neighboring channels used when computing local signal coherence.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">detect_bad_channels.seed</span></code></dt><dd><p>Random seed for reproducibility of the bad channel detection algorithm.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">remove_out_channels</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, channels detected as outside the brain are removed from further processing.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">remove_bad_channels</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, dead and noisy channels are removed from further processing.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">max_bad_channel_fraction</span></code></dt><dd><p>Maximum fraction of total channels that may be classified as bad before the entire recording
+is skipped. For example, <code class="docutils literal notranslate"><span class="pre">0.5</span></code> means preprocessing is aborted if more than half of the
+channels are bad.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">common_reference.reference</span></code></dt><dd><p>Scope of the common reference calculation. <code class="docutils literal notranslate"><span class="pre">&quot;global&quot;</span></code> uses all good channels on the probe.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">common_reference.operator</span></code></dt><dd><p>Aggregation function for the common reference. <code class="docutils literal notranslate"><span class="pre">&quot;median&quot;</span></code> is robust to outlier channels.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">highpass_spatial_filter</span></code></dt><dd><p>Parameters for IBL destriping. Only used when <code class="docutils literal notranslate"><span class="pre">denoising_strategy</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;destripe&quot;</span></code>.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">n_channel_pad</span></code> — number of channels padded at each edge before spatial filtering.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">n_channel_taper</span></code> — number of channels used for the cosine taper (<code class="docutils literal notranslate"><span class="pre">null</span></code> = auto).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> — axis along which to apply the spatial filter (<code class="docutils literal notranslate"><span class="pre">&quot;y&quot;</span></code> = depth axis).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">apply_agc</span></code> — apply Automatic Gain Control before spatial filtering.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">agc_window_length_s</span></code> — AGC window length in seconds.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">highpass_butter_order</span></code> — order of the Butterworth spatial high-pass filter.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">highpass_butter_wn</span></code> — normalised cutoff frequency of the spatial filter (0–1).</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">motion_correction.compute</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, estimate probe drift and save the motion object. The motion estimate is always
+saved to results even if it is not applied to the recording.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">motion_correction.apply</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, apply motion interpolation to the recording traces. If <code class="docutils literal notranslate"><span class="pre">false</span></code> (default), motion
+is computed and saved but the raw traces are left unmodified; postprocessing can optionally
+apply it later.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">motion_correction.preset</span></code></dt><dd><p>Named preset controlling the full motion-estimation workflow (detection, localisation,
+estimation). See the list of available presets above.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">motion_correction.estimate_motion_kwargs</span></code></dt><dd><p>Extra keyword arguments forwarded to the motion estimator. <code class="docutils literal notranslate"><span class="pre">win_step_norm</span></code> and
+<code class="docutils literal notranslate"><span class="pre">win_scale_norm</span></code> control the temporal and spatial window step/scale (normalised to
+the recording duration and probe length, respectively).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">motion_correction.detect_kwargs</span></code> / <code class="docutils literal notranslate"><span class="pre">select_kwargs</span></code> / <code class="docutils literal notranslate"><span class="pre">localize_peaks_kwargs</span></code> / <code class="docutils literal notranslate"><span class="pre">interpolate_motion_kwargs</span></code></dt><dd><p>Additional keyword arguments forwarded to the peak detection, peak selection, peak
+localisation, and motion interpolation steps, respectively. Leave empty (<code class="docutils literal notranslate"><span class="pre">{}</span></code>) to use preset
+defaults.</p>
+</dd>
+</dl>
+</section>
+<section id="spike-sorting-parameters">
+<h3>Spike Sorting Parameters<a class="headerlink" href="#spike-sorting-parameters" title="Link to this heading">¶</a></h3>
+<p><strong>Parameter file section (``spikesorting``):</strong></p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;sorter&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">kilosort4</span></code>, <code class="docutils literal notranslate"><span class="pre">kilosort25</span></code>, and <code class="docutils literal notranslate"><span class="pre">spykingcircus2</span></code> sub-objects inside <code class="docutils literal notranslate"><span class="pre">spikesorting</span></code>
+hold sorter-specific parameters and are documented separately in each sorter’s capsule.</p>
+</div>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">sorter</span></code></dt><dd><p>Selects the spike sorter to use. Accepted values: <code class="docutils literal notranslate"><span class="pre">&quot;kilosort4&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;kilosort25&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;spykingcircus2&quot;</span></code>. When <code class="docutils literal notranslate"><span class="pre">null</span></code>, the sorter is determined by the <code class="docutils literal notranslate"><span class="pre">--sorter</span></code> CLI
+argument.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">{sorter}.job_kwargs</span></code></dt><dd><p>Parallel processing chunk settings for the spike sorting step (same format as other steps).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">{sorter}.skip_motion_correction</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, disables the sorter’s built-in motion correction (useful when motion has already
+been handled in preprocessing).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">{sorter}.min_drift_channels</span></code></dt><dd><p>Minimum number of channels required to activate the sorter’s internal motion correction.
+Recordings with fewer channels skip drift correction automatically.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">{sorter}.raise_if_fails</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, a sorting failure raises an exception and stops the pipeline for that recording.
+If <code class="docutils literal notranslate"><span class="pre">false</span></code>, the failure is logged and the pipeline continues with the remaining recordings.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">{sorter}.clear_cache</span></code></dt><dd><p><em>(Kilosort4 only)</em> Force PyTorch to release its memory cache between memory-intensive
+operations. Useful on GPUs with limited VRAM.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">{sorter}.sorter</span></code></dt><dd><p>Dictionary of sorter-specific parameters forwarded directly to the SpikeInterface sorter
+wrapper (e.g. <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>, <code class="docutils literal notranslate"><span class="pre">Th_universal</span></code> for Kilosort4). Refer to the SpikeInterface
+documentation for the full list of accepted parameters per sorter.</p>
+</dd>
+</dl>
+</section>
+<section id="postprocessing-parameters">
+<h3>Postprocessing Parameters<a class="headerlink" href="#postprocessing-parameters" title="Link to this heading">¶</a></h3>
+<p><strong>Parameter file section (``postprocessing``):</strong></p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;job_kwargs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;chunk_duration&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1s&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;progress_bar&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;use_motion_corrected&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;sparsity&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;method&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;radius&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;radius_um&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;duplicate_threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.9</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;return_in_uV&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;extensions&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;random_spikes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;max_spikes_per_unit&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">500</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;method&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uniform&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;margin_size&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;seed&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;noise_levels&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;num_chunks_per_segment&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;chunk_size&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10000</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;seed&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;waveforms&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;ms_before&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;ms_after&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">3.0</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;dtype&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;templates&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">        </span><span class="nt">&quot;spike_amplitudes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;peak_sign&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;neg&quot;</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;template_similarity&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;method&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;l1&quot;</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;correlograms&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;window_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">50.0</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;bin_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;isi_histograms&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;window_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">100.0</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;bin_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">5.0</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;unit_locations&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;method&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;monopolar_triangulation&quot;</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;spike_locations&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;method&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;grid_convolution&quot;</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;template_metrics&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;upsampling_factor&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;sparsity&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;include_multi_channel_metrics&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;principal_components&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;n_components&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;by_channel_local&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;whiten&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;quality_metrics&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;metric_names&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">                </span><span class="s2">&quot;num_spikes&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;firing_rate&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;presence_ratio&quot;</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">&quot;snr&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;isi_violation&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;rp_violation&quot;</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">&quot;sliding_rp_violation&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;amplitude_cutoff&quot;</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">&quot;amplitude_median&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;amplitude_cv&quot;</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">&quot;synchrony&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;firing_range&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;drift&quot;</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">&quot;isolation_distance&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;l_ratio&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;d_prime&quot;</span><span class="p">,</span>
+<span class="w">                </span><span class="s2">&quot;nearest_neighbor&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;silhouette&quot;</span>
+<span class="w">            </span><span class="p">],</span>
+<span class="w">            </span><span class="nt">&quot;metric_params&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="nt">&quot;presence_ratio&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;bin_duration_s&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">60</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                </span><span class="nt">&quot;snr&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;peak_sign&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;neg&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;peak_mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;extremum&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                </span><span class="nt">&quot;isi_violation&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;isi_threshold_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">1.5</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;min_isi_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                </span><span class="nt">&quot;rp_violation&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;refractory_period_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;censored_period_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                </span><span class="nt">&quot;sliding_rp_violation&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="nt">&quot;bin_size_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.25</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;window_size_s&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">                    </span><span class="nt">&quot;exclude_ref_period_below_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;max_ref_period_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">                    </span><span class="nt">&quot;contamination_values&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">                </span><span class="p">},</span>
+<span class="w">                </span><span class="nt">&quot;amplitude_cutoff&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="nt">&quot;peak_sign&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;neg&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;num_histogram_bins&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span>
+<span class="w">                    </span><span class="nt">&quot;histogram_smoothing_value&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;amplitudes_bins_min_ratio&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span>
+<span class="w">                </span><span class="p">},</span>
+<span class="w">                </span><span class="nt">&quot;amplitude_median&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;peak_sign&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;neg&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                </span><span class="nt">&quot;amplitude_cv&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="nt">&quot;average_num_spikes_per_bin&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;percentiles&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">95</span><span class="p">],</span>
+<span class="w">                    </span><span class="nt">&quot;min_num_bins&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;amplitude_extension&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;spike_amplitudes&quot;</span>
+<span class="w">                </span><span class="p">},</span>
+<span class="w">                </span><span class="nt">&quot;firing_range&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;bin_size_s&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;percentiles&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">95</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                </span><span class="nt">&quot;synchrony&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;synchrony_sizes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                </span><span class="nt">&quot;nearest_neighbor&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;max_spikes&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10000</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;n_neighbors&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                </span><span class="nt">&quot;silhouette&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;method&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;simplified&quot;</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">job_kwargs</span></code></dt><dd><p>Parallel processing chunk settings (same format as other steps).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">use_motion_corrected</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code> and motion was estimated but not applied during preprocessing, motion interpolation
+is applied to the recording before computing postprocessing extensions. Has no effect if motion
+correction was already applied or was not computed.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">sparsity.method</span></code></dt><dd><p>Strategy for selecting the subset of channels associated with each unit. <code class="docutils literal notranslate"><span class="pre">&quot;radius&quot;</span></code> retains
+all channels within <code class="docutils literal notranslate"><span class="pre">radius_um</span></code> µm of the estimated unit location.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">sparsity.radius_um</span></code></dt><dd><p>Radius in micrometres around each unit’s estimated location used for sparse channel selection.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">duplicate_threshold</span></code></dt><dd><p>Template correlation threshold above which two units are considered duplicates. The unit with
+fewer spikes is removed to avoid counting the same neuron twice.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">return_in_uV</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, waveforms and templates are returned in microvolts (µV) by applying the
+recording’s gain/offset. If <code class="docutils literal notranslate"><span class="pre">false</span></code>, values remain in raw ADC counts.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.random_spikes</span></code></dt><dd><p>Parameters for the spike subsampling step (used in waveform extraction):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">max_spikes_per_unit</span></code> — maximum number of spikes randomly selected per unit.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">method</span></code> — sampling strategy (<code class="docutils literal notranslate"><span class="pre">&quot;uniform&quot;</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">margin_size</span></code> — number of samples to exclude near segment boundaries (<code class="docutils literal notranslate"><span class="pre">null</span></code> = auto).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">seed</span></code> — random seed for reproducibility.</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.noise_levels</span></code></dt><dd><p>Parameters for estimating per-channel noise:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">num_chunks_per_segment</span></code> — number of random chunks used for noise estimation.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">chunk_size</span></code> — number of samples per chunk.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">seed</span></code> — random seed.</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.waveforms</span></code></dt><dd><p>Waveform extraction window:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ms_before</span></code> — milliseconds before the spike peak to include in the snippet.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ms_after</span></code> — milliseconds after the spike peak to include in the snippet.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dtype</span></code> — output data type (<code class="docutils literal notranslate"><span class="pre">null</span></code> = inherit from recording).</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.templates</span></code></dt><dd><p>Template computation settings. Empty dict uses SpikeInterface defaults (mean over
+<code class="docutils literal notranslate"><span class="pre">random_spikes</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.spike_amplitudes</span></code></dt><dd><p>Settings for spike amplitude extraction:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">peak_sign</span></code> — sign convention for amplitude measurement (<code class="docutils literal notranslate"><span class="pre">&quot;neg&quot;</span></code> = negative peak).</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.template_similarity</span></code></dt><dd><p>Settings for pairwise template comparison:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">method</span></code> — distance metric used (<code class="docutils literal notranslate"><span class="pre">&quot;l1&quot;</span></code> = mean absolute error between templates).</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.correlograms</span></code></dt><dd><p>Auto- and cross-correlogram settings:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">window_ms</span></code> — total correlogram window in milliseconds (centred on lag 0).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bin_ms</span></code> — bin width in milliseconds.</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.isi_histograms</span></code></dt><dd><p>Inter-spike interval histogram settings:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">window_ms</span></code> — maximum ISI to include in the histogram (ms).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bin_ms</span></code> — bin width in milliseconds.</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.unit_locations</span></code></dt><dd><p>Settings for estimating each unit’s spatial location on the probe:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">method</span></code> — localisation algorithm. <code class="docutils literal notranslate"><span class="pre">&quot;monopolar_triangulation&quot;</span></code> fits a monopolar dipole
+model to the template amplitudes across channels.</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.spike_locations</span></code></dt><dd><p>Settings for estimating each individual spike’s location:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">method</span></code> — localisation algorithm used per spike (<code class="docutils literal notranslate"><span class="pre">&quot;grid_convolution&quot;</span></code>).</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.template_metrics</span></code></dt><dd><p>Settings for waveform-shape metrics:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">upsampling_factor</span></code> — factor by which templates are upsampled before computing metrics.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sparsity</span></code> — optional override for the sparsity used in metric computation (<code class="docutils literal notranslate"><span class="pre">null</span></code> = use
+global sparsity).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">include_multi_channel_metrics</span></code> — if <code class="docutils literal notranslate"><span class="pre">true</span></code>, also compute metrics that aggregate
+information across channels (e.g. spread, velocity).</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.principal_components</span></code></dt><dd><p>PCA settings:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">n_components</span></code> — number of principal components to retain per channel.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mode</span></code> — decomposition mode. <code class="docutils literal notranslate"><span class="pre">&quot;by_channel_local&quot;</span></code> fits an independent PCA per channel
+using only units present on that channel.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">whiten</span></code> — if <code class="docutils literal notranslate"><span class="pre">true</span></code>, whiten the PCA components.</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.quality_metrics.metric_names</span></code></dt><dd><p>List of quality metrics to compute. Available metrics include:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">num_spikes</span></code>, <code class="docutils literal notranslate"><span class="pre">firing_rate</span></code>, <code class="docutils literal notranslate"><span class="pre">presence_ratio</span></code> — basic activity metrics.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">snr</span></code> — signal-to-noise ratio.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">isi_violation</span></code>, <code class="docutils literal notranslate"><span class="pre">rp_violation</span></code>, <code class="docutils literal notranslate"><span class="pre">sliding_rp_violation</span></code> — refractory period contamination metrics.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">amplitude_cutoff</span></code>, <code class="docutils literal notranslate"><span class="pre">amplitude_median</span></code>, <code class="docutils literal notranslate"><span class="pre">amplitude_cv</span></code> — amplitude distribution metrics.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">synchrony</span></code>, <code class="docutils literal notranslate"><span class="pre">firing_range</span></code>, <code class="docutils literal notranslate"><span class="pre">drift</span></code> — population-level and stability metrics.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">isolation_distance</span></code>, <code class="docutils literal notranslate"><span class="pre">l_ratio</span></code>, <code class="docutils literal notranslate"><span class="pre">d_prime</span></code>, <code class="docutils literal notranslate"><span class="pre">nearest_neighbor</span></code>, <code class="docutils literal notranslate"><span class="pre">silhouette</span></code> — cluster separation metrics (require PCA).</p></li>
+</ul>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extensions.quality_metrics.metric_params</span></code></dt><dd><p>Per-metric keyword arguments forwarded to each metric function. Refer to the
+<a class="reference external" href="https://spikeinterface.readthedocs.io/en/latest/modules/qualitymetrics.html">SpikeInterface quality metrics documentation</a>
+for the full list of parameters accepted by each metric.</p>
+</dd>
+</dl>
+</section>
+<section id="curation-parameters">
+<h3>Curation Parameters<a class="headerlink" href="#curation-parameters" title="Link to this heading">¶</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--curation_args<span class="w"> </span><span class="s2">&quot;</span>
+<span class="s2">  # Most curation settings are controlled via the parameter file.</span>
+<span class="s2">  # The --params option can be used to pass the parameter file path directly.</span>
+<span class="s2">&quot;</span>
+</pre></div>
+</div>
+<p><strong>Parameter file section (``curation``):</strong></p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;job_kwargs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;chunk_duration&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1s&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;progress_bar&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;query&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;isi_violations_ratio &lt; 0.5 and presence_ratio &gt; 0.8 and amplitude_cutoff &lt; 0.1&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;noise_neural_classifier&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;SpikeInterface/UnitRefine_noise_neural_classifier&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;sua_mua_classifier&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;SpikeInterface/UnitRefine_sua_mua_classifier&quot;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">job_kwargs</span></code></dt><dd><p>Parallel processing chunk settings (same format as other steps).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">query</span></code></dt><dd><p>A pandas-style query string applied to the quality metrics table. Units that do <strong>not</strong> satisfy
+the condition are labelled as <code class="docutils literal notranslate"><span class="pre">&quot;bad&quot;</span></code> (they are retained in the output but flagged). Example:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>&quot;isi_violations_ratio &lt; 0.5 and presence_ratio &gt; 0.8 and amplitude_cutoff &lt; 0.1&quot;
+</pre></div>
+</div>
+<p>Any quality metric column name can be used in the expression. Set to <code class="docutils literal notranslate"><span class="pre">null</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> to skip
+query-based curation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">noise_neural_classifier</span></code></dt><dd><p>HuggingFace model ID for the noise-vs-neural unit classifier (part of the
+<a class="reference external" href="https://huggingface.co/SpikeInterface">UnitRefine</a> suite). The model takes waveform
+features as input and predicts whether each unit represents a real neuron or recording noise.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">sua_mua_classifier</span></code></dt><dd><p>HuggingFace model ID for the single-unit (SUA) vs. multi-unit (MUA) classifier. Predicts
+whether a unit is a well-isolated single neuron or a mixture of multiple neurons.</p>
+</dd>
+</dl>
+</section>
+<section id="nwb-ecephys-parameters">
+<h3>NWB Ecephys Parameters<a class="headerlink" href="#nwb-ecephys-parameters" title="Link to this heading">¶</a></h3>
+<p><strong>Parameter file section (``nwb.ecephys``):</strong></p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;backend&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;zarr&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;stub&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;stub_seconds&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;write_lfp&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;write_raw&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;lfp_temporal_factor&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;lfp_spatial_factor&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;lfp_highpass_freq_min&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;surface_channel_agar_probes_indices&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;lfp&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;filter&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;freq_min&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;freq_max&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">500</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;sampling_rate&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2500</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">backend</span></code></dt><dd><p>NWB file format. <code class="docutils literal notranslate"><span class="pre">&quot;zarr&quot;</span></code> produces a chunked, cloud-friendly Zarr store; <code class="docutils literal notranslate"><span class="pre">&quot;hdf5&quot;</span></code>
+produces a standard HDF5 <code class="docutils literal notranslate"><span class="pre">.nwb</span></code> file.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">stub</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, write a truncated version of the file for quick validation and testing.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">stub_seconds</span></code></dt><dd><p>Duration in seconds of the stub recording written when <code class="docutils literal notranslate"><span class="pre">stub</span></code> is <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">write_lfp</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, include the LFP <code class="docutils literal notranslate"><span class="pre">ElectricalSeries</span></code> in the NWB file.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">write_raw</span></code></dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">true</span></code>, include the raw (unfiltered, full-bandwidth) <code class="docutils literal notranslate"><span class="pre">ElectricalSeries</span></code> in the NWB
+file. Note: this significantly increases output file size.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">lfp_temporal_factor</span></code></dt><dd><p>Temporal downsampling factor applied to the LFP band before writing. A value of <code class="docutils literal notranslate"><span class="pre">2</span></code> halves
+the sample rate. Use <code class="docutils literal notranslate"><span class="pre">0</span></code> or <code class="docutils literal notranslate"><span class="pre">1</span></code> to keep all samples.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">lfp_spatial_factor</span></code></dt><dd><p>Channel subsampling stride for the LFP band. A value of <code class="docutils literal notranslate"><span class="pre">4</span></code> retains every 4th channel.
+Use <code class="docutils literal notranslate"><span class="pre">0</span></code> or <code class="docutils literal notranslate"><span class="pre">1</span></code> to retain all channels.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">lfp_highpass_freq_min</span></code></dt><dd><p>High-pass cutoff frequency in Hz applied to the LFP band before writing. Use <code class="docutils literal notranslate"><span class="pre">0</span></code> to skip
+this filter.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">surface_channel_agar_probes_indices</span></code></dt><dd><p>JSON string mapping probe names to the index of the most superficial channel still in tissue,
+used for common-median referencing on probes inserted through agar. Example:
+<code class="docutils literal notranslate"><span class="pre">{&quot;ProbeA&quot;:</span> <span class="pre">350,</span> <span class="pre">&quot;ProbeB&quot;:</span> <span class="pre">360}</span></code>. Leave empty (<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>) when not applicable.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">lfp.filter.freq_min</span></code> / <code class="docutils literal notranslate"><span class="pre">lfp.filter.freq_max</span></code></dt><dd><p>Bandpass filter bounds (Hz) that define the LFP frequency band applied before downsampling.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">lfp.sampling_rate</span></code></dt><dd><p>Target sampling rate in Hz for the LFP band after temporal downsampling.</p>
+</dd>
+</dl>
+</section>
+<section id="visualization-parameters">
+<h3>Visualization Parameters<a class="headerlink" href="#visualization-parameters" title="Link to this heading">¶</a></h3>
+<p>Parameter file section (<code class="docutils literal notranslate"><span class="pre">visualization</span></code>):</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;job_kwargs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;chunk_duration&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1s&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;progress_bar&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;timeseries&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;n_snippets_per_segment&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;snippet_duration_s&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;drift&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;detection&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;peak_sign&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;neg&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;detect_threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;exclude_sweep_ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;localization&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;ms_before&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;ms_after&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.3</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;radius_um&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">100.0</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">&quot;n_skip&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;alpha&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.15</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;vmin&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">-200</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;vmax&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;cmap&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Greys_r&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;figsize&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;motion&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;cmap&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Greys_r&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;scatter_decimate&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;figsize&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">job_kwargs</span></code></dt><dd><p>Parallel processing chunk settings (same format as other steps).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">timeseries.n_snippets_per_segment</span></code></dt><dd><p>Number of raw/preprocessed time-series snippet plots generated per recording segment.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">timeseries.snippet_duration_s</span></code></dt><dd><p>Duration in seconds of each time-series snippet.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">drift.detection.peak_sign</span></code></dt><dd><p>Polarity of peaks detected for the drift scatter plot (<code class="docutils literal notranslate"><span class="pre">&quot;neg&quot;</span></code> = negative peaks).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">drift.detection.detect_threshold</span></code></dt><dd><p>Detection threshold in median-absolute-deviation (MAD) units. Only peaks above this threshold
+are included in the drift plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">drift.detection.exclude_sweep_ms</span></code></dt><dd><p>Exclusion window in milliseconds around each detected peak to suppress double-detections.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">drift.localization.ms_before</span></code> / <code class="docutils literal notranslate"><span class="pre">drift.localization.ms_after</span></code></dt><dd><p>Waveform window (ms) around each detected peak used for spike localisation in the drift plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">drift.localization.radius_um</span></code></dt><dd><p>Radius in µm around each peak’s primary channel used when localising spikes for the drift
+scatter plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">drift.n_skip</span></code></dt><dd><p>Decimation factor for the drift scatter plot. A value of <code class="docutils literal notranslate"><span class="pre">30</span></code> means only 1 in 30 detected
+spikes is plotted (to reduce render time on dense recordings).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">drift.alpha</span></code></dt><dd><p>Transparency (alpha) of scatter points in the drift plot (0 = fully transparent, 1 = opaque).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">drift.vmin</span></code> / <code class="docutils literal notranslate"><span class="pre">drift.vmax</span></code></dt><dd><p>Colour-axis limits for the drift colourmap (typically amplitude in µV).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">drift.cmap</span></code></dt><dd><p>Matplotlib colourmap used for colouring drift scatter points.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">drift.figsize</span></code></dt><dd><p>Figure size <code class="docutils literal notranslate"><span class="pre">[width,</span> <span class="pre">height]</span></code> in inches for the drift plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">motion.cmap</span></code></dt><dd><p>Matplotlib colourmap used for the motion summary plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">motion.scatter_decimate</span></code></dt><dd><p>Decimation factor for the motion scatter plot (same concept as <code class="docutils literal notranslate"><span class="pre">drift.n_skip</span></code>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">motion.figsize</span></code></dt><dd><p>Figure size <code class="docutils literal notranslate"><span class="pre">[width,</span> <span class="pre">height]</span></code> in inches for the motion plot.</p>
+</dd>
+</dl>
+</section>
+</section>
+<section id="cli-parameters">
+<h2>CLI Parameters<a class="headerlink" href="#cli-parameters" title="Link to this heading">¶</a></h2>
+<p>In addition to the parameters specified in the parameter file, you can also pass parameters
+directly via the command line when running the pipeline. CLI arguments will override any
+conflicting parameters set in the parameter file.</p>
+<p>Each pipeline step can be configured with specific parameters using the format:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--<span class="o">{</span>step_name<span class="o">}</span><span class="nv">_args</span><span class="o">=</span><span class="s2">&quot;{args}&quot;</span>
+</pre></div>
+</div>
+<p>Here is a list of available CLI parameters for each step:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>--job_dispatch_args<span class="w"> </span><span class="s2">&quot;</span>
+<span class="s2">  --no-split-segments       # Whether to concatenate or split recording segments or not. Default: split segments</span>
+<span class="s2">  --no-split-groups         # Whether to process different groups separately. Default: split groups</span>
+<span class="s2">  --debug                   # Whether to run in DEBUG mode. Default: False</span>
+<span class="s2">  --debug-duration DURATION # Duration of clipped recording in debug mode. Only used if debug is enabled. Default: 30 seconds</span>
+<span class="s2">  --skip-timestamps-check   # Skip timestamps check. Default: False</span>
+<span class="s2">  --input {aind,spikeglx,openephys,nwb,spikeinterface}</span>
+<span class="s2">                            # Which &#39;loader&#39; to use (aind | spikeglx | openephys | nwb | spikeinterface)</span>
+<span class="s2">  --spikeinterface-info SPIKEINTERFACE_INFO</span>
+<span class="s2">                            # A JSON path or string to specify how to parse the recording in spikeinterface, including:</span>
+<span class="s2">                              - 1. reader_type (required): string with the reader type (e.g. &#39;plexon&#39;, &#39;neuralynx&#39;, &#39;intan&#39; etc.).</span>
+<span class="s2">                              - 2. reader_kwargs (optional): dictionary with the reader kwargs (e.g. {&#39;folder&#39;: &#39;/path/to/folder&#39;}).</span>
+<span class="s2">                              - 3. keep_stream_substrings (optional): string or list of strings with the stream names to load (e.g. &#39;AP&#39; or [&#39;AP&#39;, &#39;LFP&#39;]).</span>
+<span class="s2">                              - 4. skip_stream_substrings (optional): string (or list of strings) with substrings used to skip streams (e.g. &#39;NIDQ&#39; or [&#39;USB&#39;, &#39;EVENTS&#39;]).</span>
+<span class="s2">                              - 5. probe_paths (optional): string or dict the probe paths to a ProbeInterface JSON file (e.g. &#39;/path/to/probe.json&#39;).</span>
+<span class="s2">                                                           If a dict is provided, the key is the stream name and the value is the probe path.</span>
+<span class="s2">                                                           If reader_kwargs is not provided, the reader will be created with default parameters.</span>
+<span class="s2">                                                           The probe_path is required if the reader doesn&#39;t load the probe automatically.</span>
+
+<span class="s2">&quot;</span>
+
+--preprocessing_args<span class="w"> </span><span class="s2">&quot;</span>
+<span class="s2">  --denoising {cmr,destripe}          # Denoising strategy</span>
+<span class="s2">  --filter-type {highpass,bandpass}   # Filter type</span>
+<span class="s2">  --no-remove-out-channels            # Skip out-channels removal</span>
+<span class="s2">  --no-remove-bad-channels            # Skip bad-channels removal</span>
+<span class="s2">  --max-bad-channel-fraction FRACTION # Max fraction of bad channels</span>
+<span class="s2">  --motion {skip,compute,apply}       # Motion correction mode</span>
+<span class="s2">  --motion-preset PRESET              # Motion correction preset</span>
+<span class="s2">  --motion-temporal-bin-s             # Temporal bin size (seconds)</span>
+<span class="s2">  --t-start START                     # Recording start time (seconds)</span>
+<span class="s2">  --t-stop STOP                       # Recording stop time (seconds)</span>
+<span class="s2">  --min-duration DURATION             # Minimum recording duration (seconds) to run preprocessing</span>
+<span class="s2">&quot;</span>
+
+--spikesort_args<span class="w"> </span><span class="s2">&quot;</span>
+<span class="s2">  --raise-if-fails            # Raise error on failure</span>
+<span class="s2">  --skip-motion-correction    # Skip sorter motion correction</span>
+<span class="s2">  --min-drift-channels N      # Min channels for motion correction</span>
+<span class="s2">  --clear-cache               # Force PyTorch memory cleanup (Kilosort4)</span>
+<span class="s2">&quot;</span>
+
+--postprocessing_args<span class="w"> </span><span class="s2">&quot;</span>
+<span class="s2">  --use-motion-corrected   # Apply motion correction before postprocessing</span>
+<span class="s2">                           # (only effective if motion was computed but not applied in preprocessing)</span>
+<span class="s2">&quot;</span>
+
+--nwb_ecephys_args<span class="w"> </span><span class="s2">&quot;</span>
+<span class="s2">  --backend {zarr,hdf5}     # Backend to use for NWB writing (default: zarr)</span>
+<span class="s2">  --skip-lfp                # Skip LFP electrical series</span>
+<span class="s2">  --write-raw               # Write RAW electrical series</span>
+<span class="s2">  --lfp_temporal_factor N   # Temporal subsampling factor</span>
+<span class="s2">  --lfp_spatial_factor N    # Spatial subsampling factor</span>
+<span class="s2">  --lfp_highpass_freq_min F # LFP highpass filter cutoff (Hz)</span>
+<span class="s2">&quot;</span>
+
+--visualization_kwargs<span class="w"> </span><span class="s2">&quot;</span>
+<span class="s2">  --output-format {png,svg}  # Output figure format (default: png)</span>
+<span class="s2">&quot;</span>
+</pre></div>
+</div>
+</section>
+<section id="full-example-with-custom-parameters">
+<h2>Full example with custom parameters<a class="headerlink" href="#full-example-with-custom-parameters" title="Link to this heading">¶</a></h2>
+<p>Here’s an example of running the pipeline with custom parameters:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">DATA_PATH</span><span class="o">=</span><span class="nv">$DATA</span><span class="w"> </span><span class="nv">RESULTS_PATH</span><span class="o">=</span><span class="nv">$RESULTS</span><span class="w"> </span><span class="se">\</span>
+nextflow<span class="w"> </span>-C<span class="w"> </span>nextflow_local.config<span class="w"> </span>run<span class="w"> </span>main_multi_backend.nf<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--n_jobs<span class="w"> </span><span class="m">16</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--sorter<span class="w"> </span>kilosort4<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--job_dispatch_args<span class="o">=</span><span class="s2">&quot;--input spikeglx --debug --debug-duration 120&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--preprocessing_args<span class="o">=</span><span class="s2">&quot;--motion compute --motion-preset nonrigid_fast_and_accurate&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--nwb_ecephys_args<span class="o">=</span><span class="s2">&quot;--skip-lfp&quot;</span>
+</pre></div>
+</div>
+<dl class="simple">
+<dt>This example:</dt><dd><ul class="simple">
+<li><p>Runs 16 parallel jobs</p></li>
+<li><p>Uses Kilosort4 for spike sorting</p></li>
+<li><p>Processes SpikeGLX data in debug mode</p></li>
+<li><p>Computes nonrigid motion correction</p></li>
+<li><p>Skips LFP export in NWB files</p></li>
+</ul>
+</dd>
+</dl>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="deployments.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Deployment Options</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="input_output.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Input and Output</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025, AIND
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Pipeline Parameters</a><ul>
+<li><a class="reference internal" href="#global-parameters">Global Parameters</a></li>
+<li><a class="reference internal" href="#parameter-file">Parameter File</a></li>
+<li><a class="reference internal" href="#process-specific-arguments">Process-Specific Arguments</a><ul>
+<li><a class="reference internal" href="#job-dispatch-parameters">Job Dispatch Parameters</a></li>
+<li><a class="reference internal" href="#preprocessing-parameters">Preprocessing Parameters</a></li>
+<li><a class="reference internal" href="#spike-sorting-parameters">Spike Sorting Parameters</a></li>
+<li><a class="reference internal" href="#postprocessing-parameters">Postprocessing Parameters</a></li>
+<li><a class="reference internal" href="#curation-parameters">Curation Parameters</a></li>
+<li><a class="reference internal" href="#nwb-ecephys-parameters">NWB Ecephys Parameters</a></li>
+<li><a class="reference internal" href="#visualization-parameters">Visualization Parameters</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#cli-parameters">CLI Parameters</a></li>
+<li><a class="reference internal" href="#full-example-with-custom-parameters">Full example with custom parameters</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="_static/documentation_options.js?v=f2a433a1"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

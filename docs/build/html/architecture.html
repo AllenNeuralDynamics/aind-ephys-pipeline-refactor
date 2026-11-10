@@ -1,0 +1,1021 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="./">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Installation" href="installation.html"><link rel="prev" title="Introduction" href="introduction.html">
+        <link rel="prefetch" href="_static/light-logo.svg" as="image">
+        <link rel="prefetch" href="_static/dark-logo.svg" as="image">
+
+    <link rel="shortcut icon" href="_static/favicon.ico"><!-- Generated with Sphinx 8.2.3 and Furo 2025.12.19 -->
+        <title>Pipeline Architecture - AIND Ephys Pipeline 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">AIND Ephys Pipeline 1.0 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo only-light" src="_static/light-logo.svg" alt="Light Logo"/>
+    <img class="sidebar-logo only-dark" src="_static/dark-logo.svg" alt="Dark Logo"/>
+  </div>
+  
+  <span class="sidebar-brand-text">AIND Ephys Pipeline 1.0 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="introduction.html">Introduction</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Pipeline Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pipeline_steps.html">Pipeline Steps</a></li>
+<li class="toctree-l1"><a class="reference internal" href="input_output.html">Input and Output</a></li>
+<li class="toctree-l1"><a class="reference internal" href="parameters.html">Pipeline Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="deployments.html">Deployment Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="customization.html">Customization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="releases.html">Releases</a><input aria-label="Toggle navigation of Releases" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/1.1.0.html">1.1.0 - April 2026</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/1.0.0.html">1.0.0 - August 2025</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/si-0.102.1.html">si-0.102.1 - March 2025</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/si-0.101.2.html">si-0.101.2 - November 2024</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/si-0.100.7.html">si-0.100.7 - February 2024</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="_sources/architecture.rst.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="pipeline-architecture">
+<span id="architecture"></span><h1>Pipeline Architecture<a class="headerlink" href="#pipeline-architecture" title="Link to this heading">¶</a></h1>
+<p>This page provides a detailed architectural overview of the AIND Ephys Pipeline, including deployment modes,
+infrastructure components, and data flow.</p>
+<section id="detailed-architecture-diagram">
+<h2>Detailed Architecture Diagram<a class="headerlink" href="#detailed-architecture-diagram" title="Link to this heading">¶</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Interactive Diagram:</strong> Use your mouse to zoom (scroll) and pan (click + drag). All hyperlinks are clickable. A fullscreen button (⛶) may appear in the top-right corner when hovering over the diagram.</p>
+</div>
+<pre  class="mermaid">
+        flowchart TD
+    %% Deployment paths
+    subgraph code_ocean[&quot;🌊 Code Ocean Deployment&quot;]
+        direction TB
+        co_main[&quot;&lt;b&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-pipeline/blob/main/pipeline/main.nf'&gt;pipeline/main.nf&lt;/a&gt;&lt;/b&gt;&lt;br/&gt;(Nextflow DSL1)&lt;br/&gt;Code Ocean Platform&quot;]
+        co_branches[&quot;Branch Selection:&lt;br/&gt;• co_kilosort4 (main)&lt;br/&gt;• co_kilosort25&lt;br/&gt;• co_spykingcircus2&lt;br/&gt;• co_*_opto variants&quot;]
+        co_main -.-&gt;|&quot;Branch determines&lt;br/&gt;sorter&quot;| co_branches
+    end
+
+    subgraph slurm_local[&quot;🖥️ SLURM/Local Deployment&quot;]
+        direction TB
+        mb_main[&quot;&lt;b&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-pipeline/blob/main/pipeline/main_multi_backend.nf'&gt;pipeline/main_multi_backend.nf&lt;/a&gt;&lt;/b&gt;&lt;br/&gt;(Nextflow DSL2)&lt;br/&gt;Multi-backend Support&quot;]
+
+        subgraph executor[&quot;⚙️ Executor&quot;]
+            direction LR
+            slurm_exec[&quot;&lt;b&gt;&lt;a href='deployments.html#slurm-deployment'&gt;SLURM&lt;/a&gt;&lt;/b&gt;&lt;br/&gt;Cluster execution&quot;]
+            local_exec[&quot;&lt;b&gt;&lt;a href='deployments.html#local-deployment'&gt;Local&lt;/a&gt;&lt;/b&gt;&lt;br/&gt;Single machine&quot;]
+        end
+
+        mb_main --&gt;|&quot;Submitted to&quot;| executor
+    end
+
+    co_main --&gt;|&quot;Copied from ➜&quot;| mb_main
+
+    %% Input/Output data
+    input[(&quot;📥 Input Data&lt;br/&gt;(Ephys Session)&quot;)]
+    output[(&quot;📤 Output&lt;br/&gt;NWB files + QC + Viz&quot;)]
+
+    %% Hugging Face models
+    subgraph hf_models[&quot;🤗 &lt;a href='https://huggingface.co/SpikeInterface'&gt;Hugging Face Models&lt;/a&gt; (UnitRefine)&quot;]
+        direction TB
+        noise_model[&quot;&lt;b&gt;&lt;a href='https://huggingface.co/SpikeInterface/UnitRefine_noise_neural_classifier'&gt;noise_neural_classifier&lt;/a&gt;&lt;/b&gt;&lt;br/&gt;Noise vs. neural units&quot;]
+        sua_mua_model[&quot;&lt;b&gt;&lt;a href='https://huggingface.co/SpikeInterface/UnitRefine_sua_mua_classifier'&gt;sua_mua_classifier&lt;/a&gt;&lt;/b&gt;&lt;br/&gt;Single-unit vs. multi-unit&quot;]
+    end
+
+    %% Container registry
+    subgraph registry[&quot;☁️ &lt;a href='https://github.com/orgs/AllenNeuralDynamics/packages'&gt;GitHub Container Registry&lt;/a&gt; (ghcr.io)&quot;]
+        direction TB
+        base[&quot;&lt;b&gt;aind-ephys-pipeline-base&lt;/b&gt;&lt;br/&gt;General processing&lt;br/&gt;(tag: si-0.103.0)&quot;]
+        ks25[&quot;&lt;b&gt;aind-ephys-spikesort-kilosort25&lt;/b&gt;&lt;br/&gt;Kilosort 2.5 sorter&lt;br/&gt;(tag: si-0.103.0)&quot;]
+        ks4[&quot;&lt;b&gt;aind-ephys-spikesort-kilosort4&lt;/b&gt;&lt;br/&gt;Kilosort 4 sorter&lt;br/&gt;(tag: si-0.103.0)&quot;]
+        nwb[&quot;&lt;b&gt;aind-ephys-pipeline-nwb&lt;/b&gt;&lt;br/&gt;NWB export&lt;br/&gt;(tag: si-0.103.0)&quot;]
+    end
+
+    %% Common pipeline steps
+    subgraph pipeline[&quot;📊 Processing Pipeline&lt;br/&gt;(&lt;a href='https://github.com/SpikeInterface/spikeinterface'&gt;SpikeInterface&lt;/a&gt;-based)&quot;]
+        direction TB
+
+        step1[&quot;&lt;b&gt;1. Job Dispatch&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch'&gt;aind-ephys-job-dispatch&lt;/a&gt;&lt;br/&gt;Generate parallel job JSONs&lt;br/&gt;(per probe/shank)&quot;]
+
+        step2[&quot;&lt;b&gt;2. Preprocessing&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing'&gt;aind-ephys-preprocessing&lt;/a&gt;&lt;br/&gt;Phase shift • Highpass filter&lt;br/&gt;Denoising • Motion estimation&quot;]
+
+        step3a[&quot;&lt;b&gt;3a. Kilosort2.5&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort25'&gt;aind-ephys-spikesort-kilosort25&lt;/a&gt;&quot;]
+        step3b[&quot;&lt;b&gt;3b. Kilosort4&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort4'&gt;aind-ephys-spikesort-kilosort4&lt;/a&gt;&lt;br/&gt;(GPU required)&quot;]
+        step3c[&quot;&lt;b&gt;3c. SpykingCircus2&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-spykingcircus2'&gt;aind-ephys-spikesort-spykingcircus2&lt;/a&gt;&quot;]
+
+        step4[&quot;&lt;b&gt;4. Postprocessing&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-postprocessing'&gt;aind-ephys-postprocessing&lt;/a&gt;&lt;br/&gt;Amplitudes • Locations • PCA&lt;br/&gt;Correlograms • Quality metrics&quot;]
+
+        step5[&quot;&lt;b&gt;5. Curation&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-curation'&gt;aind-ephys-curation&lt;/a&gt;&lt;br/&gt;QC thresholds&lt;br/&gt;UnitRefine classifier&quot;]
+
+        step6[&quot;&lt;b&gt;6. Visualization&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-visualization'&gt;aind-ephys-visualization&lt;/a&gt;&lt;br/&gt;Timeseries • Drift maps&lt;br/&gt;Figurl sorting summary&quot;]
+
+        step7[&quot;&lt;b&gt;7. Results Collector&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-result-collector'&gt;aind-ephys-result-collector&lt;/a&gt;&lt;br/&gt;Aggregate parallel outputs&quot;]
+
+        step8[&quot;&lt;b&gt;8. Quality Control&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc'&gt;aind-ephys-processing-qc&lt;/a&gt;&lt;br/&gt;Run QC checks&quot;]
+
+        step9[&quot;&lt;b&gt;9. QC Collector&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-qc-collector'&gt;aind-ephys-qc-collector&lt;/a&gt;&lt;br/&gt;Aggregate QC results&quot;]
+
+        step10[&quot;&lt;b&gt;10. NWB Ecephys&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-ecephys-nwb'&gt;aind-ecephys-nwb&lt;/a&gt;&lt;br/&gt;Export raw/LFP data&quot;]
+
+        step11[&quot;&lt;b&gt;11. NWB Units&lt;/b&gt;&lt;br/&gt;&lt;a href='https://github.com/AllenNeuralDynamics/aind-units-nwb'&gt;aind-units-nwb&lt;/a&gt;&lt;br/&gt;Export spike sorting results&quot;]
+
+        step1 --&gt; step2
+        step2 --&gt; step3a &amp; step3b &amp; step3c
+        step3a &amp; step3b &amp; step3c --&gt; step4
+        step4 --&gt; step5
+        step5 --&gt; step6
+        step2 &amp; step3a &amp; step3b &amp; step3c &amp; step4 &amp; step5 &amp; step6 --&gt; step7
+        step1 &amp; step7 --&gt; step8
+        step8 --&gt; step9
+        step1 --&gt; step10
+        step10 &amp; step7 --&gt; step11
+    end
+
+    %% Data flow
+    input --&gt;|&quot;Mounted as&lt;br/&gt;capsule/data/ecephys_session&quot;| step1
+    step7 &amp; step9 &amp; step11 --&gt;|&quot;Published to&lt;br/&gt;RESULTS_PATH&quot;| output
+
+    %% HF model usage
+    noise_model -.-&gt;|&quot;used by&quot;| step5
+    sua_mua_model -.-&gt;|&quot;used by&quot;| step5
+
+    %% Container usage
+    base -.-&gt;|&quot;used by&quot;| step1
+    base -.-&gt;|&quot;used by&quot;| step2
+    base -.-&gt;|&quot;used by&quot;| step4
+    base -.-&gt;|&quot;used by&quot;| step5
+    base -.-&gt;|&quot;used by&quot;| step6
+    base -.-&gt;|&quot;used by&quot;| step7
+    base -.-&gt;|&quot;used by&quot;| step8
+    base -.-&gt;|&quot;used by&quot;| step9
+    base -.-&gt;|&quot;used by&quot;| step3c
+    ks25 -.-&gt;|&quot;used by&quot;| step3a
+    ks4 -.-&gt;|&quot;used by&quot;| step3b
+    nwb -.-&gt;|&quot;used by&quot;| step10
+    nwb -.-&gt;|&quot;used by&quot;| step11
+
+    co_main -.-&gt;|&quot;Executes&quot;| pipeline
+    executor -.-&gt;|&quot;Executes&quot;| pipeline
+
+    %% Version control
+    versions[&quot;📋 &lt;a href='https://github.com/AllenNeuralDynamics/aind-ephys-pipeline/blob/main/pipeline/capsule_versions.env'&gt;capsule_versions.env&lt;/a&gt;&lt;br/&gt;Pins Git commit hashes&lt;br/&gt;for each step&quot;]
+    pipeline -.-&gt;|&quot;Version controlled&lt;br/&gt;via&quot;| versions
+
+    %% Styling
+    classDef deployment fill:#e1f5ff,stroke:#0066cc,stroke-width:2px
+    classDef pipeline_step fill:#fff4e6,stroke:#ff9800,stroke-width:2px
+    classDef sorter fill:#f3e5f5,stroke:#9c27b0,stroke-width:2px
+    classDef data fill:#e8f5e9,stroke:#4caf50,stroke-width:3px
+    classDef container fill:#fce4ec,stroke:#e91e63,stroke-width:2px
+    classDef ml_model fill:#fff9e6,stroke:#ffc107,stroke-width:2px
+
+    class co_main,mb_main,co_branches,slurm_exec,local_exec deployment
+    class step1,step2,step4,step5,step6,step7,step8,step9,step10,step11 pipeline_step
+    class step3a,step3b,step3c sorter
+    class input,output data
+    class base,ks25,ks4,nwb container
+    class noise_model,sua_mua_model ml_model
+    </pre></section>
+<section id="architecture-components">
+<h2>Architecture Components<a class="headerlink" href="#architecture-components" title="Link to this heading">¶</a></h2>
+<section id="deployment-modes">
+<h3>Deployment Modes<a class="headerlink" href="#deployment-modes" title="Link to this heading">¶</a></h3>
+<p>The pipeline supports two deployment strategies:</p>
+<dl class="simple">
+<dt><strong>Code Ocean Deployment</strong></dt><dd><ul class="simple">
+<li><p>Uses <code class="docutils literal notranslate"><span class="pre">pipeline/main.nf</span></code> (Nextflow DSL1)</p></li>
+<li><p>Branch-based sorter selection</p></li>
+<li><dl class="simple">
+<dt>Separate branches for each configuration:</dt><dd><ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">main</span></code>/<code class="docutils literal notranslate"><span class="pre">co_kilosort4</span></code>: Kilosort4</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">co_kilosort25</span></code>: Kilosort2.5</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">co_spykingcircus2</span></code>: SpykingCircus2</p></li>
+<li><p>Plus <code class="docutils literal notranslate"><span class="pre">*_opto</span></code> variants with optogenetics artifact removal</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+</ul>
+</dd>
+<dt><strong>SLURM/Local Deployment</strong></dt><dd><ul class="simple">
+<li><p>Uses <code class="docutils literal notranslate"><span class="pre">pipeline/main_multi_backend.nf</span></code> (Nextflow DSL2)</p></li>
+<li><p>Parameter-driven sorter selection</p></li>
+<li><p>Supports both SLURM clusters and local execution</p></li>
+</ul>
+</dd>
+</dl>
+</section>
+<section id="infrastructure-components">
+<h3>Infrastructure Components<a class="headerlink" href="#infrastructure-components" title="Link to this heading">¶</a></h3>
+<dl class="simple">
+<dt><strong>Container Registry</strong></dt><dd><p>Four container images from GitHub Container Registry (ghcr.io):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">aind-ephys-pipeline-base</span></code>: Used by steps 1, 2, 4-9 and SpykingCircus2</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">aind-ephys-spikesort-kilosort25</span></code>: Kilosort2.5 sorter</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">aind-ephys-spikesort-kilosort4</span></code>: Kilosort4 sorter (requires GPU)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">aind-ephys-pipeline-nwb</span></code>: NWB export steps (10-11)</p></li>
+</ul>
+</dd>
+<dt><strong>Machine Learning Models</strong></dt><dd><p>UnitRefine pretrained classifiers from Hugging Face (used in Step 5 - Curation):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">UnitRefine_noise_neural_classifier</span></code>: Distinguishes noise from neural units</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">UnitRefine_sua_mua_classifier</span></code>: Classifies single-unit vs multi-unit activity</p></li>
+</ul>
+</dd>
+</dl>
+</section>
+<section id="data-flow">
+<h3>Data Flow<a class="headerlink" href="#data-flow" title="Link to this heading">¶</a></h3>
+<p><strong>Input</strong>: Electrophysiology session data is mounted into each container at <code class="docutils literal notranslate"><span class="pre">capsule/data/ecephys_session</span></code></p>
+<p><strong>Processing</strong>: 11 sequential steps with parallelization at steps 2-6 (per probe/shank)</p>
+<dl class="simple">
+<dt><strong>Output</strong>: Results published to <code class="docutils literal notranslate"><span class="pre">RESULTS_PATH</span></code> including:</dt><dd><ul class="simple">
+<li><p>Collected parallel job results - preprocessing, sorting, postprocessing, curation, visualizations (step 7)</p></li>
+<li><p>Quality control reports (step 9)</p></li>
+<li><p>NWB files with raw/LFP data and spike sorting units (steps 10-11)</p></li>
+</ul>
+</dd>
+</dl>
+</section>
+<section id="version-control">
+<h3>Version Control<a class="headerlink" href="#version-control" title="Link to this heading">¶</a></h3>
+<p>Git commit hashes in <code class="docutils literal notranslate"><span class="pre">capsule_versions.env</span></code> pin exact versions of each processing step’s repository,
+ensuring reproducibility across pipeline runs.</p>
+</section>
+<section id="pipeline-steps-detailed-breakdown">
+<h3>Pipeline Steps Detailed Breakdown<a class="headerlink" href="#pipeline-steps-detailed-breakdown" title="Link to this heading">¶</a></h3>
+<ol class="arabic simple">
+<li><p><strong>Job Dispatch</strong> (<a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch">aind-ephys-job-dispatch</a>):
+Generates a list of JSON files to be processed in parallel. Parallelization is performed over multiple probes
+and multiple shanks (e.g., for NP2-4shank probes). The steps from preprocessing to visualization are run in parallel.</p></li>
+<li><p><strong>Preprocessing</strong> (<a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing">aind-ephys-preprocessing</a>):
+Phase shift, highpass filter, denoising (bad channel removal + common median reference (“cmr”) or highpass
+spatial filter - “destripe”), and motion estimation (optionally correction).</p></li>
+<li><p><strong>Spike Sorting</strong> - Several spike sorters are available:</p>
+<ul class="simple">
+<li><p><a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort25">Kilosort2.5</a></p></li>
+<li><p><a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort4">Kilosort4</a></p></li>
+<li><p><a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-spykingcircus2">SpykingCircus2</a></p></li>
+</ul>
+</li>
+<li><p><strong>Postprocessing</strong> (<a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ephys-postprocessing">aind-ephys-postprocessing</a>):
+Remove duplicate units, compute amplitudes, spike/unit locations, PCA, correlograms, template similarity,
+template metrics, and quality metrics.</p></li>
+<li><p><strong>Curation</strong> (<a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ephys-curation">aind-ephys-curation</a>):
+Based on ISI violation ratio, presence ratio, and amplitude cutoff and pretrained unit classifier
+(<a class="reference external" href="https://huggingface.co/SpikeInterface">UnitRefine</a>).</p></li>
+<li><p><strong>Visualization</strong> (<a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ephys-visualization">aind-ephys-visualization</a>):
+Timeseries, drift maps, and sorting output in <a class="reference external" href="https://github.com/flatironinstitute/figurl">figurl</a>.</p></li>
+<li><p><strong>Result Collection</strong> (<a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ephys-result-collector">aind-ephys-result-collector</a>):
+This step collects the output of all parallel jobs and copies the output folders to the results folder.</p></li>
+<li><p><strong>Quality Control</strong> (<a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc">aind-ephys-processing-qc</a>):
+Run quality control checks on the processing results.</p></li>
+<li><p><strong>QC Collector</strong> (<a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ephys-qc-collector">aind-ephys-qc-collector</a>):
+Aggregate quality control results from parallel jobs.</p></li>
+<li><p><strong>NWB Ecephys</strong> (<a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-ecephys-nwb">aind-ecephys-nwb</a>):
+Export raw/LFP electrophysiology data to NWB format.</p></li>
+<li><p><strong>NWB Units</strong> (<a class="reference external" href="https://github.com/AllenNeuralDynamics/aind-units-nwb">aind-units-nwb</a>):
+Export spike sorting results (units) to NWB format.</p></li>
+</ol>
+<p>Each file can contain multiple streams (e.g., probes), but only a continuous chunk of data (such as an
+Open Ephys experiment+recording or an NWB <code class="docutils literal notranslate"><span class="pre">ElectricalSeries</span></code>).</p>
+<p>See <a class="reference internal" href="pipeline_steps.html"><span class="doc">Pipeline Steps</span></a> for more detailed information about each processing step.</p>
+</section>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="installation.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Installation</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="introduction.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Introduction</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025, AIND
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Pipeline Architecture</a><ul>
+<li><a class="reference internal" href="#detailed-architecture-diagram">Detailed Architecture Diagram</a></li>
+<li><a class="reference internal" href="#architecture-components">Architecture Components</a><ul>
+<li><a class="reference internal" href="#deployment-modes">Deployment Modes</a></li>
+<li><a class="reference internal" href="#infrastructure-components">Infrastructure Components</a></li>
+<li><a class="reference internal" href="#data-flow">Data Flow</a></li>
+<li><a class="reference internal" href="#version-control">Version Control</a></li>
+<li><a class="reference internal" href="#pipeline-steps-detailed-breakdown">Pipeline Steps Detailed Breakdown</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="_static/documentation_options.js?v=f2a433a1"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = `pre.mermaid {
+    /* Same as .mermaid-container > pre */
+    display: block;
+    width: 100%;
+}
+
+pre.mermaid > svg {
+    /* Same as .mermaid-container > pre > svg */
+    height: 500px;
+    width: 100%;
+    max-width: 100% !important;
+}`;
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = `.mermaid-container {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+}
+
+.mermaid-container > pre {
+    display: block;
+    width: 100%;
+}
+
+.mermaid-container > pre > svg {
+    height: 500px;
+    width: 100%;
+    max-width: 100% !important;
+}
+
+.mermaid-fullscreen-btn {
+    width: 28px;
+    height: 28px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    font-size: 14px;
+    line-height: 1;
+    padding: 0;
+    color: #333;
+}
+
+.mermaid-fullscreen-btn:hover {
+    opacity: 100% !important;
+    background: rgba(255, 255, 255, 1);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    transform: scale(1.1);
+}
+
+.mermaid-fullscreen-btn.dark-theme {
+    background: rgba(50, 50, 50, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #e0e0e0;
+}
+
+.mermaid-fullscreen-btn.dark-theme:hover {
+    background: rgba(60, 60, 60, 1);
+    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);
+}
+
+.mermaid-fullscreen-modal {
+    display: none;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 95vw;
+    height: 100vh;
+    background: rgba(255, 255, 255, 0.98);
+    z-index: 9999;
+    padding: 20px;
+    overflow: auto;
+}
+
+.mermaid-fullscreen-modal.dark-theme {
+    background: rgba(0, 0, 0, 0.98);
+}
+
+.mermaid-fullscreen-modal.active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mermaid-container-fullscreen {
+    position: relative;
+    width: 95vw;
+    height: 90vh;
+    max-width: 95vw;
+    max-height: 90vh;
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mermaid-container-fullscreen.dark-theme {
+    background: #1a1a1a;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+}
+
+.mermaid-container-fullscreen pre.mermaid {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mermaid-container-fullscreen .mermaid svg {
+    height: 100% !important;
+    width: 100% !important;
+    cursor: grab;
+}
+
+.mermaid-fullscreen-close {
+    position: fixed !important;
+    top: 20px !important;
+    right: 20px !important;
+    width: 40px;
+    height: 40px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s;
+    font-size: 24px;
+    line-height: 1;
+    color: #333;
+}
+
+.mermaid-fullscreen-close:hover {
+    background: white;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    transform: scale(1.1);
+}
+
+.mermaid-fullscreen-close.dark-theme {
+    background: rgba(50, 50, 50, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #e0e0e0;
+}
+
+.mermaid-fullscreen-close.dark-theme:hover {
+    background: rgba(60, 60, 60, 1);
+    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);
+}
+
+.mermaid-fullscreen-modal .mermaid-fullscreen-btn {
+    display: none !important;
+}`;
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        all_mermaids.forEach((el) => {
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+        await mermaid.run();
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    const mermaids_processed = document.querySelectorAll(".mermaid[data-processed='true']");
+
+    if ("True" === "True") {
+        const mermaids_to_add_zoom = -1 === -1 ? all_mermaids.length : -1;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll(".mermaid svg");
+            if(all_mermaids.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            } else if(svgs.size() !== mermaids_to_add_zoom) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            } else {
+                svgs.each(function() {
+                    var svg = d3.select(this);
+                    svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+                    var inner = svg.select("g");
+                    var zoom = d3.zoom().on("zoom", function(event) {
+                        inner.attr("transform", event.transform);
+                    });
+                    svg.call(zoom);
+                });
+            }
+        }
+    } else if(all_mermaids.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if ("True" !== "True") return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    const closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('active')) {
+            closeModal();
+        }
+    });
+
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = '⛶';
+        fullscreenBtn.style.opacity = '70%';
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scroll, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.sdisplay = 'block';
+
+                if ("True" === "True") {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+const load = async () => {
+    initStyles();
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...JSON.parse(
+                    `{"startOnLoad": false}`
+                ),
+                ...{ darkMode: darkTheme, theme: darkTheme ? 'dark' : 'default' },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...JSON.parse(
+        `{"startOnLoad": false}`
+    ),
+    ...{ darkMode: darkTheme, theme: darkTheme ? 'dark' : 'default' },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script>
+    </body>
+</html>
