@@ -25,8 +25,8 @@ Apptainer or Singularity.
 10. NWB ecephys export: session metadata, raw and/or LFP data ([`aind-ecephys-nwb`](https://github.com/AllenNeuralDynamics/aind-ecephys-nwb))
 11. NWB units export: add the sorted units to the NWB files ([`aind-units-nwb`](https://github.com/AllenNeuralDynamics/aind-units-nwb))
 
-Steps 2 to 6 and 8 run in parallel, one task per job. A `provenance.json` with the pipeline version, the
-repository and commit of every step and the parameters used is written next to the results.
+Steps 2 to 6 and 8 run in parallel, one task per job. A `provenance.json` with the pipeline version, the run settings
+and the parameters used is written next to the results.
 
 ```mermaid
 flowchart LR
@@ -109,9 +109,7 @@ history.
 aind-ephys-pipeline is developed and maintained by the
 [Allen Institute for Neural Dynamics](https://alleninstitute.org/division/neural-dynamics/) (AIND).
 
-The code of each step is developed in its own repository under
-[AllenNeuralDynamics](https://github.com/AllenNeuralDynamics); a copy at a pinned commit is the step's script in
-[`bin/`](bin). The UnitRefine classifiers used in curation are hosted by
+The code of each step is the step's script in [`bin/`](bin). The UnitRefine classifiers used in curation are hosted by
 [SpikeInterface on Hugging Face](https://huggingface.co/SpikeInterface).
 
 ## Contributions and support

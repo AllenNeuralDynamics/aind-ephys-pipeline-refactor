@@ -1,8 +1,5 @@
 #!/usr/bin/env python
 # results_collector step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-results-collector
-# vendored-commit: c6c6e78f259701d5581c4c5d2345f83611ebe244
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
 import argparse
@@ -49,8 +46,6 @@ from aind_metadata_upgrader.data_description.v1v2 import DataDescriptionV1V2
 from aind_metadata_upgrader.processing.v1v2 import ProcessingV1V2
 
 PIPELINE_NAME = "AIND Ephys Pipeline"
-PIPELINE_URL = os.getenv("PIPELINE_URL", "")
-PIPELINE_VERSION = os.getenv("PIPELINE_VERSION", "")
 
 
 cli = argparse.ArgumentParser(description="results_collector step of the AIND ephys pipeline")
@@ -65,7 +60,11 @@ cli.add_argument("--postprocessed", dest="postprocessed", nargs="*", default=[])
 cli.add_argument("--curation", dest="curation", nargs="*", default=[])
 cli.add_argument("--visualization", dest="visualization", nargs="*", default=[])
 cli.add_argument("--params", dest="params", required=True)
+cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)
+cli.add_argument("--pipeline-version", dest="pipeline_version", required=True)
 cli_args = cli.parse_args()
+PIPELINE_URL = cli_args.pipeline_url
+PIPELINE_VERSION = cli_args.pipeline_version
 
 # Nextflow stages every input into the task directory; outputs are written there too
 data_folder = Path(".")

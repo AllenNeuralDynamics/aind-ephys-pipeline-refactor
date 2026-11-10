@@ -135,8 +135,6 @@ Zarr by default (`nwb_ecephys.backend`: `zarr` or `hdf5`). Published to `nwb/`.
 `EPHYS_PROVENANCE` writes `provenance.json` at the root of the results directory, with:
 
 - the pipeline URL and version (also the tag of the container images), the sorter, the run mode and the command line
-- the repository and commit of every step used in the run (from the header of `bin/<step>.py`; only the selected
-  sorter is listed)
 - the parameters: the step parameters from `nextflow.config`, `-params-file` and dotted overrides
   (`params_file_content`), and the final parameter map given to the steps (`effective_params`)
 
@@ -173,7 +171,7 @@ nextflow run main.nf -profile docker --ecephys_path ... \
 ├── quality_control/              # quality control figures
 ├── quality_control.json          # quality control report
 ├── nwb/                          # NWB files, one per block/segment
-└── provenance.json               # pipeline version, step repositories + commits, parameters
+└── provenance.json               # pipeline version, run settings, parameters
 ```
 
 ### Loading the results with SpikeInterface

@@ -14,7 +14,7 @@ include { EPHYS_PROVENANCE       } from '../modules/local/ephys/provenance'
 include { NWB_ECEPHYS            } from '../modules/local/nwb/ecephys'
 include { NWB_UNITS              } from '../modules/local/nwb/units'
 include { SPIKESORT              } from '../subworkflows/local/spikesort'
-include { buildFullParams; writeFullParams; stepSections; sorterSteps; vendoredVersion } from '../subworkflows/local/utils_aind_ephys'
+include { buildFullParams; writeFullParams; stepSections; sorterSteps } from '../subworkflows/local/utils_aind_ephys'
 
 workflow AIND_EPHYS {
 
@@ -44,17 +44,13 @@ workflow AIND_EPHYS {
     println "Using RUNMODE: ${params.runmode}"
     println "Using SORTER: ${sorter}"
 
-    // Provenance: only the selected sorter's repo/commit is recorded
-    def used_steps = ['job_dispatch', 'preprocessing', sorterSteps()[sorter], 'postprocessing', 'curation',
-                      'visualization', 'results_collector', 'quality_control', 'quality_control_collector',
-                      'nwb_ecephys', 'nwb_units']
+    // Provenance: pipeline version, run settings and parameters
     def provenance = [
         pipeline_url: workflow.manifest.homePage,
         pipeline_version: workflow.manifest.version,
         sorter: sorter,
         runmode: params.runmode,
         command_line: workflow.commandLine,
-        steps: used_steps.collectEntries { step -> [(step): vendoredVersion(step)] },
         parameters: [
             // step parameters from nextflow.config, -params-file and dotted CLI overrides
             // (before --extra_params, the legacy *_args strings and the adjustments above)

@@ -19,16 +19,11 @@ process EPHYS_CURATION {
     #!/usr/bin/env bash
     set -e
 
-    # N_JOBS for the step: the CPUs of this task
-    export N_JOBS_EXT=${task.cpus}
-
-    # repository and commit the step code comes from (recorded in its processing metadata)
-    export CODE_REPO=\$(sed -n 's/^# vendored-from: //p' "\$(command -v curation.py)")
-    export CODE_VERSION=\$(sed -n 's/^# vendored-commit: //p' "\$(command -v curation.py)")
-
     echo "[${task.tag}] running curation.py..."
     curation.py \\
         --postprocessed ${postprocessed} \\
+        --n-jobs ${task.cpus} \\
+        --pipeline-url ${workflow.manifest.homePage} \\
         --params ${params_file}
 
     echo "[${task.tag}] completed!"

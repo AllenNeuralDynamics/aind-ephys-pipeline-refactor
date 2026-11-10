@@ -1,8 +1,5 @@
 #!/usr/bin/env python
 # curation step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-curation
-# vendored-commit: 3f999a9f64b0866fca563bfa2b6661afcc858fde
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
 import argparse
@@ -11,7 +8,6 @@ import warnings
 warnings.filterwarnings("ignore")
 
 # GENERAL IMPORTS
-import os
 import sys
 import json
 from pathlib import Path
@@ -56,12 +52,12 @@ DEFAULT_CURATION_DICT = {
 }
 MAX_MISSING_BOMBCELL_METRICS = 2
 
-URL = os.getenv("CODE_REPO", "https://github.com/AllenNeuralDynamics/aind-ephys-curation")
-VERSION = os.getenv("CODE_VERSION", "2.0")
 
 cli = argparse.ArgumentParser(description="curation step of the AIND ephys pipeline")
 cli.add_argument("--postprocessed", dest="postprocessed", nargs="+", required=True)
 cli.add_argument("--params", dest="params", required=True)
+cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
+cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
@@ -162,9 +158,8 @@ def run() -> None:
     N_JOBS = str(curation_params.get("n_jobs", "-1"))
     N_JOBS = int(N_JOBS) if not N_JOBS.startswith("0.") else float(N_JOBS)
 
-    # Use N_JOBS_EXT env variable if available
-    N_JOBS_EXT = os.getenv("N_JOBS_EXT")
-    N_JOBS = int(N_JOBS_EXT) if N_JOBS_EXT is not None else N_JOBS
+    # parallel jobs: the task's CPUs
+    N_JOBS = cli_args.n_jobs
 
     data_process_prefix = "data_process_curation"
 
@@ -510,8 +505,7 @@ def run() -> None:
             name="Ephys curation",
             experimenters=["AIND Pipeline"],
             code=Code(
-                url=URL,
-                version=VERSION, # either release or git commit
+                url=cli_args.pipeline_url,
                 parameters=curation_params
             ),
             start_date_time=datetime_start_curation,

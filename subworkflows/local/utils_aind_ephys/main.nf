@@ -136,19 +136,6 @@ def parseExtraParams(String extra_params) {
     }
 }
 
-// Repository and commit the code of a step was copied from: the `# vendored-from:` and
-// `# vendored-commit:` header lines of bin/<step>.py
-def vendoredVersion(String step) {
-    def info = [:]
-    file("${projectDir}/bin/${step}.py").eachLine { line ->
-        def header = line =~ /^# vendored-(from|commit): (\S+)$/
-        if (header) {
-            info[header[0][1]] = header[0][2]
-        }
-    }
-    return [repo: info.from, commit: info.commit]
-}
-
 //
 // Build the parameters every step reads from params.json:
 // params.<section> (config defaults + -params-file + dotted CLI overrides + --extra_params),

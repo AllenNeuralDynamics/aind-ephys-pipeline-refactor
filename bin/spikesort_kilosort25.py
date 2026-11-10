@@ -1,8 +1,5 @@
 #!/usr/bin/env python
 # spikesort_kilosort25 step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort25
-# vendored-commit: b9376f27c93c85d7111c329385c03a4f3f6d7352
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
 import argparse
@@ -12,7 +9,6 @@ warnings.filterwarnings("ignore")
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 # GENERAL IMPORTS
-import os
 import sys
 import numpy as np
 from pathlib import Path
@@ -34,8 +30,6 @@ from aind_data_schema.core.processing import DataProcess, ProcessStage
 from aind_data_schema.components.identifiers import Code
 from aind_data_schema_models.process_names import ProcessName
 
-URL = os.getenv("CODE_REPO", "https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort25")
-VERSION = os.getenv("CODE_VERSION", "1.0")
 
 SORTER_NAME = "kilosort2_5"
 
@@ -43,6 +37,8 @@ cli = argparse.ArgumentParser(description="spikesort_kilosort25 step of the AIND
 cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True)
 cli.add_argument("--binary", dest="binary", nargs="*", default=[])
 cli.add_argument("--params", dest="params", required=True)
+cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
+cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
@@ -68,9 +64,8 @@ def run() -> None:
     N_JOBS = spikesorting_params.get("n_jobs", -1)
     N_JOBS = float(N_JOBS) if isinstance(N_JOBS, str) and N_JOBS.startswith("0.") else int(N_JOBS)
 
-    # Use N_JOBS_EXT env variable if available
-    N_JOBS_EXT = os.getenv("N_JOBS_EXT")
-    N_JOBS = int(N_JOBS_EXT) if N_JOBS_EXT is not None else N_JOBS
+    # parallel jobs: the task's CPUs
+    N_JOBS = cli_args.n_jobs
 
     # setup logging before any other logging call
     if logging_params is None:
@@ -241,8 +236,7 @@ def run() -> None:
             name="Spike sorting",
             experimenters=["AIND Pipeline"],
             code=Code(
-                url=URL,
-                version=VERSION, # either release or git commit
+                url=cli_args.pipeline_url,
                 parameters=sorting_params
             ),
             start_date_time=datetime_start_sorting,

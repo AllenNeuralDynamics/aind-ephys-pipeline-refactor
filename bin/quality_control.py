@@ -1,14 +1,10 @@
 #!/usr/bin/env python
 # quality_control step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc
-# vendored-commit: 98d22291ec4560cf7a2919ffaa1b4305af425961
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
 import argparse
 """ Quality control for ecephys pipeline """
 
-import os
 import shutil
 import sys
 import json
@@ -52,6 +48,7 @@ cli.add_argument("--unit-labels", dest="unit_labels", nargs="*", default=[])
 cli.add_argument("--visualization", dest="visualization", nargs="*", default=[])
 cli.add_argument("--data-process", dest="data_process", nargs="*", default=[])
 cli.add_argument("--params", dest="params", required=True)
+cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
@@ -118,9 +115,8 @@ def run() -> None:
     logging.info(f"\tCOMPUTE EVENT METRICS: {COMPUTE_EVENT_METRIC}")
     logging.info(f"\tMIN DURATION ALLOW FAILED: {MIN_DURATION_ALLOW_FAILED}")
 
-    # Use N_JOBS_EXT env variable if available
-    N_JOBS_EXT = os.getenv("N_JOBS_EXT")
-    N_JOBS = int(N_JOBS_EXT) if N_JOBS_EXT is not None else -1
+    # parallel jobs: the task's CPUs
+    N_JOBS = cli_args.n_jobs
     job_kwargs = dict(n_jobs=N_JOBS, progress_bar=False, mp_context="spawn")
     si.set_global_job_kwargs(**job_kwargs)
 

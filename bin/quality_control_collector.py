@@ -1,8 +1,5 @@
 #!/usr/bin/env python
 # quality_control_collector step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-qc-collector
-# vendored-commit: 9ab2e58dcea8eec8d183b2bf97dc6bed20686112
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
 import argparse

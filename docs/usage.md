@@ -6,9 +6,9 @@ aind-ephys-pipeline processes an extracellular electrophysiology session through
 job dispatch, preprocessing, spike sorting, postprocessing, curation, visualization, results collection,
 quality control and NWB export (see [output.md](output.md) for what each step produces).
 
-Each step is a Nextflow process that runs in its own container. The code of each step is developed in a separate
-GitHub repository; a copy of that code at a pinned commit is the step's script in `bin/` (`bin/<step>.py`).
-Containerized environments plus pinned step code make every run of a given pipeline version reproducible.
+Each step is a Nextflow process that runs in its own container, and its code is the step's script in `bin/`
+(`bin/<step>.py`). Containerized environments plus the step code in this repository make every run of a given
+pipeline version reproducible.
 
 Nextflow runs the key steps (preprocessing, spike sorting, postprocessing, curation, visualization and quality
 control) in parallel across independent jobs: *blocks* (Open Ephys *experiments*), *streams* (probes), *groups*
@@ -140,7 +140,7 @@ expected.
 ### Reproducibility
 
 The pipeline version is `manifest.version` in `nextflow.config`. The container images are tagged with that
-version, so a given pipeline version always runs the same images and the same vendored step code. The image of
+version, so a given pipeline version always runs the same images and the same step code. The image of
 every process is set in one place, the `CONTAINERS` section of `nextflow.config` (one `withName` selector per
 image); edit it there to use another registry, image or tag.
 
@@ -372,7 +372,8 @@ CPUs are fixed per step and memory grows with the attempt number:
 - **Retries**: tasks that exit with codes 130-145 (killed, e.g. out of memory or time), 104 or 175 are retried twice
   with more memory and time. Any other failure lets the running tasks finish and stops the pipeline.
 
-Each step runs as many parallel jobs as its task has CPUs (`N_JOBS_EXT`).
+Each step that runs parallel jobs gets its task's CPUs as `--n-jobs ${task.cpus}` and runs that many (postprocessing:
+at most that many, or a fraction of them when `postprocessing.n_jobs` is a fraction).
 
 ### Data movement on AWS Batch
 
@@ -433,8 +434,7 @@ The five images are published as `ghcr.io/allenneuraldynamics/<image>:<tag>` and
 
 ## Updating or customizing a step
 
-Each step runs its script from `bin/`, called by name in its module. The scripts are copies of the `run_capsule.py`
-of each step repository at a pinned commit, adapted to how Nextflow passes data: the module declares every input,
+Each step runs its script from `bin/`, called by name in its module. The module declares every input,
 Nextflow stages it into the task directory under its own name (the session as `ecephys_session`), and the module
 passes it to the script as an argument, e.g.
 
@@ -446,56 +446,19 @@ postprocessing.py \
     --binary binary_<recording>.json \
     --motion motion_<recording> \
     --spikesorted spikesorted_<recording> \
+    --n-jobs 16 \
+    --pipeline-url https://github.com/AllenNeuralDynamics/aind-ephys-pipeline-refactor \
     --params full_params.json
 ```
+
+`--n-jobs` is the task's CPUs (`task.cpus`); `--pipeline-url` (`manifest.homePage`) is recorded as the code of the
+step's processing metadata.
 
 The script writes its outputs into the task directory under their usual names (`postprocessed_<recording>.zarr`,
 `data_process_postprocessing_<recording>.json`, ...), which the module declares as named outputs. Per-job steps
 carry a `meta` map (`[id: job_<n>]`) and their inputs are joined by it, so each task receives only its own
 recording's files. Paths stored inside saved recordings are relative to the task directory, where every step finds
-its inputs. Their header records where the code comes from:
-
-```python
-#!/usr/bin/env python
-# preprocessing step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing
-# vendored-commit: e28c8277c456a29770dc091bcb167be240563871
-# vendored-file: code/run_capsule.py
-# MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
-```
-
-The module exports these as `CODE_REPO` / `CODE_VERSION` (written in the step's processing metadata), and
-`provenance.json` records them for every step of the run.
-
-| Script (`bin/`) | Repository |
-| --- | --- |
-| `job_dispatch.py`, `job_dispatch_get_max_recording_duration_min.py` | `aind-ephys-job-dispatch` |
-| `preprocessing.py` | `aind-ephys-preprocessing` |
-| `spikesort_kilosort25.py` | `aind-ephys-spikesort-kilosort25` |
-| `spikesort_kilosort4.py` | `aind-ephys-spikesort-kilosort4` |
-| `spikesort_spykingcircus2.py` | `aind-ephys-spikesort-spykingcircus2` |
-| `spikesort_lupin.py` | `aind-ephys-spikesort-lupin` |
-| `spikesort_dartsort.py` | `aind-ephys-spikesort-dartsort` |
-| `postprocessing.py` | `aind-ephys-postprocessing` |
-| `curation.py` | `aind-ephys-curation` |
-| `visualization.py` | `aind-ephys-visualization` |
-| `results_collector.py` | `aind-ephys-results-collector` |
-| `quality_control.py`, `quality_control_qc_utils.py` | `aind-ephys-processing-qc` |
-| `quality_control_collector.py` | `aind-ephys-qc-collector` |
-| `nwb_ecephys.py` | `aind-ecephys-nwb` |
-| `nwb_units.py`, `nwb_units_utils.py` | `aind-units-nwb` |
-
-To update a step to a new commit of its repository, or to run your own fork (e.g. a preprocessing step with an
-extra artifact removal), replace the script with the repository's `code/run_capsule.py` at that commit and make the
-same changes as the current script (compare them with `git diff`):
-
-1. the header above, with the new repository and commit;
-2. the inputs as arguments: `data_folder` and `results_folder` are `Path(".")` (the task directory),
-   `scratch_folder` is `Path("scratch")` (created by the script), `PARAMS_FILE` is `Path(cli_args.params)`, and every
-   place that listed `data_folder` to find inputs iterates over the matching argument instead, with the same filter
-   (`[p for p in map(Path, cli_args.job) if ...]`); the module passes the new inputs and declares the outputs;
-3. helper modules next to `run_capsule.py` become `bin/<step>_<module>.py`, and their imports are renamed
-   (`from utils import ...` becomes `from nwb_units_utils import ...`).
+its inputs.
 
 To support a new input format, fork `aind-ephys-job-dispatch` the same way and add the packages the reader needs
 to the images' `environment.yml` (base and NWB images, which read the raw data).

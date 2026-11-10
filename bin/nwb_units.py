@@ -1,8 +1,5 @@
 #!/usr/bin/env python
 # nwb_units step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-units-nwb
-# vendored-commit: ecc382fd7d1bc85db30f482b097168ebb436a391
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
 import argparse

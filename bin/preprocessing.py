@@ -1,8 +1,5 @@
 #!/usr/bin/env python
 # preprocessing step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing
-# vendored-commit: e28c8277c456a29770dc091bcb167be240563871
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
 import argparse
@@ -38,14 +35,14 @@ from aind_data_schema.components.identifiers import Code
 from aind_data_schema_models.process_names import ProcessName
 
 
-URL = os.getenv("CODE_REPO", "https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing")
-VERSION = os.getenv("CODE_VERSION", "1.0")
 
 
 cli = argparse.ArgumentParser(description="preprocessing step of the AIND ephys pipeline")
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="+", required=True)
 cli.add_argument("--params", dest="params", required=True)
+cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
+cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
@@ -95,9 +92,8 @@ def run() -> None:
 
     N_JOBS = int(N_JOBS) if not str(N_JOBS).startswith("0.") else float(N_JOBS)
 
-    # Use N_JOBS_EXT env variable if available
-    N_JOBS_EXT = os.getenv("N_JOBS_EXT")
-    N_JOBS = int(N_JOBS_EXT) if N_JOBS_EXT is not None else N_JOBS
+    # parallel jobs: the task's CPUs
+    N_JOBS = cli_args.n_jobs
 
     ecephys_session_folders = [
         p for p in [Path(cli_args.session)]
@@ -547,8 +543,7 @@ def run() -> None:
                 name="Ephys preprocessing",
                 experimenters=["AIND Pipeline"],
                 code=Code(
-                    url=URL,
-                    version=VERSION, # either release or git commit
+                    url=cli_args.pipeline_url,
                     parameters=preprocessing_params
                 ),
                 start_date_time=datetime_start_preproc,

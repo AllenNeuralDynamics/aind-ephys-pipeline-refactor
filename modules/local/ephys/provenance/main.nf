@@ -1,4 +1,4 @@
-// Provenance: record pipeline version, vendored repos + commits and effective parameters
+// Provenance: record the pipeline version, run settings and effective parameters
 process EPHYS_PROVENANCE {
     tag 'provenance'
     label 'process_cpu'

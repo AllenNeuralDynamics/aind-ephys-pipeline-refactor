@@ -16,17 +16,11 @@ process NWB_ECEPHYS {
     #!/usr/bin/env bash
     set -e
 
-    # N_JOBS for the step: the CPUs of this task
-    export N_JOBS_EXT=${task.cpus}
-
-    # repository and commit the step code comes from (recorded in its processing metadata)
-    export CODE_REPO=\$(sed -n 's/^# vendored-from: //p' "\$(command -v nwb_ecephys.py)")
-    export CODE_VERSION=\$(sed -n 's/^# vendored-commit: //p' "\$(command -v nwb_ecephys.py)")
-
     echo "[${task.tag}] running nwb_ecephys.py..."
     nwb_ecephys.py \\
         --session ecephys_session \\
         --job ${jobs} \\
+        --n-jobs ${task.cpus} \\
         --params ${params_file}
 
     echo "[${task.tag}] completed!"

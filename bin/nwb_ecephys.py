@@ -1,8 +1,5 @@
 #!/usr/bin/env python
 # nwb_ecephys step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ecephys-nwb
-# vendored-commit: 42c7ef0d670924edcdac74438d8e3041e02ac9ec
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
 import argparse
@@ -12,7 +9,6 @@ import sys
 import warnings
 from pathlib import Path
 import numpy as np
-import os
 import json
 import time
 import logging
@@ -62,6 +58,7 @@ cli = argparse.ArgumentParser(description="nwb_ecephys step of the AIND ephys pi
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="+", required=True)
 cli.add_argument("--params", dest="params", required=True)
+cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
@@ -94,9 +91,8 @@ def run() -> None:
     HIGHPASS_FILTER_FREQ_MIN = float(nwb_ecephys_params.get("lfp_highpass_freq_min", 0.1))
     SURFACE_CHANNEL_AGAR_PROBES_INDICES = nwb_ecephys_params.get("surface_channel_agar_probes_indices", None)
 
-    # Use N_JOBS_EXT env variable if available
-    N_JOBS_EXT = os.getenv("N_JOBS_EXT")
-    N_JOBS = int(N_JOBS_EXT) if N_JOBS_EXT is not None else -1
+    # parallel jobs: the task's CPUs
+    N_JOBS = cli_args.n_jobs
     job_kwargs = dict(n_jobs=N_JOBS, progress_bar=False, mp_context="spawn")
     si.set_global_job_kwargs(**job_kwargs)
 

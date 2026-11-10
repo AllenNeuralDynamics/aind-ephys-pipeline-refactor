@@ -13,8 +13,8 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   `utils_aind_ephys`) and one process per `modules/local/<tool>/<step>/main.nf` (e.g. `EPHYS_PREPROCESSING`,
   `KILOSORT4_SPIKESORT`, `NWB_UNITS`). Run it with `nextflow run main.nf` or
   `nextflow run AllenNeuralDynamics/aind-ephys-pipeline-refactor -r <version>`.
-- The code of each step is a script in `bin/` (`bin/<step>.py`), copied from its repository's `run_capsule.py` at a
-  pinned commit; a header records the repository, commit and licence. Each module declares its inputs, which
+- The code of each step is a script in `bin/` (`bin/<step>.py`), part of this pipeline; its header carries the
+  licence. Each module declares its inputs, which
   Nextflow stages into the task directory under their own names, and passes them to the script as arguments
   (`--session`, `--job`, `--preprocessed`, ...); outputs are written there and declared as named emits. Per-job steps
   carry a `meta` map (`[id: job_<n>]`) and are joined by it, so each task receives only its own recording's files.
@@ -32,7 +32,11 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   image of every process is set in one place, the `CONTAINERS`
   section of `nextflow.config`, instead of in each module.
 - Exactly one compute label per process (`process_cpu`, `process_gpu`) in `conf/base.config`, with CPUs and memory
-  sized per step. Each step runs as many parallel jobs as its task has CPUs.
+  sized per step. Each step that runs parallel jobs is given its task's CPUs as an argument (`--n-jobs ${task.cpus}`)
+  instead of the `N_JOBS_EXT` environment variable; the results collector gets the pipeline URL and version as
+  `--pipeline-url` / `--pipeline-version` instead of `PIPELINE_URL` / `PIPELINE_VERSION`. The modules no longer
+  export `CODE_REPO` / `CODE_VERSION`; the steps record this pipeline's repository (`--pipeline-url`) as the code of
+  their processing metadata, with no code version.
 - GPU isolation: only the GPU sorters (Kilosort2.5, Kilosort4, DARTsort) get a GPU, and they stop with an error if
   none is visible (`nvidia-smi` check) instead of falling back to the CPU.
 - Tasks killed for lack of memory or time (exit codes 130-145, 104, 175) are retried twice with more memory and
@@ -41,8 +45,7 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   `-c site.config` on top of the pipeline configuration.
 - Each container image is built from a `Dockerfile` and an `environment.yml` with exact package locks in
   `modules/local/<tool>/` (`ephys`, `kilosort25`, `kilosort4`, `dartsort`, `nwb`); base images are pinned by digest.
-- `provenance.json` records the pipeline version, the repository and commit of every vendored step and the
-  effective parameters.
+- `provenance.json` records the pipeline version, the run settings and the effective parameters.
 - `export_default_params.py` moved from `scripts/` to `tests/`.
 - The documentation is now `README.md`, `docs/usage.md`, `docs/output.md` and this changelog.
 

@@ -35,15 +35,6 @@ process EPHYS_RESULTSCOLLECTOR {
     #!/usr/bin/env bash
     set -e
 
-    # N_JOBS for the step: the CPUs of this task
-    export N_JOBS_EXT=${task.cpus}
-    export PIPELINE_VERSION=${workflow.manifest.version}
-    export PIPELINE_URL=${workflow.manifest.homePage}
-
-    # repository and commit the step code comes from (recorded in its processing metadata)
-    export CODE_REPO=\$(sed -n 's/^# vendored-from: //p' "\$(command -v results_collector.py)")
-    export CODE_VERSION=\$(sed -n 's/^# vendored-commit: //p' "\$(command -v results_collector.py)")
-
     echo "[${task.tag}] running results_collector.py..."
     results_collector.py \\
         --session ecephys_session \\
@@ -56,6 +47,8 @@ process EPHYS_RESULTSCOLLECTOR {
         ${postprocessed_arg} \\
         ${curation_arg} \\
         ${visualization_arg} \\
+        --pipeline-url ${workflow.manifest.homePage} \\
+        --pipeline-version ${workflow.manifest.version} \\
         --params ${params_file}
 
     echo "[${task.tag}] completed!"

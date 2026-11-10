@@ -1,7 +1,4 @@
 # quality_control step of the AIND ephys pipeline (helper module of quality_control.py)
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc
-# vendored-commit: 98d22291ec4560cf7a2919ffaa1b4305af425961
-# vendored-file: code/qc_utils.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 from __future__ import annotations
 

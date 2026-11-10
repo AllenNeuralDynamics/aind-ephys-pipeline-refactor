@@ -1,8 +1,5 @@
 #!/usr/bin/env python
 # job_dispatch step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch
-# vendored-commit: 243d4225b84d5af68310ecb9806a875ffaa35de9
-# vendored-file: code/get_max_recording_duration_min.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
 import argparse
