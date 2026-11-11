@@ -27,7 +27,11 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   (`params.spikesorting.kilosort4.sorter.batch_size` -> `spikesort_kilosort4.py --sorter.batch_size 60000`), and
   the script rebuilds the parameter dictionary it uses from them. This replaces the parameter file
   (`full_params.json`, built by `subworkflows/local/utils_aind_ephys`) that every step read with `--params`.
-- Input is given with `--ecephys_path`, the path to the session folder (required). Results go to the pipeline's
+- The input is a sample sheet, `--input samplesheet.csv` (validated with nf-schema against
+  `assets/schema_input.json`): one row per Zarr stream, `id,zarr,start,end`, with the stream's `s3://` URI and the
+  interval to work on. The Zarr streams are read in place on S3 and sliced to the interval; only the session's
+  metadata files are staged. Job dispatch runs once per row (jobs `job_<id>[_<n>].json`). All rows come from one
+  session, and each stream appears once. Results go to the pipeline's
   `outputDir` (`RESULTS_PATH`, or `-output-dir <dir>`; one is required), published with Nextflow workflow outputs
   (`publish:` / `output {}` in `main.nf`) instead of per-process `publishDir`.
 - `-params-file` is merged over the defaults: a parameter file only needs the values to change. A postprocessing
@@ -51,6 +55,7 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   `-c site.config` on top of the pipeline configuration.
 - Each container image is built from a `Dockerfile` and an `environment.yml` with exact package locks in
   `modules/local/<tool>/` (`ephys`, `kilosort25`, `kilosort4`, `dartsort`, `nwb`); base images are pinned by digest.
+  `fsspec` is added to the base image (needed by `s3fs` to read the Zarr streams from S3).
 - `provenance.json` records the pipeline version, the sorter, the command line and the parameters of the run.
 - `export_default_params.py` moved from `scripts/` to `tests/`.
 - The documentation is now `README.md`, `docs/usage.md`, `docs/output.md` and this changelog.
@@ -78,7 +83,13 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   computed), `nwb_ecephys.lfp.*` (never read), `quality_control.pipeline_data_path` (never read),
   `results_collector.pipeline_results_path` (the module passes `outputDir`), and the DARTsort sorter values the
   script always overwrote (`matching_threshold`, `initial_threshold`, `subsampling_presence`, `postprocessing`,
-  `n_jobs_small`). `job_dispatch.spikeinterface_info` is now the path to a JSON file (or JSON text).
+  `n_jobs_small`).
+- `--ecephys_path` (replaced by `--input`), the session scan in job dispatch and the other input formats
+  (`job_dispatch.input`: `spikeglx`, `openephys`, `nwb`, `spikeinterface`, with `job_dispatch.spikeinterface_info`),
+  `job_dispatch.multi_session`, `job_dispatch.debug` / `debug_duration` (use a row's `start` / `end`), and the
+  local tests for the removed formats (`tests/test_pipeline_local_si.sh`, `tests/test_pipeline_local_nwb.sh`).
+  Quality control's behaviour-event metrics are skipped (they need the session's `behavior/` folder, which is not
+  staged).
 - Pipeline options: `--ecephys_url` and the `DATA_PATH` environment variable (the input is `--ecephys_path`),
   `--container_tag` and the `CONTAINER_TAG` environment variable (images are tagged with the pipeline version),
   `--n_jobs` (each step uses its task's CPUs), `--pipeline_version` (also gone from `full_params.json` and the

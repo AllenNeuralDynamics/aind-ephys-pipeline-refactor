@@ -278,7 +278,8 @@ def run() -> None:
             recording_name = job_config["recording_name"]
             recording_dict = job_config["recording_dict"]
             skip_times = job_config.get("skip_times", False)
-            debug = job_config.get("debug", False)
+            # a recording sliced to an interval is processed even when shorter than min_preprocessing_duration
+            sliced = job_config.get("sliced", False)
 
             try:
                 recording = si.load(recording_dict, base_folder=data_folder)
@@ -334,7 +335,7 @@ def run() -> None:
             if not recording.check_serializability("json"):
                 visualization_file_is_json_serializable = False
 
-            if recording.get_total_duration() < MIN_DURATION_FOR_PREPROCESSING and not debug:
+            if recording.get_total_duration() < MIN_DURATION_FOR_PREPROCESSING and not sliced:
                 logging.info(f"\tRecording is too short ({recording.get_total_duration()}s). Skipping further processing")
                 preprocessing_notes += (
                     f"\n- Recording is too short ({recording.get_total_duration()}s). Skipping further processing\n"

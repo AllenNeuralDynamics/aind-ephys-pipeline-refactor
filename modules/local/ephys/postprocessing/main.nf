@@ -5,7 +5,7 @@ process EPHYS_POSTPROCESSING {
 
     input:
     tuple val(meta), path(job), path(preprocessed), path(binary), path(motion), path(spikesorted)
-    path session, stageAs: 'ecephys_session'
+    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
 
     output:
     tuple val(meta), path('postprocessed_*', arity: '1'), emit: postprocessed

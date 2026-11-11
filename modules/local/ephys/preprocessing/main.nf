@@ -5,7 +5,7 @@ process EPHYS_PREPROCESSING {
 
     input:
     tuple val(meta), path(job)
-    path session, stageAs: 'ecephys_session'
+    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
 
     output:
     tuple val(meta), path('preprocessed_*', arity: '1..*'), emit: preprocessed

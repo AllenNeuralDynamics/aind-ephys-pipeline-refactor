@@ -29,74 +29,57 @@ not threads within one task.
 
 ## Input
 
-The input session is given with `--ecephys_path`, the path to the session folder (a local folder or an `s3://`
-URL); it is required. The session is staged into every task as `ecephys_session`.
+The input is a **sample sheet** (CSV), given with `--input samplesheet.csv`: one row per Zarr stream to process,
+each with the interval to work on. The Zarr streams stay where they are on S3: each step reads only the chunks of
+its stream and interval that it needs, and nothing is copied into the tasks except the session's small metadata
+files.
 
-The format of the session is selected with the `job_dispatch.input` step parameter
-(`--job_dispatch.input <format>`):
-
-| `job_dispatch.input` | Session folder content |
-| --- | --- |
-| `aind` (default) | AIND layout, as defined in [aind-file-standards](https://github.com/AllenNeuralDynamics/aind-file-standards/blob/ce0aa517a40064d1ac9764d42c9efe4ae5c61f7b/file_formats/ecephys.md): an `ecephys/` directory with `ecephys_clipped/` (clipped Open Ephys folder) and `ecephys_compressed/` (traces compressed with Zarr), plus JSON metadata files following [aind-data-schema](https://aind-data-schema.readthedocs.io/en/latest/) |
-| `spikeglx` | A SpikeGLX saved folder |
-| `openephys` | An Open Ephys folder |
-| `nwb` | A single NWB file (HDF5 or Zarr backend) |
-| `spikeinterface` | A SpikeInterface recording (e.g. binary folder, Zarr, JSON, PKL) or any format SpikeInterface can read, described by `job_dispatch.spikeinterface_info` |
-
-For SpikeGLX and Open Ephys input, including `subject.json` and `data_description.json` following the
-[aind-data-schema](https://aind-data-schema.readthedocs.io/en/latest/) specification is recommended.
-
-### Reading other formats with `spikeinterface`
-
-With `job_dispatch.input = 'spikeinterface'`, `job_dispatch.spikeinterface_info` is the path to a JSON file (or
-JSON text) that describes how to load the recording:
-
-- `reader_type` (required): the reader type (e.g. `plexon`, `neuralynx`, `intan`). Use `spikeinterface` for any
-  format supported by SpikeInterface's universal reader.
-- `reader_kwargs` (optional): keyword arguments for the reader (e.g. `{"folder": "/path/to/folder"}`).
-- `keep_stream_substrings` (optional): stream name substring(s) to load (e.g. `"AP"` or `["AP", "LFP"]`).
-- `skip_stream_substrings` (optional): stream name substring(s) to skip (e.g. `"NIDQ"` or `["USB", "EVENTS"]`).
-- `probe_paths` (optional): path to a ProbeInterface JSON file, or a map of stream name to probe path. Required if
-  the reader does not load the probe automatically.
-
-For example, `intan_reader.json`:
-
-```json
-{
-    "reader_type": "intan",
-    "reader_kwargs": { "file_path": "/path/to/intan.rhd" },
-    "skip_stream_substrings": ["EVENTS"],
-    "probe_paths": "path/to/probe.json"
-}
+```csv
+id,zarr,start,end
+probeA,s3://<bucket>/ecephys_<session>/ecephys/ecephys_compressed/experiment1_Record Node 101#Neuropix-PXI-100.ProbeA-AP.zarr,0,600
+probeB,s3://<bucket>/ecephys_<session>/ecephys/ecephys_compressed/experiment1_Record Node 101#Neuropix-PXI-100.ProbeB-AP.zarr,,
 ```
 
-```bash
-nextflow run main.nf -profile docker --ecephys_path /path/to/session \
-    --job_dispatch.input spikeinterface --job_dispatch.spikeinterface_info /path/to/intan_reader.json
-```
+| Column | Required | Description |
+| --- | --- | --- |
+| `id` | yes | A unique name for the row, without spaces (used for the job names). |
+| `zarr` | yes | `s3://` URI of an AP stream in the session's `ecephys_compressed/` folder (`<experiment>_<stream>.zarr`). |
+| `start` | no | Start of the interval, in seconds from the start of each recording segment; empty: from the start. |
+| `end` | no | End of the interval, in seconds; empty: to the end. |
 
-The images contain every package the steps need; nothing is installed while the pipeline runs. Readers that need
-optional packages are covered by the images (e.g. `mtscomp` for compressed SpikeGLX `.cbin` data, in the base and
-NWB images). For an input format that needs another package, add it to the image's `environment.yml` (see
-[modules/local/README.md](../modules/local/README.md)) and rebuild the image.
+The session follows the AIND layout ([aind-file-standards](https://github.com/AllenNeuralDynamics/aind-file-standards/blob/ce0aa517a40064d1ac9764d42c9efe4ae5c61f7b/file_formats/ecephys.md)):
+`ecephys/ecephys_compressed/` (one Zarr per stream), `ecephys/ecephys_clipped/` (the clipped Open Ephys folder) and
+JSON metadata files following [aind-data-schema](https://aind-data-schema.readthedocs.io/en/latest/) at its top
+level (`data_description.json`, `subject.json`, ...). The older layout without `ecephys/` is accepted too.
 
-### Other job dispatch options
+- **One session per run.** The session is the part of the URI above `ecephys/ecephys_compressed/`; all rows must
+  share it, and the pipeline stops otherwise. Its top-level `*.json` files are staged into every task that needs
+  them (they are required: the session name comes from `data_description.json`).
+- **One row per stream.** List all the probes of the session, or only some; a stream cannot appear twice.
+- The matching LFP stream (`…-LFP.zarr`) is used automatically when it exists. NI-DAQ, LFP and Rhythm streams
+  cannot be rows.
+- The sheet is checked when the pipeline starts (a missing or duplicated `id`, a URI that is not an `s3://` Zarr in
+  `ecephys_compressed/`, `start` not before `end`): the pipeline stops before running anything.
+- A row with an interval is processed even if the interval is shorter than
+  `preprocessing.min_preprocessing_duration`.
+
+An example is in [`assets/samplesheet.csv`](../assets/samplesheet.csv). Reading from S3 uses the credentials of
+the environment the tasks run in (on AWS Batch, the job's IAM role); a public bucket is read anonymously.
+
+### Job dispatch options
 
 | Parameter | Default | Description |
 | --- | --- | --- |
 | `job_dispatch.split_segments` | `true` | Process each recording segment independently; `false` concatenates the segments. |
 | `job_dispatch.split_groups` | `true` | Dispatch electrode groups (e.g. shanks) as separate jobs; `false` combines them. |
-| `job_dispatch.debug` | `false` | Clip the recording to `debug_duration` seconds, for quick end-to-end tests. |
-| `job_dispatch.debug_duration` | `30` | Duration in seconds of the clipped recording in debug mode. |
 | `job_dispatch.skip_timestamps_check` | `false` | Skip the validation of sample timestamps. |
-| `job_dispatch.multi_session` | `false` | The data folder contains several session sub-folders, each processed independently. |
 
 ## Running the pipeline
 
 The typical command for running the pipeline is:
 
 ```bash
-nextflow run main.nf -profile docker --ecephys_path /path/to/session -output-dir ./results
+nextflow run main.nf -profile docker --input samplesheet.csv -output-dir ./results
 ```
 
 This launches the pipeline with the `docker` profile (see [Profiles](#profiles)). The following are created in the
@@ -114,14 +97,14 @@ before running anything. Every published output (see [output.md](output.md)) is 
 `output {}` block of `main.nf`. The output can therefore also be given as an environment variable:
 
 ```bash
-RESULTS_PATH=/path/to/results nextflow run main.nf -profile docker --ecephys_path /path/to/session
+RESULTS_PATH=/path/to/results nextflow run main.nf -profile docker --input samplesheet.csv
 ```
 
 Since `main.nf` is at the repository root, the pipeline can also be run straight from GitHub. Pin a release with
 `-r` so that the same code and containers are used every time:
 
 ```bash
-nextflow run AllenNeuralDynamics/aind-ephys-pipeline-refactor -r <version> -profile docker --ecephys_path /path/to/session
+nextflow run AllenNeuralDynamics/aind-ephys-pipeline-refactor -r <version> -profile docker --input samplesheet.csv
 ```
 
 Nextflow caches the pipeline code; get the latest version of a branch with
@@ -158,7 +141,7 @@ Select the container runtime with `-profile`. It is not detected automatically: 
 ```bash
 nextflow -log ./results/nextflow/nextflow.log \
     run main.nf -profile docker \
-    --ecephys_path /path/to/session \
+    --input samplesheet.csv \
     -output-dir ./results \
     -resume
 ```
@@ -171,7 +154,7 @@ Every parameter and its default is defined in the `params {}` block of [`nextflo
 described in [`nextflow_schema.json`](../nextflow_schema.json). At start-up every parameter is checked against the
 schema (types, allowed values); an unknown parameter, e.g. a typo, stops the pipeline.
 
-- **pipeline options**: `--ecephys_path` and `--sorter`;
+- **pipeline options**: `--input` and `--sorter`;
 - **step parameters**: one section per step (`job_dispatch`, `preprocessing`, `spikesorting.<sorter>`,
   `postprocessing`, `curation`, `visualization`, `results_collector`, `nwb_ecephys`, `nwb_units`). Each module
   passes its section's values to its script as flags, named like the parameter inside its section:
@@ -183,7 +166,7 @@ schema (types, allowed values); an unknown parameter, e.g. a typo, stops the pip
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `--ecephys_path` | required | Path to the session folder (local path or `s3://` URL). |
+| `--input` | required | The sample sheet (see [Input](#input)). |
 | `--sorter` | `kilosort4` | Spike sorter: `kilosort25`, `kilosort4`, `spykingcircus2`, `lupin` or `dartsort`. |
 
 ### Setting step parameters
@@ -196,13 +179,13 @@ Set them like any Nextflow parameter; later ones win:
 
    ```json
    {
-       "job_dispatch": { "input": "spikeglx" },
+       "job_dispatch": { "split_groups": false },
        "preprocessing": { "filter_type": "bandpass" }
    }
    ```
 
    ```bash
-   nextflow run main.nf -profile docker --ecephys_path /path/to/session -params-file my_params.json
+   nextflow run main.nf -profile docker --input samplesheet.csv -params-file my_params.json
    ```
 
 3. dotted parameters on the command line:
@@ -273,8 +256,6 @@ python tests/export_default_params.py -o defaults.json
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `job_dispatch.input` | `aind` | Input format (see [Input](#input)). |
-| `job_dispatch.debug` / `debug_duration` | `false` / `30` | Clip the recording to a few seconds for testing. |
 | `preprocessing.filter_type` | `highpass` | `highpass` (300 Hz) or `bandpass` (300-6000 Hz). |
 | `preprocessing.denoising_strategy` | `cmr` | `cmr` (common median reference) or `destripe` (highpass spatial filter). |
 | `preprocessing.remove_out_channels` / `remove_bad_channels` | `true` / `true` | Remove channels outside the brain / dead and noisy channels. |
@@ -300,10 +281,9 @@ A full example:
 
 ```bash
 nextflow run main.nf -profile docker \
-    --ecephys_path /path/to/session \
+    --input samplesheet.csv \
     --sorter kilosort4 \
-    --job_dispatch.input spikeglx \
-    --job_dispatch.debug true --job_dispatch.debug_duration 120 \
+    --job_dispatch.split_groups false \
     --preprocessing.motion_correction.preset nonrigid_fast_and_accurate \
     --nwb_ecephys.write_lfp false
 ```
@@ -350,11 +330,10 @@ at most that many, or a fraction of them when `postprocessing.n_jobs` is a fract
 ### Data movement on AWS Batch
 
 On AWS Batch every task is a separate job and Nextflow copies its inputs from the S3 work directory into it. The
-per-job steps receive only their own recording's files (joined by `meta`), and quality control runs per job from
-the job's own outputs, as soon as that job is done. The raw session is still needed by several steps (job dispatch,
-preprocessing, postprocessing, visualization and QC of every job, the results collector and both NWB steps), so for
-large sessions the largest data movement is copying it into those jobs; a platform that reads inputs lazily
-(Nextflow's Fusion file system, with Wave) avoids those copies without changes to the pipeline.
+raw data is not one of them: the job files hold the `s3://` URI of their stream (sliced to the row's interval), and
+each step reads only the chunks it needs straight from S3. Only the session's metadata files and each job's own
+intermediate files are staged; the per-job steps receive only their own recording's files (joined by `meta`), and
+quality control runs per job as soon as that job is done.
 
 ## Custom configuration
 

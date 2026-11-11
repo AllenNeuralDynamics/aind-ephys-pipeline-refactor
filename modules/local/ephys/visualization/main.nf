@@ -5,7 +5,7 @@ process EPHYS_VISUALIZATION {
 
     input:
     tuple val(meta), path(job), path(preprocessed), path(viz), path(motion), path(postprocessed), path(unit_labels), path(sorting_data_process)
-    path session, stageAs: 'ecephys_session'
+    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
 
     output:
     tuple val(meta), path('visualization_*.json', arity: '0..*'), emit: visualization

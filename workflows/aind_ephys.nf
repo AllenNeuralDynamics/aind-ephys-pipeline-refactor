@@ -17,12 +17,33 @@ include { SPIKESORT              } from '../subworkflows/local/spikesort'
 
 workflow AIND_EPHYS {
 
+    take:
+    samplesheet     // list: [ meta [id], zarr, start, end ], one per sample sheet row
+
     main:
     // results: outputDir (RESULTS_PATH, or -output-dir); unset RESULTS_PATH makes it a folder named "null"
     if( !System.getenv('RESULTS_PATH') && workflow.outputDir.name == 'null' ) {
         error "No results directory: set the RESULTS_PATH environment variable or pass -output-dir <dir>"
     }
-    println "ECEPHYS PATH: ${params.ecephys_path}"
+    // the rows' streams, read in place: all from one session, each stream once; empty start/end = whole recording
+    def rows = samplesheet.collect { meta, zarr, start, end ->
+        [ meta, zarr.toString().replaceAll('/+$', ''), start ?: null, end ?: null ]
+    }
+    def sessions = rows.collect { row -> row[1].replaceFirst(~'/(ecephys/)?ecephys_compressed/[^/]+$', '') }.unique()
+    if( sessions.size() != 1 ) {
+        error "All sample sheet rows must come from one session, found: ${sessions.join(', ')}"
+    }
+    def session = sessions[0]
+    def streams = rows.collect { row -> row[1].tokenize('/').last() }
+    def repeated = streams.findAll { stream -> streams.count(stream) > 1 }.unique()
+    if( repeated ) {
+        error "Each stream can appear only once in the sample sheet: ${repeated.join(', ')}"
+    }
+    def reversed = rows.findAll { _meta, _zarr, start, end -> start != null && end != null && start >= end }
+    if( reversed ) {
+        error "start must be before end: ${reversed.collect { row -> row[0].id }.join(', ')}"
+    }
+    println "SESSION: ${session} (${rows.size()} streams)"
     println "OUTPUT DIR: ${workflow.outputDir}"
     println "SORTER: ${params.sorter}"
 
@@ -36,16 +57,20 @@ workflow AIND_EPHYS {
     ]
     EPHYS_PROVENANCE ( groovy.json.JsonOutput.toJson(provenance) )
 
-    // The session is staged into every task that reads it
-    def ch_session = channel.fromPath(params.ecephys_path + "/", type: 'any').collect()
+    // Only the session's metadata files are staged (data_description.json, subject.json, ...); the Zarr streams
+    // stay on S3 and each step reads the chunks it needs
+    def ch_session = channel.fromPath("${session}/*.json", checkIfExists: true).collect()
 
-    // Job dispatch: one job_<n>.json per probe/shank; each job carries meta [id: job_<n>]
-    EPHYS_JOBDISPATCH ( ch_session )
+    // Job dispatch: one task per sample sheet row; its job_<id>[_<n>].json files (per segment / shank) carry
+    // meta [id: job_<id>[_<n>]]
+    EPHYS_JOBDISPATCH ( channel.fromList(rows), ch_session )
 
     def ch_max_duration = EPHYS_JOBDISPATCH.out.max_duration_file.map { duration_file -> duration_file.text.trim() }
     ch_max_duration.view { minutes -> "Max recording duration: ${minutes}min" }
 
     def ch_jobs = EPHYS_JOBDISPATCH.out.jobs.flatten().map { job -> [ [ id: job.baseName ], job ] }
+    // every row's jobs, for the steps that run once per session (results collector, NWB)
+    def ch_all_jobs = EPHYS_JOBDISPATCH.out.jobs.flatten().collect()
 
     // Preprocessing (one task per job)
     EPHYS_PREPROCESSING ( ch_jobs, ch_session )
@@ -89,7 +114,7 @@ workflow AIND_EPHYS {
               EPHYS_CURATION.out.data_process, EPHYS_VISUALIZATION.out.data_process )
     EPHYS_RESULTSCOLLECTOR (
         ch_session,
-        EPHYS_JOBDISPATCH.out.jobs,
+        ch_all_jobs,
         EPHYS_PREPROCESSING.out.preprocessed.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
         EPHYS_PREPROCESSING.out.binary.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
         EPHYS_PREPROCESSING.out.motion.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
@@ -124,10 +149,10 @@ workflow AIND_EPHYS {
     )
 
     // NWB: raw/LFP data, then the sorted units added to it
-    NWB_ECEPHYS ( ch_session, EPHYS_JOBDISPATCH.out.jobs )
+    NWB_ECEPHYS ( ch_session, ch_all_jobs )
     NWB_UNITS (
         ch_session,
-        EPHYS_JOBDISPATCH.out.jobs,
+        ch_all_jobs,
         ch_collected,
         NWB_ECEPHYS.out.nwb.flatten().collect()
     )

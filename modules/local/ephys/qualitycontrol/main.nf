@@ -7,7 +7,7 @@ process EPHYS_QUALITYCONTROL {
     // this job's own outputs (one recording), joined by meta
     tuple val(meta), path(job), path(preprocessed), path(motion), path(postprocessed), path(spikesorted_motion),
           path(curation), path(unit_labels), path(visualization), path(data_process)
-    path session, stageAs: 'ecephys_session'
+    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
 
     output:
     path 'quality_control_*.json', emit: json

@@ -9,16 +9,20 @@
             "title": "Input/output options",
             "type": "object",
             "fa_icon": "fas fa-terminal",
-            "description": "The session folder to process. Results go to outputDir: the RESULTS_PATH environment variable, or -output-dir <dir>.",
+            "description": "The sample sheet. Results go to outputDir: the RESULTS_PATH environment variable, or -output-dir <dir>.",
             "properties": {
-                "ecephys_path": {
+                "input": {
                     "type": "string",
-                    "description": "Path to the session folder (local path or s3:// URL).",
-                    "format": "path"
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_input.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "Sample sheet (CSV) with one row per Zarr stream to process: id,zarr,start,end. zarr is the s3:// URI of an AP stream in the session's ecephys_compressed/ folder; start/end are the seconds to work on (empty: whole recording). All rows come from one session."
                 }
             },
             "required": [
-                "ecephys_path"
+                "input"
             ]
         },
         "pipeline_options": {
@@ -62,46 +66,10 @@
                             "default": true,
                             "description": "Whether to process different channel groups separately."
                         },
-                        "debug": {
-                            "type": "boolean",
-                            "default": false,
-                            "description": "Whether to run in DEBUG mode (clips recording to a short duration)."
-                        },
-                        "debug_duration": {
-                            "type": "number",
-                            "default": 30,
-                            "minimum": 0,
-                            "description": "Duration in seconds of clipped recording in debug mode. Only used if debug is enabled."
-                        },
                         "skip_timestamps_check": {
                             "type": "boolean",
                             "default": false,
                             "description": "Whether to skip the timestamps check."
-                        },
-                        "multi_session": {
-                            "type": "boolean",
-                            "default": false,
-                            "description": "Whether to enable multi-session processing."
-                        },
-                        "input": {
-                            "type": "string",
-                            "enum": [
-                                "aind",
-                                "spikeglx",
-                                "openephys",
-                                "nwb",
-                                "spikeinterface"
-                            ],
-                            "default": "aind",
-                            "description": "Which loader to use for data ingestion."
-                        },
-                        "spikeinterface_info": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "default": null,
-                            "description": "Input 'spikeinterface' only: path to a JSON file (or JSON text) describing the reader: reader_type, reader_kwargs, keep_stream_substrings, skip_stream_substrings, probe_paths, session_names."
                         }
                     }
                 },

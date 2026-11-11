@@ -29,9 +29,11 @@ steps marked *per job* run once for each job created by job dispatch (one per bl
 
 ### Job dispatch
 
-[aind-ephys-job-dispatch](https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch) reads the session with
-the loader selected by `job_dispatch.input` and writes one JSON file per job, so that the following steps can run
-in parallel across probes and shanks (e.g. for NP2 four-shank probes). It also reports the longest recording
+[aind-ephys-job-dispatch](https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch) runs once per sample
+sheet row: it opens the row's Zarr stream on S3 (and its LFP stream), slices it to the row's interval and writes one
+JSON file per job (per recording segment and shank, e.g. for NP2 four-shank probes), named `job_<id>[_<n>].json`, so
+that the following steps can run in parallel. The job files hold the stream's `s3://` URI, so every step reads the
+raw data in place. It also reports the longest recording
 duration, which is printed in the log.
 
 Not published: the job files are only used by the following steps.
@@ -141,7 +143,7 @@ Zarr by default (`nwb_ecephys.backend`: `zarr` or `hdf5`). Published to `nwb/`.
 The pipeline does not write Nextflow run reports by default. Ask for them on the command line, e.g.:
 
 ```bash
-nextflow run main.nf -profile docker --ecephys_path ... \
+nextflow run main.nf -profile docker --input samplesheet.csv \
     -with-report results/nextflow/report.html -with-timeline results/nextflow/timeline.html \
     -with-trace results/nextflow/trace.txt -with-dag results/nextflow/dag.html
 ```

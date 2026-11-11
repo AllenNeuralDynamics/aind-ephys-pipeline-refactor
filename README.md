@@ -66,7 +66,8 @@ flowchart LR
 > container runtime (Docker, Apptainer or Singularity). The Kilosort2.5, Kilosort4 and DARTsort sorters need an
 > NVIDIA GPU.
 
-Run the pipeline on a session folder with Docker:
+Run the pipeline from a sample sheet (one row per Zarr stream on S3, with the interval to work on; see
+[docs/usage.md](docs/usage.md#input)) with Docker:
 
 ```bash
 git clone https://github.com/AllenNeuralDynamics/aind-ephys-pipeline-refactor.git
@@ -74,7 +75,7 @@ cd aind-ephys-pipeline-refactor
 
 nextflow run main.nf \
     -profile docker \
-    --ecephys_path /path/to/session \
+    --input samplesheet.csv \
     -output-dir /path/to/results
 ```
 
@@ -83,13 +84,12 @@ or without cloning, from GitHub:
 ```bash
 nextflow run AllenNeuralDynamics/aind-ephys-pipeline-refactor -r <version> \
     -profile docker \
-    --ecephys_path /path/to/session \
+    --input samplesheet.csv \
     -output-dir /path/to/results
 ```
 
 The results go to `outputDir`: the `RESULTS_PATH` environment variable, or `-output-dir` as above.
-Choose the sorter with `--sorter` (`kilosort4` by default) and the input format with
-`--job_dispatch.input` (`aind` by default; `spikeglx`, `openephys`, `nwb`, `spikeinterface`). Every parameter
+Choose the sorter with `--sorter` (`kilosort4` by default). Every parameter
 and its default is in [`nextflow.config`](nextflow.config) and described in
 [`nextflow_schema.json`](nextflow_schema.json); override them on the command line
 (`--preprocessing.filter_type bandpass`) or with `-params-file my_params.json`.

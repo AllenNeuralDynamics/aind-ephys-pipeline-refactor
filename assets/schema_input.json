@@ -1,0 +1,35 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/AllenNeuralDynamics/aind-ephys-pipeline-refactor/main/assets/schema_input.json",
+    "title": "AIND Ephys Pipeline sample sheet",
+    "description": "One row per Zarr stream to process: the stream on S3 and the interval to slice out of it.",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "id": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "id must be given and cannot contain spaces",
+                "meta": ["id"]
+            },
+            "zarr": {
+                "type": "string",
+                "pattern": "^s3://.+/ecephys_compressed/[^/]+\\.zarr/?$",
+                "errorMessage": "zarr must be the s3:// URI of a stream in the session's ecephys_compressed/ folder, ending in .zarr"
+            },
+            "start": {
+                "type": "number",
+                "minimum": 0,
+                "errorMessage": "start must be a number of seconds (or empty: from the start)"
+            },
+            "end": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "errorMessage": "end must be a number of seconds (or empty: to the end)"
+            }
+        },
+        "required": ["id", "zarr"]
+    },
+    "uniqueEntries": ["id"]
+}

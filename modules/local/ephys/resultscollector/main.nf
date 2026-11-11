@@ -4,7 +4,7 @@ process EPHYS_RESULTSCOLLECTOR {
     label 'process_cpu'
 
     input:
-    path session, stageAs: 'ecephys_session'
+    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
     path jobs
     path preprocessed
     path binary
