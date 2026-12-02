@@ -2,6 +2,7 @@
 # quality_control_collector step of the AIND ephys pipeline
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 import sys
 import re
@@ -125,8 +126,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

@@ -2,6 +2,7 @@
 # spikesort_kilosort4 step of the AIND ephys pipeline
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 import warnings
 
@@ -279,14 +280,15 @@ def run() -> None:
         try:
             if binary_json_file.is_file():
                 logging.info(f"Loading recording from binary JSON")
-                recording = si.load(binary_json_file, base_folder=preprocessed_folder)
+                recording = exit_codes.retry_transient(si.load, binary_json_file, base_folder=preprocessed_folder)
             elif binary_pickle_file.is_file():
                 logging.info(f"Loading recording from binary PKL")
-                recording = si.load(binary_pickle_file, base_folder=preprocessed_folder)
+                recording = exit_codes.retry_transient(si.load, binary_pickle_file, base_folder=preprocessed_folder)
             else:
-                recording = si.load(recording_folder)
+                recording = exit_codes.retry_transient(si.load, recording_folder)
             logging.info(recording)
         except Exception as e:
+            exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
             logging.info(f"Skipping spike sorting for {recording_name}.")
             # create an empty result file (needed for pipeline)
             sorting_output_folder.mkdir(parents=True, exist_ok=True)
@@ -371,6 +373,7 @@ def run() -> None:
             if motion is not None:
                 motion.save(folder=motion_output_folder)
         except Exception as e:
+            exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
             log_file = spikesorted_raw_output_folder / recording_name / "spikeinterface_log.json"
             with open(log_file, "r") as f:
                 spike_sorter_log = json.load(f)
@@ -413,8 +416,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

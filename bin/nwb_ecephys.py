@@ -2,6 +2,7 @@
 # nwb_ecephys step of the AIND ephys pipeline
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 """ Writes RAW ephys and LFP to an NWB file """
 
@@ -218,6 +219,7 @@ def run() -> None:
                         from aind_nwb_utils.utils import create_base_nwb_file
                         nwbfile = create_base_nwb_file(Path(input_folder))
                     except Exception as e:
+                        exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                         logging.info(f"Failed to create base NWB file from metadata: {e}")
 
                 if nwbfile is None:
@@ -284,7 +286,7 @@ def run() -> None:
                     else:
                         recording_job_dicts_sorted = recording_job_dicts
                     for recording_job_dict in recording_job_dicts_sorted:
-                        recording = si.load(recording_job_dict["recording_dict"], base_folder=data_folder)
+                        recording = exit_codes.retry_transient(si.load, recording_job_dict["recording_dict"], base_folder=data_folder)
                         recording_name = recording_job_dict["recording_name"]
                         skip_times = recording_job_dict.get("skip_times", False)
                         if skip_times:
@@ -476,7 +478,7 @@ def run() -> None:
                         lfp_uri = lfp_zarrs.get(f"lfp_{block_str}_{stream_name}_{recording_str}.zarr")
                         if lfp_uri is None:
                             raise FileNotFoundError(f"No LFP from NWB_LFP for {block_str}_{stream_name}_{recording_str}")
-                        recording_lfp = si.load(lfp_uri)
+                        recording_lfp = exit_codes.retry_transient(si.load, lfp_uri)
                         # name the electrode groups after the probe device, as for the recording
                         lfp_groups = recording_lfp.get_channel_groups()
                         if len(np.unique(lfp_groups)) == 1:
@@ -531,8 +533,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

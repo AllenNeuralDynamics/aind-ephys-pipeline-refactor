@@ -2,6 +2,7 @@
 # postprocessing step of the AIND ephys pipeline
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 import warnings
 
@@ -354,23 +355,25 @@ def run() -> None:
         try:
             recording_bin = None
             if binary_json_file.is_file():
-                recording_bin = si.load(binary_json_file, base_folder=preprocessed_folder)
+                recording_bin = exit_codes.retry_transient(si.load, binary_json_file, base_folder=preprocessed_folder)
                 logging.info(f"\tLoaded binary recording from JSON")
             else:
-                recording_bin = si.load(preprocessed_folder / f"preprocessed_{recording_name}")
+                recording_bin = exit_codes.retry_transient(si.load, preprocessed_folder / f"preprocessed_{recording_name}")
             recording_lazy = None
             for suffix in [".json", ".pkl"]:
                 preprocessed_file = preprocessed_folder / f"{preprocessed_stem}{suffix}"
                 if preprocessed_file.is_file():
                     try:
-                        recording_lazy = si.load(preprocessed_file, base_folder=data_folder)
+                        recording_lazy = exit_codes.retry_transient(si.load, preprocessed_file, base_folder=data_folder)
                         logging.info(f"\tLoaded lazy recording from {suffix[1:]}")
                         break
-                    except:
+                    except Exception as e:
+                        exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                         pass
             if recording_lazy is None:
                 logging.info("\tCould not load lazy preprocessed recording")
         except Exception as e:
+            exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
             logging.info(f"Spike sorting skipped on {recording_name}. Skipping postprocessing.")
             # create an empty result file (needed for pipeline)
             postprocessing_output_folder.mkdir()
@@ -419,8 +422,9 @@ def run() -> None:
             raise FileNotFoundError(f"Spike sorted data for {recording_name} not found!")
 
         try:
-            sorting = si.load(sorted_folder)
+            sorting = exit_codes.retry_transient(si.load, sorted_folder)
         except Exception as e:
+            exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
             logging.info(f"Spike sorting failed on {recording_name}. Skipping postprocessing")
             # create an empty result file (needed for pipeline)
             postprocessing_output_folder.mkdir()
@@ -569,8 +573,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

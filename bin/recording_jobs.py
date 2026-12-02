@@ -5,6 +5,7 @@
 # Zarr that convert_to_zarr.py wrote for a SpikeGLX, Open Ephys or NWB row. make_jobs() slices it to the row's
 # interval and splits it into one job per recording segment and per shank (channel group); each job is processed in
 # parallel by the steps after preprocessing.
+import exit_codes
 import logging
 from pathlib import Path
 
@@ -36,11 +37,11 @@ def probe_from_settings(zarr_url, experiment_name, experiment_number, openephys_
 
     fs = s3fs.S3FileSystem()
     clipped_folder = zarr_url.split("/ecephys_compressed/")[0] + "/ecephys_clipped"
-    experiment_folder = fs.glob(f"{clipped_folder}/**/{experiment_name}")[0]
+    experiment_folder = exit_codes.retry_transient(fs.glob, f"{clipped_folder}/**/{experiment_name}", what="listing ecephys_clipped")[0]
     record_node_folder = experiment_folder.rsplit("/", 1)[0]
     settings_name = "settings.xml" if experiment_number == 1 else f"settings_{experiment_number}.xml"
     local_settings = Path(settings_name)
-    fs.get(f"{record_node_folder}/{settings_name}", str(local_settings))
+    exit_codes.retry_transient(fs.get, f"{record_node_folder}/{settings_name}", str(local_settings), what=f"downloading {settings_name}")
     return pi.read_openephys(local_settings, stream_name=openephys_stream_name)
 
 
@@ -75,16 +76,21 @@ def make_jobs(row_id, input_format, zarr, lfp, start, end, session_name, input_f
     """
     zarr = str(zarr).rstrip("/")
     if start is not None and end is not None and start >= end:
-        raise ValueError(f"{row_id}: start ({start} s) must be before end ({end} s)")
+        raise exit_codes.InputError(f"{row_id}: start ({start} s) must be before end ({end} s)")
 
     # stream name: AIND {experiment_name}_{openephys_stream_name}.zarr; converted rows <block/experiment>_<stream>.zarr
     full_stream_name = zarr.rsplit("/", 1)[-1][: -len(".zarr")]
     recording_name = f"{full_stream_name}_recording"
 
     # the stream is read in place: only the chunks a step touches are fetched
-    recording = si.read_zarr(zarr)
+    try:
+        recording = exit_codes.retry_transient(si.read_zarr, zarr, what=f"opening {full_stream_name}")
+    except ValueError as e:
+        if "does not exist" in str(e):
+            raise exit_codes.InputError(f"{row_id}: the stream {zarr} does not exist") from e
+        raise
     if not recording.has_probe():
-        raise ValueError(f"{row_id}: {full_stream_name} has no probe information")
+        raise exit_codes.InputError(f"{row_id}: {full_stream_name} has no probe information")
 
     updated_probe = None
     if input_format == "aind":
@@ -92,7 +98,7 @@ def make_jobs(row_id, input_format, zarr, lfp, start, end, session_name, input_f
         experiment_number = int(experiment_name.replace("experiment", ""))
         openephys_stream_name = "_".join(full_stream_name.split("_")[1:])
         if any(x in openephys_stream_name for x in ("NI-DAQ", "LFP", "Rhythm")):
-            raise ValueError(f"{row_id}: {full_stream_name} is not an AP stream (NI-DAQ, LFP and Rhythm streams are not sorted)")
+            raise exit_codes.InputError(f"{row_id}: {full_stream_name} is not an AP stream (NI-DAQ, LFP and Rhythm streams are not sorted)")
         # Fix probe information in case of missing names
         probes_info = recording.get_annotation("probes_info")
         if probes_info is not None and len(probes_info) == 1 and probes_info[0]["name"] == "":
@@ -109,10 +115,11 @@ def make_jobs(row_id, input_format, zarr, lfp, start, end, session_name, input_f
     recording_lfp = None
     if lfp is not None:
         try:
-            recording_lfp = si.read_zarr(lfp)
+            recording_lfp = exit_codes.retry_transient(si.read_zarr, lfp)
             if updated_probe is not None:
                 recording_lfp.set_probe(updated_probe)
-        except Exception:
+        except Exception as e:
+            exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
             logging.info(f"\tNo LFP stream found for {full_stream_name}")
     has_lfp = recording_lfp is not None
 

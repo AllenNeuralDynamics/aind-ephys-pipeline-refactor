@@ -2,6 +2,7 @@
 # preprocessing step of the AIND ephys pipeline
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 import warnings
 
@@ -317,8 +318,9 @@ def run() -> None:
             sliced = job_config.get("sliced", False)
 
             try:
-                recording = si.load(recording_dict, base_folder=data_folder)
-            except:
+                recording = exit_codes.retry_transient(si.load, recording_dict, base_folder=data_folder)
+            except Exception as e:
+                exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                 raise RuntimeError(
                     f"Could not find load recording {recording_name} from dict. "
                     f"Make sure mapping is correct!"
@@ -425,6 +427,7 @@ def run() -> None:
                         recording_processed = spre.apply_preprocessing_pipeline(recording, preprocessing_pipeline)
                         break
                     except Exception as e:
+                        exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                         pipeline_keys = list(preprocessing_pipeline.keys())
                         logging.info(
                             f"\tApplication of preprocessing pipeline failed with error:{e}.\n"
@@ -691,8 +694,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

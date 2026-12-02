@@ -336,8 +336,25 @@ CPUs are fixed per step and memory grows with the attempt number:
 - **Shared memory**: with Docker (including AWS Batch, where `docker.runOptions` is not used) every task gets a
   16 GB `/dev/shm` and `--memory-swappiness 20` (`containerOptions` in `conf/base.config`); SpikeInterface's
   multiprocessing needs more than Docker's 64 MB default.
-- **Retries**: tasks that exit with codes 130-145 (killed, e.g. out of memory or time), 104 or 175 are retried twice
-  with more memory and time. Any other failure lets the running tasks finish and stops the pipeline.
+- **Retries**: every step turns its failure into an exit code (`bin/exit_codes.py`) that tells Nextflow whether a
+  retry can help; retried tasks get more memory and time, up to 3 retries (`conf/base.config`):
+
+  | Exit code | Meaning | What happens |
+  | --- | --- | --- |
+  | 137 | out of memory (the kernel's kill, or a Python `MemoryError`) | retried |
+  | 130-145 (not 135) | killed by a signal, e.g. 143 time limit | retried |
+  | 75 | transient S3 / network error (throttling, connection reset, 5xx) | retried; each S3 opening is first retried in the step itself, with backoff |
+  | none (`Integer.MAX_VALUE`) | the whole container or host was killed (AWS Batch out-of-memory kill, Spot reclaim) | retried |
+  | 104, 175-177 | (nf-core defaults) | retried |
+  | 135 | bus error: `/dev/shm` too small | not retried |
+  | 65 | bad input (e.g. not an AP stream, a stream or series that does not exist, no probe information) | not retried |
+  | 1 | anything else (a bug) | not retried |
+  | 125, or AWS Batch "CannotPullContainerError" | the container image cannot be pulled | the pipeline stops at once |
+
+  A failure that is not retried lets the running tasks finish, then stops the pipeline. The task's `.command.err`
+  ends with a one-line summary, e.g. `ERROR (out of memory, exit code 137): MemoryError: ...`. Steps that carry on
+  when one recording fails (e.g. a sorting failure with `raise_if_fails: false`) still do so for genuine failures, but
+  out-of-memory and S3 errors always fail the task, so a retry can fix them instead of leaving partial results.
 
 Each step that runs parallel jobs gets its task's CPUs as `--n-jobs ${task.cpus}` and runs that many (postprocessing:
 at most that many, or a fraction of them when `postprocessing.n_jobs` is a fraction).

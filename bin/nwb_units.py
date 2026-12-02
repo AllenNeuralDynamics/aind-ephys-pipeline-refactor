@@ -2,6 +2,7 @@
 # nwb_units step of the AIND ephys pipeline
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 """ Writes Units to an NWB file """
 import sys
@@ -204,8 +205,8 @@ def run():
                 if recording_name == job_dict["recording_name"]:
                     recording_job_dict = job_dict
             if len(recording_job_dicts_all) > 0 and recording_job_dict is not None:
-                recording = si.load(recording_job_dict["recording_dict"], base_folder=data_folder)
-                recording_list = [si.load(job_dict["recording_dict"], base_folder=data_folder) for job_dict in recording_job_dicts_all]
+                recording = exit_codes.retry_transient(si.load, recording_job_dict["recording_dict"], base_folder=data_folder)
+                recording_list = [exit_codes.retry_transient(si.load, job_dict["recording_dict"], base_folder=data_folder) for job_dict in recording_job_dicts_all]
                 recordings_associated_to_recording_name[recording_name] = recording_list
                 if (block_str, recording_str) not in recording_sampling_frequencies:
                     recording_sampling_frequencies[(block_str, recording_str)] = {}
@@ -344,7 +345,7 @@ def run():
                             added_stream_names.append(stream_str)
 
                             # load associated recordings
-                            recording = si.load(recording_job_dict["recording_dict"], base_folder=data_folder)
+                            recording = exit_codes.retry_transient(si.load, recording_job_dict["recording_dict"], base_folder=data_folder)
                             skip_times = recording_job_dict.get("skip_times", False)
                             if skip_times:
                                 recording.reset_times()
@@ -425,7 +426,7 @@ def run():
                                 )
                             )
 
-                            analyzer = si.load(analyzers[recording_name], load_extensions=False)
+                            analyzer = exit_codes.retry_transient(si.load, analyzers[recording_name], load_extensions=False)
                             sorting_curated = analyzer.sorting
                             # the curation labels as unit properties (in memory: the analyzer is an input)
                             unit_labels_file = unit_labels_files.get(recording_name)
@@ -451,6 +452,7 @@ def run():
                                         "Resetting unit ids with curated sorting"
                                     )
                                 except Exception as e:
+                                    exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                                     logging.info(
                                         f"Wrong unit ids and resetting units failed. Skipping {recording_name}"
                                     )
@@ -562,8 +564,5 @@ def run():
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

@@ -2,6 +2,7 @@
 # quality_control step of the AIND ephys pipeline
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 """ Quality control for ecephys pipeline """
 
@@ -126,7 +127,8 @@ def run() -> None:
                     data_process_data["name"] = f"{data_process_data['name']} - {stream_name}"
                     data_processes.append(DataProcess(**data_process_data))
                 processing = SimpleNamespace(data_processes=data_processes)
-            except:
+            except Exception as e:
+                exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                 logging.info(f"Failed to load data processes")
 
         # visualization links of this job's recording, as in the results collector's visualization_output.json
@@ -181,7 +183,7 @@ def run() -> None:
     for job_dict in job_dicts:
         all_metrics = []
         recording_name = job_dict["recording_name"]
-        recording = si.load(job_dict["recording_dict"], base_folder=data_folder)
+        recording = exit_codes.retry_transient(si.load, job_dict["recording_dict"], base_folder=data_folder)
         skip_times = job_dict.get("skip_times", False)
         if skip_times:
             logging.info(f"Resetting times for {recording_name}")
@@ -194,7 +196,7 @@ def run() -> None:
             recording = spre.unsigned_to_signed(recording)
         recording_lfp_dict = job_dict.get("recording_lfp_dict")
         if recording_lfp_dict is not None:
-            recording_lfp = si.load(recording_lfp_dict, base_folder=data_folder)
+            recording_lfp = exit_codes.retry_transient(si.load, recording_lfp_dict, base_folder=data_folder)
             if skip_times:
                 recording_lfp.reset_times()
             if recording_lfp.get_dtype().kind == "u":
@@ -223,7 +225,7 @@ def run() -> None:
             analyzers = {p.rstrip("/").rsplit("/", 1)[-1]: p.rstrip("/") for p in cli_args.postprocessed}
             postprocessed_folder_zarr = analyzers.get(f"postprocessed_{recording_name}.zarr")
             if postprocessed_folder_zarr is not None:
-                sorting_analyzer = si.load(postprocessed_folder_zarr, load_extensions=False)
+                sorting_analyzer = exit_codes.retry_transient(si.load, postprocessed_folder_zarr, load_extensions=False)
                 # curation labels as the results collector adds them to the analyzer (in memory only: the
                 # staged analyzer is an input and is not modified)
                 unit_labels_file = ecephys_sorted_folder / f"unit_labels_{recording_name}.csv"
@@ -349,8 +351,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

@@ -5,6 +5,7 @@
 # shanks are recombined into the stream, its LFP is computed (filtered and resampled from the wide-band signal, or taken
 # from the LFP stream; agar-probe re-reference, spatial subsampling, decimation, highpass) and saved as
 # lfp_<block>_<stream>_<recording>.zarr with its timestamps. NWB_ECEPHYS writes these into the NWB files.
+import exit_codes
 import warnings
 
 warnings.filterwarnings("ignore")
@@ -164,7 +165,7 @@ def run() -> None:
         logging.info(f"LFP of {name} ({len(stream_job_dicts)} job(s))")
         recordings, recordings_lfp = [], []
         for job_dict in stream_job_dicts:
-            recording = si.load(job_dict["recording_dict"])
+            recording = exit_codes.retry_transient(si.load, job_dict["recording_dict"])
             skip_times = job_dict.get("skip_times", False)
             if skip_times:
                 recording.reset_times()
@@ -172,7 +173,7 @@ def run() -> None:
                 recording = spre.unsigned_to_signed(recording)
             recordings.append(recording)
             if "recording_lfp_dict" in job_dict:
-                recording_lfp = si.load(job_dict["recording_lfp_dict"])
+                recording_lfp = exit_codes.retry_transient(si.load, job_dict["recording_lfp_dict"])
                 if skip_times:
                     recording_lfp.reset_times()
                 if recording_lfp.get_dtype().kind == "u":
@@ -218,8 +219,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

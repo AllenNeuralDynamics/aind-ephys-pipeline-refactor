@@ -91,6 +91,13 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   - the LFP is computed per sample sheet row in parallel (`NWB_LFP`, `bin/nwb_lfp.py`), and `NWB_ECEPHYS` writes it;
     `NWB_UNITS` reads each job's analyzer in place and its unit labels, no longer the collected results.
 - Every staged file name is quoted on the command line (AIND recording names contain spaces).
+- Exit codes drive Nextflow's retries (as in spirpinias/zarrlazyread): every step exits through
+  `bin/exit_codes.py`, which turns its failure into 137 (out of memory), 75 (transient S3 / network error), 65 (bad
+  input) or 1 (anything else); the S3 openings of recordings, analyzers and Zarr streams are retried in place with
+  backoff; handlers that carry on after a failure (skip a recording, write mock results) let out-of-memory and S3
+  errors through. `conf/base.config` retries 130-145 (not 135), 75, 104, 175-177 and a killed container (no exit
+  code) up to 3 times with more memory and time, stops at once when the container image cannot be pulled, and
+  otherwise lets running tasks finish and stops.
 - Target Nextflow version: 25.10.4 (`manifest.nextflowVersion = '>=25.10.4'`); verified under its default (v1) and
   strict (v2) parsers.
 

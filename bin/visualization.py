@@ -2,6 +2,7 @@
 # visualization step of the AIND ephys pipeline
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 import warnings
 
@@ -257,21 +258,22 @@ def run() -> None:
             try:
                 # the preprocessed recording (lazy, from the raw data) MUST exist
                 assert recording_file.is_file(), f"Preprocessed recording {recording_file} does not exist"
-                recording = si.load(recording_file, base_folder=preprocessed_folder)
-                analyzer = si.load(analyzer_folder, load_extensions=False)
+                recording = exit_codes.retry_transient(si.load, recording_file, base_folder=preprocessed_folder)
+                analyzer = exit_codes.retry_transient(si.load, analyzer_folder, load_extensions=False)
                 if skip_times:
                     recording.reset_times()
                 if analyzer.has_extension("spike_locations"):
                     logging.info(f"\tVisualizing drift maps using spike sorted data")
                     spike_locations_available = True
             except Exception as e:
+                exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                 logging.info(f"\tCould not load sorting analyzer or recording for {recording_name}.")
 
         # if spike locations are not available, detect and localize peaks
         if not spike_locations_available:
             if motion_is_available:
                 drift_data = preprocessing_visualization_data[recording_name]["drift"]
-                recording = si.load(drift_data["recording"], base_folder=preprocessed_folder)
+                recording = exit_codes.retry_transient(si.load, drift_data["recording"], base_folder=preprocessed_folder)
                 if skip_times:
                     recording.reset_times()
 
@@ -292,7 +294,7 @@ def run() -> None:
                 # locally_exclusive + pipeline steps LocalizeCenterOfMass + PeakToPeakFeature
                 drift_data = preprocessing_visualization_data[recording_name]["drift"]
                 try:
-                    recording = si.load(drift_data["recording"], base_folder=preprocessed_folder)
+                    recording = exit_codes.retry_transient(si.load, drift_data["recording"], base_folder=preprocessed_folder)
                     if skip_times:
                         recording.reset_times()
 
@@ -320,6 +322,7 @@ def run() -> None:
                         logging.info("\t\tNo peaks detected. Skipping drift map")
                         skip_drift = True
                 except Exception as e:
+                    exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                     logging.info(f"\t\tCould not load drift recording. Skipping")
                     skip_drift = True
 
@@ -438,10 +441,11 @@ def run() -> None:
         recording_full_loaded = {}
         for layer, rec_dict in recording_full_dict.items():
             try:
-                rec = si.load(rec_dict, base_folder=data_folder)
+                rec = exit_codes.retry_transient(si.load, rec_dict, base_folder=data_folder)
                 if skip_times:
                     rec.reset_times()
             except Exception as e:
+                exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                 logging.info(f"\t\tCould not load full layer {layer}.\nError:\n{e}")
                 continue
             chunk = si.get_random_data_chunks(rec)
@@ -458,10 +462,11 @@ def run() -> None:
             recording_proc_loaded = {}
             for layer, rec_dict in recording_proc_dict.items():
                 try:
-                    rec = si.load(rec_dict, base_folder=data_folder)
+                    rec = exit_codes.retry_transient(si.load, rec_dict, base_folder=data_folder)
                     if skip_times:
                         rec.reset_times()
                 except Exception as e:
+                    exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                     logging.info(f"\t\tCould not load processed layer {layer}.\nError:\n{e}")
                     continue
                 chunk = si.get_random_data_chunks(rec)
@@ -542,6 +547,7 @@ def run() -> None:
                     )
                     timeseries_tab_items.append(v_item)
                 except Exception as e:
+                    exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                     logging.info(
                         f"\t\tError plotting traces with Figpack for "
                         f"{recording_name} - {segment_index} - {time_range}."
@@ -598,6 +604,7 @@ def run() -> None:
             logging.info(f"\n{url}\n")
             visualization_output["timeseries"] = url
         except Exception as e:
+            exit_codes.raise_if_retryable(e, transient=False)   # out of memory: fail the task so Nextflow retries it (a Figpack outage does not)
             logging.info(f"Figpack plotting resulted in an error:\n\t{e}")
 
         if analyzer is not None and len(analyzer.unit_ids) > 0:
@@ -697,6 +704,7 @@ def run() -> None:
                     logging.info(f"\n{url}\n")
                     visualization_output["sorting_summary"] = url
                 except Exception as e:
+                    exit_codes.raise_if_retryable(e, transient=False)   # out of memory: fail the task so Nextflow retries it (a Figpack outage does not)
                     logging.info(f"\tFigpack plotting resulted in an error:\n\t{e}")
             else:
                 logging.info(f"\tSkipping sorting summary visualization for {recording_name}. No items to display.")
@@ -745,8 +753,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

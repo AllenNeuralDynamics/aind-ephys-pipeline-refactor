@@ -4,6 +4,7 @@
 # The session-level AIND metadata of the results: processing.json (every step's data process, merged with the
 # session's), data_description.json (the derived asset), visualization_output.json and the session's other metadata
 # JSON files. It reads only small JSON files; every other result is published by the workflow as each job finishes.
+import exit_codes
 import argparse
 import warnings
 
@@ -168,6 +169,7 @@ def run() -> None:
                 existing_data_processes = upgraded_processing_data.get("data_processes", [])
                 logging.info(f"Upgraded data processes to {ADS_VERSION}.")
             except Exception as e:
+                exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                 logging.info(f"Failed upgrading processing for error: {e}\nCreating from scratch.")
         else:
             # validate existing data_processes
@@ -177,6 +179,7 @@ def run() -> None:
                     DataProcess.model_validate(data_process)
                     existing_data_processes.append(data_process)
                 except Exception as e:
+                    exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                     failed_data_processes.append(data_process)
             if len(failed_data_processes) > 0:
                 failed_process_names = [d["name"] for d  in failed_data_processes]
@@ -239,6 +242,7 @@ def run() -> None:
                     data_description, process_name=process_name
                 )
             except Exception as e:
+                exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                 logging.info(f"Failed upgrading data description for error: {e}\nCreating from scratch.")
         else:
             try:
@@ -248,6 +252,7 @@ def run() -> None:
                     data_description, process_name=process_name
                 )
             except Exception as e:
+                exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                 logging.info(f"Failed to instantiate data description: {e}\nCreating from scratch.")
 
     if data_description is None:
@@ -291,8 +296,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)
