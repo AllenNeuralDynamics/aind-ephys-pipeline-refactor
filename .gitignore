@@ -24,3 +24,7 @@ tests/sample_dataset/**results
 nextflow_local_custom.config
 .idea
 .claude
+
+# Python caches (e.g. from running bin/ scripts locally)
+__pycache__/
+*.pyc

@@ -2,7 +2,7 @@
 """Export the pipeline's default step parameters (from nextflow.config) as JSON.
 
 The output has the layout of a `-params-file` (and of the old default_params.json):
-pipeline_version plus one section per step. nextflow.config is the only source of the
+one section per step. nextflow.config is the only source of the
 defaults; this renders them with `nextflow config`, so Nextflow must be on PATH.
 
 Usage:
@@ -35,9 +35,7 @@ def export_default_params(profile=None):
         out = subprocess.run(cmd, cwd=empty, env=env, capture_output=True, text=True, check=True).stdout
     params = json.loads(out[out.index("{"):])["params"]
 
-    defaults = {"pipeline_version": params["pipeline_version"]}
-    defaults.update({k: v for k, v in params.items() if k in sections})   # nextflow.config order
-    return defaults
+    return {k: v for k, v in params.items() if k in sections}   # nextflow.config order
 
 
 def main():

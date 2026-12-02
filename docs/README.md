@@ -1,4 +1,4 @@
-# AllenNeuralDynamics/aind-ephys-pipeline: Documentation
+# AllenNeuralDynamics/aind-ephys-pipeline-refactor: Documentation
 
 The aind-ephys-pipeline documentation is split into the following pages:
 

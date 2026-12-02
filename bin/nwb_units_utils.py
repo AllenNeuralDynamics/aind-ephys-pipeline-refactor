@@ -1,7 +1,4 @@
 # nwb_units step of the AIND ephys pipeline (helper module of nwb_units.py)
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-units-nwb
-# vendored-commit: ecc382fd7d1bc85db30f482b097168ebb436a391
-# vendored-file: code/utils.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 from typing import Union, List, Optional, Literal
 import numpy as np

@@ -1,10 +1,8 @@
 #!/usr/bin/env python
 # spikesort_spykingcircus2 step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-spykingcircus2
-# vendored-commit: 411c14dd2d034dff4054cec4b05bd4340f5587bb
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 import warnings
 
@@ -12,7 +10,6 @@ warnings.filterwarnings("ignore")
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 # GENERAL IMPORTS
-import os
 import sys
 import numpy as np
 from pathlib import Path
@@ -34,15 +31,70 @@ from aind_data_schema.core.processing import DataProcess, ProcessStage
 from aind_data_schema.components.identifiers import Code
 from aind_data_schema_models.process_names import ProcessName
 
-URL = os.getenv("CODE_REPO", "https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-spykingcircus2")
-VERSION = os.getenv("CODE_VERSION", "1.0")
 
 SORTER_NAME = "spykingcircus2"
 
-cli = argparse.ArgumentParser(description="spikesort_spykingcircus2 step of the AIND ephys pipeline")
+def value(text):
+    """A parameter value as given on the command line: null, true/false, a number, or text."""
+    if text == "null":
+        return None
+    if text in ("true", "false"):
+        return text == "true"
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
+
+
+def listval(values):
+    """A list parameter; None when the list was given as null."""
+    return None if values == [None] else values
+
+
+cli = argparse.ArgumentParser(description="spikesort_spykingcircus2 step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True)
 cli.add_argument("--binary", dest="binary", nargs="*", default=[])
-cli.add_argument("--params", dest="params", required=True)
+# step parameters: one flag per value (defaults in nextflow.config)
+cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
+cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
+cli.add_argument("--sorter.general.ms_before", type=value, required=True)
+cli.add_argument("--sorter.general.ms_after", type=value, required=True)
+cli.add_argument("--sorter.general.radius_um", type=value, required=True)
+cli.add_argument("--sorter.filtering.freq_min", type=value, required=True)
+cli.add_argument("--sorter.filtering.freq_max", type=value, required=True)
+cli.add_argument("--sorter.filtering.ftype", type=value, required=True)
+cli.add_argument("--sorter.filtering.filter_order", type=value, required=True)
+cli.add_argument("--sorter.whitening.mode", type=value, required=True)
+cli.add_argument("--sorter.whitening.regularize", type=value, required=True)
+cli.add_argument("--sorter.detection.method", type=value, required=True)
+cli.add_argument("--sorter.detection.method_kwargs.peak_sign", type=value, required=True)
+cli.add_argument("--sorter.detection.method_kwargs.detect_threshold", type=value, required=True)
+cli.add_argument("--sorter.selection.method", type=value, required=True)
+cli.add_argument("--sorter.selection.method_kwargs.n_peaks_per_channel", type=value, required=True)
+cli.add_argument("--sorter.selection.method_kwargs.min_n_peaks", type=value, required=True)
+cli.add_argument("--sorter.selection.method_kwargs.select_per_channel", type=value, required=True)
+cli.add_argument("--sorter.apply_motion_correction", type=value, required=True)
+cli.add_argument("--sorter.motion_correction.preset", type=value, required=True)
+cli.add_argument("--sorter.merging.max_distance_um", type=value, required=True)
+cli.add_argument("--sorter.clustering.method", type=value, required=True)
+cli.add_argument("--sorter.cleaning.min_snr", type=value, required=True)
+cli.add_argument("--sorter.cleaning.max_jitter_ms", type=value, required=True)
+cli.add_argument("--sorter.cleaning.sparsify_threshold", type=value, required=True)
+cli.add_argument("--sorter.cleaning.mean_sd_ratio_threshold", type=value, required=True)
+cli.add_argument("--sorter.min_firing_rate", type=value, required=True)
+cli.add_argument("--sorter.matching.method", type=value, required=True)
+cli.add_argument("--sorter.apply_preprocessing", type=value, required=True)
+cli.add_argument("--sorter.apply_whitening", type=value, required=True)
+cli.add_argument("--sorter.cache_preprocessing.mode", type=value, required=True)
+cli.add_argument("--sorter.chunk_preprocessing.memory_limit", type=value, required=True)
+cli.add_argument("--sorter.multi_units_only", type=value, required=True)
+cli.add_argument("--sorter.seed", type=value, required=True)
+cli.add_argument("--sorter.deterministic_peaks_detection", type=value, required=True)
+cli.add_argument("--sorter.debug", type=value, required=True)
+cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
+cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
@@ -51,16 +103,84 @@ results_folder = Path(".")
 scratch_folder = Path("scratch")
 scratch_folder.mkdir(exist_ok=True)
 
-PARAMS_FILE = Path(cli_args.params)
-
 
 def run() -> None:
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Parameters file {PARAMS_FILE} not found")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    spikesorting_params = full_params["spikesorting"]["spykingcircus2"]
-    logging_params = full_params.get("logging", None)
+    args = vars(cli_args)
+    spikesorting_params = {
+        "job_kwargs": {
+            "chunk_duration": args["job_kwargs.chunk_duration"],
+            "progress_bar": args["job_kwargs.progress_bar"],
+        },
+        "sorter": {
+            "general": {
+                "ms_before": args["sorter.general.ms_before"],
+                "ms_after": args["sorter.general.ms_after"],
+                "radius_um": args["sorter.general.radius_um"],
+            },
+            "filtering": {
+                "freq_min": args["sorter.filtering.freq_min"],
+                "freq_max": args["sorter.filtering.freq_max"],
+                "ftype": args["sorter.filtering.ftype"],
+                "filter_order": args["sorter.filtering.filter_order"],
+            },
+            "whitening": {
+                "mode": args["sorter.whitening.mode"],
+                "regularize": args["sorter.whitening.regularize"],
+            },
+            "detection": {
+                "method": args["sorter.detection.method"],
+                "method_kwargs": {
+                    "peak_sign": args["sorter.detection.method_kwargs.peak_sign"],
+                    "detect_threshold": args["sorter.detection.method_kwargs.detect_threshold"],
+                },
+                "pipeline_kwargs": {},
+            },
+            "selection": {
+                "method": args["sorter.selection.method"],
+                "method_kwargs": {
+                    "n_peaks_per_channel": args["sorter.selection.method_kwargs.n_peaks_per_channel"],
+                    "min_n_peaks": args["sorter.selection.method_kwargs.min_n_peaks"],
+                    "select_per_channel": args["sorter.selection.method_kwargs.select_per_channel"],
+                },
+            },
+            "apply_motion_correction": args["sorter.apply_motion_correction"],
+            "motion_correction": {
+                "preset": args["sorter.motion_correction.preset"],
+            },
+            "merging": {
+                "max_distance_um": args["sorter.merging.max_distance_um"],
+            },
+            "clustering": {
+                "method": args["sorter.clustering.method"],
+                "method_kwargs": {},
+            },
+            "cleaning": {
+                "min_snr": args["sorter.cleaning.min_snr"],
+                "max_jitter_ms": args["sorter.cleaning.max_jitter_ms"],
+                "sparsify_threshold": args["sorter.cleaning.sparsify_threshold"],
+                "mean_sd_ratio_threshold": args["sorter.cleaning.mean_sd_ratio_threshold"],
+            },
+            "min_firing_rate": args["sorter.min_firing_rate"],
+            "matching": {
+                "method": args["sorter.matching.method"],
+                "method_kwargs": {},
+                "pipeline_kwargs": {},
+            },
+            "apply_preprocessing": args["sorter.apply_preprocessing"],
+            "apply_whitening": args["sorter.apply_whitening"],
+            "cache_preprocessing": {
+                "mode": args["sorter.cache_preprocessing.mode"],
+            },
+            "chunk_preprocessing": {
+                "memory_limit": args["sorter.chunk_preprocessing.memory_limit"],
+            },
+            "multi_units_only": args["sorter.multi_units_only"],
+            "job_kwargs": {},
+            "seed": args["sorter.seed"],
+            "deterministic_peaks_detection": args["sorter.deterministic_peaks_detection"],
+            "debug": args["sorter.debug"],
+        },
+    }
 
     SKIP_MOTION_CORRECTION = spikesorting_params.get("skip_motion_correction", False)
     MIN_DRIFT_CHANNELS = int(spikesorting_params.get("min_drift_channels", 96))
@@ -68,34 +188,11 @@ def run() -> None:
     N_JOBS = spikesorting_params.get("n_jobs", -1)
     N_JOBS = float(N_JOBS) if isinstance(N_JOBS, str) and N_JOBS.startswith("0.") else int(N_JOBS)
 
-    # Use N_JOBS_EXT env variable if available
-    N_JOBS_EXT = os.getenv("N_JOBS_EXT")
-    N_JOBS = int(N_JOBS_EXT) if N_JOBS_EXT is not None else N_JOBS
+    # parallel jobs: the task's CPUs
+    N_JOBS = cli_args.n_jobs
 
     # setup logging before any other logging call
-    if logging_params is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if logging_params["package"] == "logging":
-            logging_cfg = logging_params.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif logging_params["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = logging_params.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = logging_params.get("acquisition_name", "unknown")
-
-            config = logging_params.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "Spike Sorting Spyking Circus2"
-                }
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
 
@@ -142,14 +239,15 @@ def run() -> None:
         try:
             if binary_json_file.is_file():
                 logging.info(f"Loading recording from binary JSON")
-                recording = si.load(binary_json_file, base_folder=preprocessed_folder)
+                recording = exit_codes.retry_transient(si.load, binary_json_file, base_folder=preprocessed_folder)
             elif binary_pickle_file.is_file():
                 logging.info(f"Loading recording from binary PKL")
-                recording = si.load(binary_pickle_file, base_folder=preprocessed_folder)
+                recording = exit_codes.retry_transient(si.load, binary_pickle_file, base_folder=preprocessed_folder)
             else:
-                recording = si.load(recording_folder)
+                recording = exit_codes.retry_transient(si.load, recording_folder)
             logging.info(recording)
         except Exception as e:
+            exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
             logging.info(f"Skipping spike sorting for {recording_name}.")
             # create an empty result file (needed for pipeline)
             sorting_output_folder.mkdir(parents=True, exist_ok=True)
@@ -222,6 +320,7 @@ def run() -> None:
                 spikesorted_raw_output_folder / recording_name / "spikeinterface_log.json", sorting_output_folder
             )
         except Exception as e:
+            exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
             log_file = spikesorted_raw_output_folder / recording_name / "spikeinterface_log.json"
             with open(log_file, "r") as f:
                 spike_sorter_log = json.load(f)
@@ -245,8 +344,7 @@ def run() -> None:
             name="Spike sorting",
             experimenters=["AIND Pipeline"],
             code=Code(
-                url=URL,
-                version=VERSION, # either release or git commit
+                url=cli_args.pipeline_url,
                 parameters=sorting_params
             ),
             start_date_time=datetime_start_sorting,
@@ -265,8 +363,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

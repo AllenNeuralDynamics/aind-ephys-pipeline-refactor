@@ -1,15 +1,11 @@
 #!/usr/bin/env python
 # quality_control step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc
-# vendored-commit: 98d22291ec4560cf7a2919ffaa1b4305af425961
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 """ Quality control for ecephys pipeline """
 
-import os
-import shutil
 import sys
 import json
 import numpy as np
@@ -51,54 +47,23 @@ cli.add_argument("--curation", dest="curation", nargs="*", default=[])
 cli.add_argument("--unit-labels", dest="unit_labels", nargs="*", default=[])
 cli.add_argument("--visualization", dest="visualization", nargs="*", default=[])
 cli.add_argument("--data-process", dest="data_process", nargs="*", default=[])
-cli.add_argument("--params", dest="params", required=True)
+cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
 data_folder = Path(".")
 results_folder = Path(".")
 
-PARAMS_FILE = Path(cli_args.params)
-
 
 def run() -> None:
     """Entrypoint for the quality control step."""
     t_qc_start_all = time.perf_counter()
 
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Parameters file not found: {PARAMS_FILE}")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    qc_params = full_params.get("quality_control", {})
-    logging_params = full_params.get("logging", None)
-
-    COMPUTE_EVENT_METRIC = qc_params.get("compute_event_metrics", True)
-    MIN_DURATION_ALLOW_FAILED = float(qc_params.get("min_duration_allow_failed", 0))
+    COMPUTE_EVENT_METRIC = True
+    MIN_DURATION_ALLOW_FAILED = 0.0
 
     # setup logging before any other logging call
-    if logging_params is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if logging_params["package"] == "logging":
-            logging_cfg = logging_params.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif logging_params["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = logging_params.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = logging_params.get("acquisition_name", "unknown")
-
-            config = logging_params.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "Quality Control"
-                }
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
 
@@ -118,9 +83,8 @@ def run() -> None:
     logging.info(f"\tCOMPUTE EVENT METRICS: {COMPUTE_EVENT_METRIC}")
     logging.info(f"\tMIN DURATION ALLOW FAILED: {MIN_DURATION_ALLOW_FAILED}")
 
-    # Use N_JOBS_EXT env variable if available
-    N_JOBS_EXT = os.getenv("N_JOBS_EXT")
-    N_JOBS = int(N_JOBS_EXT) if N_JOBS_EXT is not None else -1
+    # parallel jobs: the task's CPUs
+    N_JOBS = cli_args.n_jobs
     job_kwargs = dict(n_jobs=N_JOBS, progress_bar=False, mp_context="spawn")
     si.set_global_job_kwargs(**job_kwargs)
 
@@ -163,7 +127,8 @@ def run() -> None:
                     data_process_data["name"] = f"{data_process_data['name']} - {stream_name}"
                     data_processes.append(DataProcess(**data_process_data))
                 processing = SimpleNamespace(data_processes=data_processes)
-            except:
+            except Exception as e:
+                exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                 logging.info(f"Failed to load data processes")
 
         # visualization links of this job's recording, as in the results collector's visualization_output.json
@@ -218,7 +183,7 @@ def run() -> None:
     for job_dict in job_dicts:
         all_metrics = []
         recording_name = job_dict["recording_name"]
-        recording = si.load(job_dict["recording_dict"], base_folder=data_folder)
+        recording = exit_codes.retry_transient(si.load, job_dict["recording_dict"], base_folder=data_folder)
         skip_times = job_dict.get("skip_times", False)
         if skip_times:
             logging.info(f"Resetting times for {recording_name}")
@@ -231,7 +196,7 @@ def run() -> None:
             recording = spre.unsigned_to_signed(recording)
         recording_lfp_dict = job_dict.get("recording_lfp_dict")
         if recording_lfp_dict is not None:
-            recording_lfp = si.load(recording_lfp_dict, base_folder=data_folder)
+            recording_lfp = exit_codes.retry_transient(si.load, recording_lfp_dict, base_folder=data_folder)
             if skip_times:
                 recording_lfp.reset_times()
             if recording_lfp.get_dtype().kind == "u":
@@ -256,9 +221,11 @@ def run() -> None:
                 recording_preprocessed.reset_times()
 
             sorting_analyzer = None
-            postprocessed_folder_zarr = ecephys_sorted_folder / f"postprocessed_{recording_name}.zarr"
-            if postprocessed_folder_zarr.is_dir():
-                sorting_analyzer = si.load(postprocessed_folder_zarr, load_extensions=False)
+            # the analyzer is read in place from its location (S3 URI or path; not staged into the task)
+            analyzers = {p.rstrip("/").rsplit("/", 1)[-1]: p.rstrip("/") for p in cli_args.postprocessed}
+            postprocessed_folder_zarr = analyzers.get(f"postprocessed_{recording_name}.zarr")
+            if postprocessed_folder_zarr is not None:
+                sorting_analyzer = exit_codes.retry_transient(si.load, postprocessed_folder_zarr, load_extensions=False)
                 # curation labels as the results collector adds them to the analyzer (in memory only: the
                 # staged analyzer is an input and is not modified)
                 unit_labels_file = ecephys_sorted_folder / f"unit_labels_{recording_name}.csv"
@@ -376,13 +343,6 @@ def run() -> None:
         )
         quality_control.write_standard_file(output_directory=results_folder, suffix=f"_{recording_name}.json")
 
-        # copy data_description for QC collector
-        if ecephys_folder is not None:
-            data_description_json = list(ecephys_folder.glob("**/data_description.json"))
-            if len(data_description_json) > 0:
-                data_description_json = data_description_json[0]
-                shutil.copy(data_description_json, results_folder / f"qc_{recording_name}_data_description.json")
-
     t_qc_end_all = time.perf_counter()
     elapsed_time_qc_all = np.round(t_qc_end_all - t_qc_start_all, 2)
 
@@ -391,8 +351,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

@@ -1,10 +1,8 @@
 #!/usr/bin/env python
 # nwb_units step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-units-nwb
-# vendored-commit: ecc382fd7d1bc85db30f482b097168ebb436a391
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 """ Writes Units to an NWB file """
 import sys
@@ -12,6 +10,7 @@ import shutil
 import json
 from pathlib import Path
 import numpy as np
+import pandas as pd
 import logging
 
 from uuid import uuid4
@@ -29,12 +28,35 @@ from aind_nwb_utils.utils import get_ephys_devices_from_metadata
 from nwb_units_utils import add_waveforms_with_uneven_channels
 
 
-cli = argparse.ArgumentParser(description="nwb_units step of the AIND ephys pipeline")
+def value(text):
+    """A parameter value as given on the command line: null, true/false, a number, or text."""
+    if text == "null":
+        return None
+    if text in ("true", "false"):
+        return text == "true"
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
+
+
+def listval(values):
+    """A list parameter; None when the list was given as null."""
+    return None if values == [None] else values
+
+
+cli = argparse.ArgumentParser(description="nwb_units step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="+", required=True)
-cli.add_argument("--collected", dest="collected", nargs="+", required=True)
+cli.add_argument("--postprocessed", dest="postprocessed", nargs="*", default=[])   # the analyzers' locations (read in place)
+cli.add_argument("--unit-labels", dest="unit_labels", nargs="*", default=[])       # unit_labels_<recording>.csv (curation)
+cli.add_argument("--sorter", dest="sorter", required=True)                         # the spike sorter of the run
 cli.add_argument("--nwb", dest="nwb", nargs="+", required=True)
-cli.add_argument("--params", dest="params", required=True)
+# step parameters: one flag per value (defaults in nextflow.config)
+cli.add_argument("--stub", type=value, required=True)
+cli.add_argument("--stub_units", type=value, required=True)
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
@@ -49,58 +71,23 @@ skip_unit_properties = [
     "Amplitude",
 ]
 
-PARAMS_FILE = Path(cli_args.params)
-
 
 def run():
     t_export_start = time.perf_counter()
 
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Parameters file not found: {PARAMS_FILE}")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    # no "units" section in the pipeline params yet: stub options default to the old CLI defaults
-    units_params = full_params["nwb_units"]
-    LOGGING = full_params.get("logging", None)
+    args = vars(cli_args)
+    units_params = {
+        "stub": args["stub"],
+        "stub_units": args["stub_units"],
+    }
 
     STUB_TEST = units_params.get("stub", False)
     STUB_UNITS = int(units_params.get("stub_units", 10))
 
-    # find raw data
-    ecephys_folders = [
-        p
-        for p in map(Path, [cli_args.session])
-        if p.is_dir()
-        and ("ecephys" in p.name or "behavior" in p.name)
-        and "sorted" not in p.name and "nwb" not in p.name
-        and "ecephys_clipped" not in p.name
-    ]
-    assert len(ecephys_folders) == 1, "Attach one ecephys folder at a time"
-    ecephys_session_folder = ecephys_folders[0]
+    # the staged session metadata; absent for SpikeGLX, Open Ephys and NWB input without metadata files
+    ecephys_session_folder = Path(cli_args.session) if Path(cli_args.session).is_dir() else None
 
-    if LOGGING is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if LOGGING["package"] == "logging":
-            logging_cfg = LOGGING.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif LOGGING["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = LOGGING.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = LOGGING.get("acquisition_name", "unknown")
-
-            config = LOGGING.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "NWB Packaging Units",
-                },
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
 
@@ -113,7 +100,7 @@ def run():
     nwb_files = [
         p
         for p in map(Path, cli_args.nwb)
-        if (p.name.endswith(".nwb") or p.name.endswith(".nwb.zarr")) and "/nwb/" not in str(p)
+        if p.name.endswith(".nwb") or p.name.endswith(".nwb.zarr")
     ]
     assert len(nwb_files) > 0, "Attach at least one base NWB file"
     nwb_file0 = nwb_files[0]
@@ -146,20 +133,23 @@ def run():
         job_dicts.append(job_dict)
     logging.info(f"Found {len(job_dicts)} JSON job files")
 
-    # find sorted data: the collected postprocessed/ and spikesorted/ folders are staged in the task directory
-    sorted_folder = data_folder
-
-    postprocessed_folder = sorted_folder / "postprocessed"
-    spikesorted_folder = sorted_folder / "spikesorted"
-    if not postprocessed_folder.is_dir():
-        logging.info("Postprocessed folder not found. Skipping NWB export")
+    # the jobs' analyzers (postprocessed_<recording>.zarr, read in place) and curation unit labels
+    analyzers = {}
+    for analyzer_uri in cli_args.postprocessed:
+        analyzer_name = analyzer_uri.rstrip("/").rsplit("/", 1)[-1]
+        if analyzer_name.startswith("postprocessed_") and analyzer_name.endswith(".zarr"):
+            analyzers[analyzer_name[len("postprocessed_"):-len(".zarr")]] = analyzer_uri.rstrip("/")
+    unit_labels_files = {
+        p.name[len("unit_labels_"):-len(".csv")]: p for p in map(Path, cli_args.unit_labels) if p.name.startswith("unit_labels_")
+    }
+    if len(analyzers) == 0:
+        logging.info("No analyzers found. Skipping NWB export")
         # create dummy nwb folder to avoid pipeline failure
         error_txt = results_folder / "error.txt"
-        error_txt.write_text("Postprocessed folder not found. No NWB files were created.")
+        error_txt.write_text("No postprocessed analyzers found. No NWB files were created.")
     else:
-        # we create a result NWB file for each experiment/recording# we create a result NWB file for each experiment/recording
-        postprocessed_folders = sorted([p.name for p in postprocessed_folder.iterdir() if p.is_dir()])
-        recording_names = [p[:p.find(".zarr")] if p.endswith(".zarr") else p for p in postprocessed_folders]
+        # we create a result NWB file for each experiment/recording
+        recording_names = sorted(analyzers)
         logging.info(f"Found {len(recording_names)} processed recordings")
 
         # find blocks and recordings
@@ -215,8 +205,8 @@ def run():
                 if recording_name == job_dict["recording_name"]:
                     recording_job_dict = job_dict
             if len(recording_job_dicts_all) > 0 and recording_job_dict is not None:
-                recording = si.load(recording_job_dict["recording_dict"], base_folder=data_folder)
-                recording_list = [si.load(job_dict["recording_dict"], base_folder=data_folder) for job_dict in recording_job_dicts_all]
+                recording = exit_codes.retry_transient(si.load, recording_job_dict["recording_dict"], base_folder=data_folder)
+                recording_list = [exit_codes.retry_transient(si.load, job_dict["recording_dict"], base_folder=data_folder) for job_dict in recording_job_dicts_all]
                 recordings_associated_to_recording_name[recording_name] = recording_list
                 if (block_str, recording_str) not in recording_sampling_frequencies:
                     recording_sampling_frequencies[(block_str, recording_str)] = {}
@@ -234,7 +224,7 @@ def run():
         # If sampling frequencies for different streams, do not write waveforms for the block/recording, because they
         # have a different number of samples
         for key, sampling_frequencies in recording_sampling_frequencies.items():
-            if len(np.unique(sampling_frequencies.values())) > 1:
+            if len(np.unique(list(sampling_frequencies.values()))) > 1:
                 logging.info(
                     f"Recordings from different blocks/groups have different sampling frequencies: {recording_sampling_frequencies}"
                 )
@@ -321,9 +311,11 @@ def run():
                             shutil.copyfile(nwbfile_input_path, nwbfile_output_path)
 
                 # Find probe devices (this will only work for AIND)
-                devices_from_metadata, target_locations = get_ephys_devices_from_metadata(
-                    ecephys_session_folder
-                )
+                devices_from_metadata, target_locations = None, None
+                if ecephys_session_folder is not None:
+                    devices_from_metadata, target_locations = get_ephys_devices_from_metadata(
+                        ecephys_session_folder
+                    )
 
                 with io_class(str(nwbfile_output_path), "a") as append_io:
                     nwbfile = append_io.read()
@@ -336,8 +328,8 @@ def run():
                             if group_str != "":
                                 recording_name += f"_{group_str}"
                                 stream_str += f"_{group_str}"
-                            if not (postprocessed_folder / f"{recording_name}.zarr").is_dir():
-                                logging.info(f"Postprocessed folder not found for {recording_name}")
+                            if recording_name not in analyzers:
+                                logging.info(f"Postprocessed analyzer not found for {recording_name}")
                                 continue
 
                             # load JSON and recordings
@@ -353,8 +345,8 @@ def run():
                             added_stream_names.append(stream_str)
 
                             # load associated recordings
-                            recording = si.load(recording_job_dict["recording_dict"], base_folder=data_folder)
-                            skip_times = job_dict.get("skip_times", False)
+                            recording = exit_codes.retry_transient(si.load, recording_job_dict["recording_dict"], base_folder=data_folder)
+                            skip_times = recording_job_dict.get("skip_times", False)
                             if skip_times:
                                 recording.reset_times()
                             # a zarr-backed time vector stays lazy, and neuroconv indexes it once per unit,
@@ -434,18 +426,23 @@ def run():
                                 )
                             )
 
-                            if (postprocessed_folder / f"{recording_name}.zarr").is_dir():
-                                # zarr format
-                                analyzer_folder = postprocessed_folder / f"{recording_name}.zarr"
-                            elif (postprocessed_folder / recording_name).is_dir():
-                                # binary format
-                                analyzer_folder = postprocessed_folder / recording_name
-                            else:
-                                logging.info(f"No analyzer found for {recording_name}")
-                                continue
-
-                            analyzer = si.load(analyzer_folder, load_extensions=False)
+                            analyzer = exit_codes.retry_transient(si.load, analyzers[recording_name], load_extensions=False)
                             sorting_curated = analyzer.sorting
+                            # the curation labels as unit properties (in memory: the analyzer is an input)
+                            unit_labels_file = unit_labels_files.get(recording_name)
+                            if unit_labels_file is not None:
+                                unit_labels_df = pd.read_csv(unit_labels_file, index_col=False)
+                                if len(unit_labels_df) == sorting_curated.get_num_units():
+                                    for label in unit_labels_df.columns:
+                                        label_values = unit_labels_df[label].values
+                                        if "_label" in label:
+                                            label_values = np.array(label_values).astype("str")
+                                        sorting_curated.set_property(label, label_values)
+                                        # backward-compatibility
+                                        if label == "unitrefine_label":
+                                            sorting_curated.set_property("decoder_label", label_values)
+                                        if label == "unitrefine_probability":
+                                            sorting_curated.set_property("decoder_probability", label_values)
 
                             if len(analyzer.unit_ids) != len(np.unique(analyzer.unit_ids)):
                                 try:
@@ -455,6 +452,7 @@ def run():
                                         "Resetting unit ids with curated sorting"
                                     )
                                 except Exception as e:
+                                    exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                                     logging.info(
                                         f"Wrong unit ids and resetting units failed. Skipping {recording_name}"
                                     )
@@ -495,14 +493,8 @@ def run():
                             sorting_curated.register_recording(recording)
                             analyzer.sorting = sorting_curated
 
-                            # Retrieve sorter name
-                            sorter_log_file = spikesorted_folder / recording_name / "spikeinterface_log.json"
-                            units_description = "Units"
-                            if sorter_log_file.is_file():
-                                with open(sorter_log_file, "r") as f:
-                                    sorter_log = json.load(f)
-                                    sorter_name = sorter_log["sorter_name"]
-                                    units_description += f" from {sorter_name.capitalize()}"
+                            # the run's spike sorter
+                            units_description = f"Units from {cli_args.sorter.capitalize()}"
 
                             recording_list = recordings_associated_to_recording_name[recording_name]
                             if aggregate_groups[(block_str, recording_str)]:
@@ -572,8 +564,5 @@ def run():
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

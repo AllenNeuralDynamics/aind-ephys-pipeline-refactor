@@ -1,10 +1,8 @@
 #!/usr/bin/env python
 # postprocessing step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-postprocessing
-# vendored-commit: 71f24e92b2a530de3fe5a971f6768c21c29b7c89
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 import warnings
 
@@ -39,17 +37,100 @@ from aind_data_schema.core.processing import DataProcess, ProcessStage
 from aind_data_schema.components.identifiers import Code
 from aind_data_schema_models.process_names import ProcessName
 
-URL = os.getenv("CODE_REPO", "https://github.com/AllenNeuralDynamics/aind-ephys-postprocessing")
-VERSION = os.getenv("CODE_VERSION", "1.0")
 
-cli = argparse.ArgumentParser(description="postprocessing step of the AIND ephys pipeline")
+def value(text):
+    """A parameter value as given on the command line: null, true/false, a number, or text."""
+    if text == "null":
+        return None
+    if text in ("true", "false"):
+        return text == "true"
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
+
+
+def listval(values):
+    """A list parameter; None when the list was given as null."""
+    return None if values == [None] else values
+
+
+def all_null(values):
+    """True when every value of a (nested) parameter dict is null."""
+    return all(all_null(v) if isinstance(v, dict) else v is None for v in values.values())
+
+
+cli = argparse.ArgumentParser(description="postprocessing step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="+", required=True)
 cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True)
 cli.add_argument("--binary", dest="binary", nargs="*", default=[])
 cli.add_argument("--motion", dest="motion", nargs="*", default=[])
 cli.add_argument("--spikesorted", dest="spikesorted", nargs="+", required=True)
-cli.add_argument("--params", dest="params", required=True)
+# step parameters: one flag per value (defaults in nextflow.config)
+cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
+cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
+cli.add_argument("--use_motion_corrected", type=value, required=True)
+cli.add_argument("--sparsity.method", type=value, required=True)
+cli.add_argument("--sparsity.radius_um", type=value, required=True)
+cli.add_argument("--duplicate_threshold", type=value, required=True)
+cli.add_argument("--return_in_uV", type=value, required=True)
+cli.add_argument("--extensions.random_spikes.max_spikes_per_unit", type=value, required=True)
+cli.add_argument("--extensions.random_spikes.method", type=value, required=True)
+cli.add_argument("--extensions.random_spikes.margin_size", type=value, required=True)
+cli.add_argument("--extensions.random_spikes.seed", type=value, required=True)
+cli.add_argument("--extensions.noise_levels.random_slices_kwargs.num_chunks_per_segment", type=value, required=True)
+cli.add_argument("--extensions.noise_levels.random_slices_kwargs.chunk_size", type=value, required=True)
+cli.add_argument("--extensions.noise_levels.random_slices_kwargs.seed", type=value, required=True)
+cli.add_argument("--extensions.waveforms.ms_before", type=value, required=True)
+cli.add_argument("--extensions.waveforms.ms_after", type=value, required=True)
+cli.add_argument("--extensions.waveforms.dtype", type=value, required=True)
+cli.add_argument("--extensions.template_similarity.method", type=value, required=True)
+cli.add_argument("--extensions.correlograms.window_ms", type=value, required=True)
+cli.add_argument("--extensions.correlograms.bin_ms", type=value, required=True)
+cli.add_argument("--extensions.isi_histograms.window_ms", type=value, required=True)
+cli.add_argument("--extensions.isi_histograms.bin_ms", type=value, required=True)
+cli.add_argument("--extensions.unit_locations.method", type=value, required=True)
+cli.add_argument("--extensions.spike_locations.method", type=value, required=True)
+cli.add_argument("--extensions.template_metrics.upsampling_factor", type=value, required=True)
+cli.add_argument("--extensions.template_metrics.include_multi_channel_metrics", type=value, required=True)
+cli.add_argument("--extensions.principal_components.n_components", type=value, required=True)
+cli.add_argument("--extensions.principal_components.mode", type=value, required=True)
+cli.add_argument("--extensions.principal_components.whiten", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_names", type=value, nargs="+", required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.presence_ratio.bin_duration_s", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.snr.method", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.isi_violation.isi_threshold_ms", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.isi_violation.min_isi_ms", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.rp_violation.refractory_period_ms", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.rp_violation.censored_period_ms", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.sliding_rp_violation.bin_size_ms", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.sliding_rp_violation.window_size_s", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.sliding_rp_violation.exclude_ref_period_below_ms", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.sliding_rp_violation.max_ref_period_ms", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.sliding_rp_violation.contamination_values", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cutoff.num_histogram_bins", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cutoff.histogram_smoothing_value", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cutoff.amplitudes_bins_min_ratio", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cv.average_num_spikes_per_bin", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cv.percentiles", type=value, nargs="+", required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cv.min_num_bins", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cv.amplitude_extension", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.noise_cutoff.high_quantile", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.noise_cutoff.low_quantile", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.noise_cutoff.n_bins", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.sd_ratio.censored_period_ms", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.sd_ratio.correct_for_drift", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.sd_ratio.correct_for_template_itself", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.firing_range.bin_size_s", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.firing_range.percentiles", type=value, nargs="+", required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.nearest_neighbor.max_spikes", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.nearest_neighbor.n_neighbors", type=value, required=True)
+cli.add_argument("--extensions.quality_metrics.metric_params.silhouette.method", type=value, nargs="+", required=True)
+cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
+cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
@@ -57,16 +138,135 @@ data_folder = Path(".")
 results_folder = Path(".")
 scratch_folder = Path("scratch")
 scratch_folder.mkdir(exist_ok=True)
-PARAMS_FILE = Path(cli_args.params)
 
 def run() -> None:
     """Entrypoint for the postprocessing step."""
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Params file not found: {PARAMS_FILE}")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    postprocessing_params = full_params["postprocessing"]
-    LOGGING = full_params.get("logging", None)
+    args = vars(cli_args)
+    postprocessing_params = {
+        "job_kwargs": {
+            "chunk_duration": args["job_kwargs.chunk_duration"],
+            "progress_bar": args["job_kwargs.progress_bar"],
+        },
+        "use_motion_corrected": args["use_motion_corrected"],
+        "sparsity": {
+            "method": args["sparsity.method"],
+            "radius_um": args["sparsity.radius_um"],
+        },
+        "duplicate_threshold": args["duplicate_threshold"],
+        "return_in_uV": args["return_in_uV"],
+        "extensions": {
+            "random_spikes": {
+                "max_spikes_per_unit": args["extensions.random_spikes.max_spikes_per_unit"],
+                "method": args["extensions.random_spikes.method"],
+                "margin_size": args["extensions.random_spikes.margin_size"],
+                "seed": args["extensions.random_spikes.seed"],
+            },
+            "noise_levels": {
+                "random_slices_kwargs": {
+                    "num_chunks_per_segment": args["extensions.noise_levels.random_slices_kwargs.num_chunks_per_segment"],
+                    "chunk_size": args["extensions.noise_levels.random_slices_kwargs.chunk_size"],
+                    "seed": args["extensions.noise_levels.random_slices_kwargs.seed"],
+                },
+            },
+            "waveforms": {
+                "ms_before": args["extensions.waveforms.ms_before"],
+                "ms_after": args["extensions.waveforms.ms_after"],
+                "dtype": args["extensions.waveforms.dtype"],
+            },
+            "templates": {},
+            "spike_amplitudes": {},
+            "template_similarity": {
+                "method": args["extensions.template_similarity.method"],
+            },
+            "correlograms": {
+                "window_ms": args["extensions.correlograms.window_ms"],
+                "bin_ms": args["extensions.correlograms.bin_ms"],
+            },
+            "isi_histograms": {
+                "window_ms": args["extensions.isi_histograms.window_ms"],
+                "bin_ms": args["extensions.isi_histograms.bin_ms"],
+            },
+            "unit_locations": {
+                "method": args["extensions.unit_locations.method"],
+            },
+            "spike_locations": {
+                "method": args["extensions.spike_locations.method"],
+            },
+            "template_metrics": {
+                "upsampling_factor": args["extensions.template_metrics.upsampling_factor"],
+                "include_multi_channel_metrics": args["extensions.template_metrics.include_multi_channel_metrics"],
+            },
+            "principal_components": {
+                "n_components": args["extensions.principal_components.n_components"],
+                "mode": args["extensions.principal_components.mode"],
+                "whiten": args["extensions.principal_components.whiten"],
+            },
+            "amplitude_scalings": {},
+            "valid_unit_periods": {},
+            "quality_metrics": {
+                "metric_names": listval(args["extensions.quality_metrics.metric_names"]),
+                "metric_params": {
+                    "presence_ratio": {
+                        "bin_duration_s": args["extensions.quality_metrics.metric_params.presence_ratio.bin_duration_s"],
+                    },
+                    "snr": {
+                        "method": args["extensions.quality_metrics.metric_params.snr.method"],
+                    },
+                    "isi_violation": {
+                        "isi_threshold_ms": args["extensions.quality_metrics.metric_params.isi_violation.isi_threshold_ms"],
+                        "min_isi_ms": args["extensions.quality_metrics.metric_params.isi_violation.min_isi_ms"],
+                    },
+                    "rp_violation": {
+                        "refractory_period_ms": args["extensions.quality_metrics.metric_params.rp_violation.refractory_period_ms"],
+                        "censored_period_ms": args["extensions.quality_metrics.metric_params.rp_violation.censored_period_ms"],
+                    },
+                    "sliding_rp_violation": {
+                        "bin_size_ms": args["extensions.quality_metrics.metric_params.sliding_rp_violation.bin_size_ms"],
+                        "window_size_s": args["extensions.quality_metrics.metric_params.sliding_rp_violation.window_size_s"],
+                        "exclude_ref_period_below_ms": args["extensions.quality_metrics.metric_params.sliding_rp_violation.exclude_ref_period_below_ms"],
+                        "max_ref_period_ms": args["extensions.quality_metrics.metric_params.sliding_rp_violation.max_ref_period_ms"],
+                        "contamination_values": args["extensions.quality_metrics.metric_params.sliding_rp_violation.contamination_values"],
+                    },
+                    "amplitude_cutoff": {
+                        "num_histogram_bins": args["extensions.quality_metrics.metric_params.amplitude_cutoff.num_histogram_bins"],
+                        "histogram_smoothing_value": args["extensions.quality_metrics.metric_params.amplitude_cutoff.histogram_smoothing_value"],
+                        "amplitudes_bins_min_ratio": args["extensions.quality_metrics.metric_params.amplitude_cutoff.amplitudes_bins_min_ratio"],
+                    },
+                    "amplitude_cv": {
+                        "average_num_spikes_per_bin": args["extensions.quality_metrics.metric_params.amplitude_cv.average_num_spikes_per_bin"],
+                        "percentiles": listval(args["extensions.quality_metrics.metric_params.amplitude_cv.percentiles"]),
+                        "min_num_bins": args["extensions.quality_metrics.metric_params.amplitude_cv.min_num_bins"],
+                        "amplitude_extension": args["extensions.quality_metrics.metric_params.amplitude_cv.amplitude_extension"],
+                    },
+                    "noise_cutoff": {
+                        "high_quantile": args["extensions.quality_metrics.metric_params.noise_cutoff.high_quantile"],
+                        "low_quantile": args["extensions.quality_metrics.metric_params.noise_cutoff.low_quantile"],
+                        "n_bins": args["extensions.quality_metrics.metric_params.noise_cutoff.n_bins"],
+                    },
+                    "sd_ratio": {
+                        "censored_period_ms": args["extensions.quality_metrics.metric_params.sd_ratio.censored_period_ms"],
+                        "correct_for_drift": args["extensions.quality_metrics.metric_params.sd_ratio.correct_for_drift"],
+                        "correct_for_template_itself": args["extensions.quality_metrics.metric_params.sd_ratio.correct_for_template_itself"],
+                    },
+                    "firing_range": {
+                        "bin_size_s": args["extensions.quality_metrics.metric_params.firing_range.bin_size_s"],
+                        "percentiles": listval(args["extensions.quality_metrics.metric_params.firing_range.percentiles"]),
+                    },
+                    "nearest_neighbor": {
+                        "max_spikes": args["extensions.quality_metrics.metric_params.nearest_neighbor.max_spikes"],
+                        "n_neighbors": args["extensions.quality_metrics.metric_params.nearest_neighbor.n_neighbors"],
+                    },
+                    "silhouette": {
+                        "method": listval(args["extensions.quality_metrics.metric_params.silhouette.method"]),
+                    },
+                },
+            },
+        },
+    }
+    # an extension set to null in the parameters arrives with all its values null: it is not computed
+    postprocessing_params["extensions"] = {
+        name: ext for name, ext in postprocessing_params["extensions"].items() if ext == {} or not all_null(ext)
+    }
 
     USE_MOTION_CORRECTED = postprocessing_params.pop("use_motion_corrected", False)
     N_JOBS = postprocessing_params.pop("n_jobs", -1)
@@ -80,15 +280,14 @@ def run() -> None:
             "max_spikes_per_unit"
         ] = int(MAX_SPIKES_PER_UNIT)
 
-    # Use N_JOBS_EXT env variable if available
-    N_JOBS_EXT = os.getenv("N_JOBS_EXT")
-    if N_JOBS_EXT is not None:
-        if isinstance(N_JOBS, float):
-            N_JOBS = int(N_JOBS * int(N_JOBS_EXT))
-        elif N_JOBS == -1:
-            N_JOBS = int(N_JOBS_EXT)
-        elif int(N_JOBS_EXT) < N_JOBS:
-            N_JOBS = int(N_JOBS_EXT)
+    # parallel jobs, sized by the task's CPUs: a fraction of them, all of them (-1), or at most them
+    TASK_CPUS = cli_args.n_jobs
+    if isinstance(N_JOBS, float):
+        N_JOBS = int(N_JOBS * TASK_CPUS)
+    elif N_JOBS == -1:
+        N_JOBS = TASK_CPUS
+    elif TASK_CPUS < N_JOBS:
+        N_JOBS = TASK_CPUS
 
     ecephys_session_folders = [
         p for p in map(Path, [cli_args.session]) if "ecephys" in p.name.lower() or "behavior" in p.name.lower()
@@ -98,29 +297,7 @@ def run() -> None:
         ecephys_session_folder = ecephys_session_folders[0]
 
     # setup logging before any other logging call
-    if LOGGING is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if LOGGING["package"] == "logging":
-            logging_cfg = LOGGING.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif LOGGING["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = LOGGING.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = LOGGING.get("acquisition_name", "unknown")
-
-            config = LOGGING.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "Postprocessing"
-                }
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
     logging.info(f"Running postprocessing with the following parameters:")
@@ -178,23 +355,25 @@ def run() -> None:
         try:
             recording_bin = None
             if binary_json_file.is_file():
-                recording_bin = si.load(binary_json_file, base_folder=preprocessed_folder)
+                recording_bin = exit_codes.retry_transient(si.load, binary_json_file, base_folder=preprocessed_folder)
                 logging.info(f"\tLoaded binary recording from JSON")
             else:
-                recording_bin = si.load(preprocessed_folder / f"preprocessed_{recording_name}")
+                recording_bin = exit_codes.retry_transient(si.load, preprocessed_folder / f"preprocessed_{recording_name}")
             recording_lazy = None
             for suffix in [".json", ".pkl"]:
                 preprocessed_file = preprocessed_folder / f"{preprocessed_stem}{suffix}"
                 if preprocessed_file.is_file():
                     try:
-                        recording_lazy = si.load(preprocessed_file, base_folder=data_folder)
+                        recording_lazy = exit_codes.retry_transient(si.load, preprocessed_file, base_folder=data_folder)
                         logging.info(f"\tLoaded lazy recording from {suffix[1:]}")
                         break
-                    except:
+                    except Exception as e:
+                        exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                         pass
             if recording_lazy is None:
                 logging.info("\tCould not load lazy preprocessed recording")
         except Exception as e:
+            exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
             logging.info(f"Spike sorting skipped on {recording_name}. Skipping postprocessing.")
             # create an empty result file (needed for pipeline)
             postprocessing_output_folder.mkdir()
@@ -243,8 +422,9 @@ def run() -> None:
             raise FileNotFoundError(f"Spike sorted data for {recording_name} not found!")
 
         try:
-            sorting = si.load(sorted_folder)
+            sorting = exit_codes.retry_transient(si.load, sorted_folder)
         except Exception as e:
+            exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
             logging.info(f"Spike sorting failed on {recording_name}. Skipping postprocessing")
             # create an empty result file (needed for pipeline)
             postprocessing_output_folder.mkdir()
@@ -367,8 +547,7 @@ def run() -> None:
             name="Ephys postprocessing",
             experimenters=["AIND Pipeline"],
             code=Code(
-                url=URL,
-                version=VERSION, # either release or git commit
+                url=cli_args.pipeline_url,
                 parameters=postprocessing_params
             ),
             start_date_time=datetime_start_postprocessing,
@@ -394,8 +573,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

@@ -1,181 +1,231 @@
 //
-// AIND ephys pipeline: job dispatch -> preprocessing -> spike sorting -> postprocessing ->
-// curation -> visualization -> results collection -> QC, plus NWB export and provenance
+// AIND ephys pipeline: [conversion ->] preprocessing (split per segment and shank) -> per shank, in parallel:
+// spike sorting -> postprocessing -> curation -> visualization -> QC, each job's results published as they are ready;
+// per row: the LFP; then the session-level AIND metadata, QC collection, NWB export
 //
-include { EPHYS_JOBDISPATCH      } from '../modules/local/ephys/jobdispatch'
+// Data movement: Zarr data (raw streams, analyzers, LFP) is read in place by URI, never staged; small files (JSON,
+// CSV) are staged; results are published by the workflow outputs (main.nf) as each task finishes
+//
+include { EPHYS_CONVERT          } from '../modules/local/ephys/convert'
 include { EPHYS_PREPROCESSING    } from '../modules/local/ephys/preprocessing'
 include { EPHYS_POSTPROCESSING   } from '../modules/local/ephys/postprocessing'
 include { EPHYS_CURATION         } from '../modules/local/ephys/curation'
 include { EPHYS_VISUALIZATION    } from '../modules/local/ephys/visualization'
-include { EPHYS_RESULTSCOLLECTOR } from '../modules/local/ephys/resultscollector'
+include { EPHYS_METADATA         } from '../modules/local/ephys/metadata'
 include { EPHYS_QUALITYCONTROL   } from '../modules/local/ephys/qualitycontrol'
 include { EPHYS_QCCOLLECTOR      } from '../modules/local/ephys/qccollector'
 include { EPHYS_PROVENANCE       } from '../modules/local/ephys/provenance'
+include { NWB_LFP                } from '../modules/local/nwb/lfp'
 include { NWB_ECEPHYS            } from '../modules/local/nwb/ecephys'
 include { NWB_UNITS              } from '../modules/local/nwb/units'
 include { SPIKESORT              } from '../subworkflows/local/spikesort'
-include { buildFullParams; writeFullParams; stepSections; sorterSteps; vendoredVersion } from '../subworkflows/local/utils_aind_ephys'
 
 workflow AIND_EPHYS {
 
+    take:
+    samplesheet     // list: [ meta [id], format, path, stream, start, end ], one per sample sheet row
+
     main:
-    def usage = "Usage: nextflow run main.nf -profile <runtime> --ecephys_path <session folder or s3:// URL> [--sorter <sorter>]"
-    // input: --ecephys_path, else --ecephys_url, else the DATA_PATH environment variable
-    def data_path = params.ecephys_path ?: params.ecephys_url ?: System.getenv('DATA_PATH')
-    if( !data_path ) {
-        error "No input data. ${usage}"
-    }
-    def sorters = sorterSteps().keySet() as List
     // results: outputDir (RESULTS_PATH, or -output-dir); unset RESULTS_PATH makes it a folder named "null"
     if( !System.getenv('RESULTS_PATH') && workflow.outputDir.name == 'null' ) {
-        error "No results directory: set the RESULTS_PATH environment variable or pass -output-dir <dir>. ${usage}"
+        error "No results directory: set the RESULTS_PATH environment variable or pass -output-dir <dir>"
     }
-    println "DATA_PATH: ${data_path}"
+    // the rows: one format and one session per run, each stream once; empty start/end = whole recording
+    def rows = samplesheet.collect { meta, format, path, stream, start, end ->
+        [ meta, format, path.toString().replaceAll('/+$', ''), stream ?: null, start ?: null, end ?: null ]
+    }
+    def formats = rows.collect { row -> row[1] }.unique()
+    if( formats.size() != 1 ) {
+        error "All sample sheet rows must have the same format, found: ${formats.join(', ')}"
+    }
+    def format = formats[0]
+    // the session: AIND, the folder above ecephys_compressed/; otherwise the data folder or NWB file itself
+    def sessions = rows.collect { row ->
+        format == 'aind' ? row[2].replaceFirst(~'/(ecephys/)?ecephys_compressed/[^/]+$', '') : row[2]
+    }.unique()
+    if( sessions.size() != 1 ) {
+        error "All sample sheet rows must come from one session, found: ${sessions.join(', ')}"
+    }
+    def session = sessions[0]
+    def streams = rows.collect { row -> format == 'aind' ? row[2].tokenize('/').last() : row[3] }
+    def repeated = streams.findAll { stream -> streams.count(stream) > 1 }.unique()
+    if( repeated ) {
+        error "Each stream can appear only once in the sample sheet: ${repeated.join(', ')}"
+    }
+    def reversed = rows.findAll { row -> row[4] != null && row[5] != null && row[4] >= row[5] }
+    if( reversed ) {
+        error "start must be before end: ${reversed.collect { row -> row[0].id }.join(', ')}"
+    }
+    // the session name when there is no data_description.json: the session folder name, or the NWB file name
+    def session_name = session.tokenize('/').last().replaceFirst(~'\\.nwb$', '')
+    println "SESSION: ${session} (${format}, ${rows.size()} streams)"
     println "OUTPUT DIR: ${workflow.outputDir}"
+    println "SORTER: ${params.sorter}"
 
-    def built = buildFullParams(data_path)
-    def full_params = built[0]
-    def sorter = built[1]
-    if( !(sorter in sorters) ) {
-        error "Unsupported sorter: ${sorter}. Available: ${sorters.join(', ')}"
-    }
-    def full_params_file = writeFullParams(full_params)
-    println "PIPELINE VERSION: ${workflow.manifest.version}"
-    println "CONTAINER TAG: ${params.container_tag ?: workflow.manifest.version}"
-    println "Using RUNMODE: ${params.runmode}"
-    println "Using SORTER: ${sorter}"
-
-    // Provenance: only the selected sorter's repo/commit is recorded
-    def used_steps = ['job_dispatch', 'preprocessing', sorterSteps()[sorter], 'postprocessing', 'curation',
-                      'visualization', 'results_collector', 'quality_control', 'quality_control_collector',
-                      'nwb_ecephys', 'nwb_units']
+    // Provenance: pipeline version, command line and the parameters of the run
     def provenance = [
         pipeline_url: workflow.manifest.homePage,
         pipeline_version: workflow.manifest.version,
-        container_tag: params.container_tag ?: workflow.manifest.version,
-        sorter: sorter,
-        runmode: params.runmode,
+        sorter: params.sorter,
         command_line: workflow.commandLine,
-        steps: used_steps.collectEntries { step -> [(step): vendoredVersion(step)] },
-        parameters: [
-            // step parameters from nextflow.config, -params-file and dotted CLI overrides
-            // (before --extra_params, the legacy *_args strings and the adjustments above)
-            params_file_content: [pipeline_version: params.pipeline_version] + stepSections()
-                .findAll { section -> params.containsKey(section) && params.get(section) != null }
-                .collectEntries { section -> [(section): params.get(section)] },
-            effective_params: full_params
-        ]
+        parameters: params
     ]
     EPHYS_PROVENANCE ( groovy.json.JsonOutput.toJson(provenance) )
 
-    // Value channels: the same params file and session are staged into every task
-    def ch_full_params = channel.value(full_params_file)
-    def ch_session = channel.fromPath(data_path + "/", type: 'any').collect()
+    // Only the session's metadata files are staged (data_description.json, subject.json, ...): required for AIND,
+    // optional (any *.json next to the data) for the other formats
+    def metadata_folder = format == 'nwb' ? session.replaceFirst(~'/[^/]+$', '') : session
+    def ch_session = format == 'aind'
+        ? channel.fromPath("${session}/*.json", checkIfExists: true).collect()
+        : ( metadata_folder.startsWith('http') ? channel.value([]) : channel.fromPath("${metadata_folder}/*.json").collect().ifEmpty([]) )
 
-    // Job dispatch: one job_<n>.json per probe/shank; each job carries meta [id: job_<n>]
-    EPHYS_JOBDISPATCH ( ch_session, ch_full_params )
+    // The rows' streams as Zarr read in place: AIND streams directly; SpikeGLX, Open Ephys and NWB rows converted once
+    // (sliced to the interval) to a Zarr in the work directory, passed on as its URI so it is never staged again
+    def ch_streams
+    if( format == 'aind' ) {
+        ch_streams = channel.fromList(rows).map { meta, fmt, path, _stream, start, end ->
+            [ meta, fmt, path, null, session_name, start, end ]
+        }
+    }
+    else {
+        EPHYS_CONVERT (
+            channel.fromList(rows).map { meta, fmt, path, stream, start, end -> [ meta, fmt, file(path), stream, start, end ] }
+        )
+        ch_streams = EPHYS_CONVERT.out.zarr.map { meta, ap, lfp ->
+            [ meta, format, ap.toUriString(), lfp ? lfp[0].toUriString() : null, session_name, null, null ]
+        }
+    }
 
-    def ch_max_duration = EPHYS_JOBDISPATCH.out.max_duration_file.map { duration_file -> duration_file.text.trim() }
-    ch_max_duration.view { minutes -> "Max recording duration: ${minutes}min" }
-
-    def ch_jobs = EPHYS_JOBDISPATCH.out.jobs.flatten().map { job -> [ [ id: job.baseName ], job ] }
-
-    // Preprocessing (one task per job)
-    EPHYS_PREPROCESSING ( ch_jobs, ch_session, ch_full_params )
+    // Preprocessing (one task per row): opens the stream, splits it per recording segment and shank, preprocesses
+    // each part. Its outputs are re-keyed per part (meta [id: <recording>]) so every following step runs per shank.
+    EPHYS_PREPROCESSING ( ch_streams, ch_session )
+    def pre = EPHYS_PREPROCESSING.out
+    def ch_jobs          = byRecording( pre.jobs, pre.jobs, 'job_' )
+    def ch_preprocessed  = byRecording( pre.jobs, pre.preprocessed, 'preprocessed_' )
+    // only the preprocessed recording's description (lazy, refers to the raw data), for the steps that read parts of
+    // it (visualization, QC); sorting and postprocessing get the preprocessed traces folder too
+    def ch_preprocessed_json = ch_preprocessed.map { meta, files ->
+        [ meta, [files].flatten().findAll { f -> f.name.endsWith('.json') || f.name.endsWith('.pkl') } ]
+    }
+    def ch_binary        = byRecording( pre.jobs, pre.binary, 'binary_' )
+    def ch_motion        = byRecording( pre.jobs, pre.motion, 'motion_' )
+    def ch_viz           = byRecording( pre.jobs, pre.viz, 'preprocessedviz_' )
+    def ch_pre_process   = byRecording( pre.jobs, pre.data_process, 'data_process_preprocessing_' )
+    // every part's job file, for the steps that run once per session (results collector, NWB)
+    def ch_all_jobs = pre.jobs.flatMap { _meta, jobs -> [jobs].flatten() }.collect()
 
     // Spike sorting with the selected sorter (one task per job)
     SPIKESORT (
-        sorter,
-        EPHYS_PREPROCESSING.out.preprocessed
-            .join( EPHYS_PREPROCESSING.out.binary, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_PREPROCESSING.out.motion, failOnMismatch: true, failOnDuplicate: true ),
-        ch_full_params
+        params.sorter,
+        ch_preprocessed
+            .join( ch_binary, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_motion, failOnMismatch: true, failOnDuplicate: true )
     )
 
     // Postprocessing (one task per job)
     EPHYS_POSTPROCESSING (
         ch_jobs
-            .join( EPHYS_PREPROCESSING.out.preprocessed, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_PREPROCESSING.out.binary, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_PREPROCESSING.out.motion, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_preprocessed, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_binary, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_motion, failOnMismatch: true, failOnDuplicate: true )
             .join( SPIKESORT.out.spikesorted, failOnMismatch: true, failOnDuplicate: true ),
-        ch_session,
-        ch_full_params
+        ch_session
     )
 
-    // Curation (one task per job)
-    EPHYS_CURATION ( EPHYS_POSTPROCESSING.out.postprocessed, ch_full_params )
+    // Each job's analyzer, passed on by its location (S3 URI on AWS Batch): the following steps read only the arrays
+    // they use instead of staging the whole analyzer
+    def ch_analyzer = EPHYS_POSTPROCESSING.out.postprocessed.map { meta, analyzer -> [ meta, analyzer.toUriString() ] }
+
+    // Curation (one task per job): unit labels and the curated sorting
+    EPHYS_CURATION ( ch_analyzer )
 
     // Visualization (one task per job)
     EPHYS_VISUALIZATION (
         ch_jobs
-            .join( EPHYS_PREPROCESSING.out.preprocessed, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_PREPROCESSING.out.viz, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_PREPROCESSING.out.motion, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_POSTPROCESSING.out.postprocessed, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_preprocessed_json, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_viz, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_motion, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_analyzer, failOnMismatch: true, failOnDuplicate: true )
             .join( EPHYS_CURATION.out.unit_labels, failOnMismatch: true, failOnDuplicate: true )
             .join( SPIKESORT.out.data_process, failOnMismatch: true, failOnDuplicate: true ),
-        ch_session,
-        ch_full_params
+        ch_session
     )
-
-    // Results collection: the files of every job (an empty list when a step produced none)
-    def ch_data_process = EPHYS_PREPROCESSING.out.data_process
-        .mix( SPIKESORT.out.data_process, EPHYS_POSTPROCESSING.out.data_process,
-              EPHYS_CURATION.out.data_process, EPHYS_VISUALIZATION.out.data_process )
-    EPHYS_RESULTSCOLLECTOR (
-        ch_session,
-        EPHYS_JOBDISPATCH.out.jobs,
-        EPHYS_PREPROCESSING.out.preprocessed.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        EPHYS_PREPROCESSING.out.binary.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        EPHYS_PREPROCESSING.out.motion.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        SPIKESORT.out.spikesorted.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        SPIKESORT.out.motion.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        EPHYS_POSTPROCESSING.out.postprocessed.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        EPHYS_CURATION.out.curation.mix( EPHYS_CURATION.out.unit_labels )
-            .map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        EPHYS_VISUALIZATION.out.visualization.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        ch_data_process.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        ch_full_params
-    )
-    def ch_collected = EPHYS_RESULTSCOLLECTOR.out.collected.collect()
 
     // Quality control (one task per job): starts as soon as this job's steps are done, from its own outputs
     EPHYS_QUALITYCONTROL (
         ch_jobs
-            .join( EPHYS_PREPROCESSING.out.preprocessed, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_PREPROCESSING.out.motion, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_POSTPROCESSING.out.postprocessed, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_preprocessed_json, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_motion, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_analyzer, failOnMismatch: true, failOnDuplicate: true )
             .join( SPIKESORT.out.motion, failOnMismatch: true, failOnDuplicate: true )
             .join( EPHYS_CURATION.out.curation, failOnMismatch: true, failOnDuplicate: true )
             .join( EPHYS_CURATION.out.unit_labels, failOnMismatch: true, failOnDuplicate: true )
             .join( EPHYS_VISUALIZATION.out.visualization, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_PREPROCESSING.out.data_process, failOnMismatch: true, failOnDuplicate: true ),
-        ch_session,
-        ch_full_params
+            .join( ch_pre_process, failOnMismatch: true, failOnDuplicate: true ),
+        ch_session
     )
 
-    // Quality control collection
+    // Session-level AIND metadata, from small JSON files only: every step's data process (the data_process topic),
+    // the visualization links, the job files and the session metadata
+    EPHYS_METADATA (
+        ch_session,
+        ch_all_jobs,
+        channel.topic('data_process').flatMap { _meta, files -> [files].flatten() }.collect().ifEmpty([]),
+        EPHYS_VISUALIZATION.out.visualization.flatMap { _meta, files -> [files].flatten() }.collect().ifEmpty([])
+    )
+
+    // Quality control collection: one quality_control.json
     EPHYS_QCCOLLECTOR (
         EPHYS_QUALITYCONTROL.out.json.collect(),
-        EPHYS_QUALITYCONTROL.out.figures.collect(),
-        ch_full_params
+        EPHYS_QUALITYCONTROL.out.figures.collect()
     )
 
-    // NWB: raw/LFP data, then the sorted units added to it
-    NWB_ECEPHYS ( ch_session, EPHYS_JOBDISPATCH.out.jobs, ch_full_params )
+    // NWB: the LFP per row in parallel (alongside sorting), one NWB file per block/segment, then the units added from
+    // each job's analyzer (read in place) and curation labels
+    def ch_lfp = channel.value([])
+    if( params.nwb_ecephys.write_lfp ) {
+        NWB_LFP ( pre.jobs )
+        ch_lfp = NWB_LFP.out.lfp.flatMap { _meta, zarrs -> [zarrs].flatten() }.map { zarr -> zarr.toUriString() }.collect()
+    }
+    NWB_ECEPHYS ( ch_session, ch_all_jobs, ch_lfp )
     NWB_UNITS (
         ch_session,
-        EPHYS_JOBDISPATCH.out.jobs,
-        ch_collected,
-        NWB_ECEPHYS.out.nwb.flatten().collect(),
-        ch_full_params
+        ch_all_jobs,
+        ch_analyzer.map { _meta, analyzer -> analyzer }.collect(),
+        EPHYS_CURATION.out.unit_labels.flatMap { _meta, files -> [files].flatten() }.collect().ifEmpty([]),
+        NWB_ECEPHYS.out.nwb.flatten().collect()
     )
 
     emit:
-    // published by main.nf into outputDir
-    results = EPHYS_PROVENANCE.out.provenance
-        .mix( EPHYS_RESULTSCOLLECTOR.out.collected, EPHYS_RESULTSCOLLECTOR.out.metadata,
-              EPHYS_QCCOLLECTOR.out.json, EPHYS_QCCOLLECTOR.out.figures )
-    nwb     = NWB_UNITS.out.nwb.mix( NWB_UNITS.out.error )
+    // published by main.nf into outputDir, each job's files as soon as they exist (converted streams are already in
+    // <outputDir>/raw, written there by EPHYS_CONVERT's storeDir)
+    preprocessed      = ch_preprocessed.flatMap { meta, files ->
+        [files].flatten().findAll { f -> f.name.endsWith('.json') || f.name.endsWith('.pkl') }.collect { f -> [ meta, f ] }
+    }
+    motion            = ch_motion.flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
+    spikesorted       = SPIKESORT.out.spikesorted.filter { _meta, sorted -> !sorted.resolve('error.txt').exists() }
+    spikesorted_motion = SPIKESORT.out.motion.flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
+    postprocessed     = EPHYS_POSTPROCESSING.out.postprocessed
+    curated           = EPHYS_CURATION.out.curated.flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
+    results           = EPHYS_PROVENANCE.out.provenance
+        .mix( EPHYS_METADATA.out.metadata, EPHYS_QCCOLLECTOR.out.json, EPHYS_QCCOLLECTOR.out.figures )
+    nwb               = NWB_UNITS.out.nwb.mix( NWB_UNITS.out.error )
+}
+
+//
+// One preprocessing task writes the files of every part (segment / shank) of its row, named <prefix><recording>...;
+// this gives one item per part, [ meta [id: <recording>], files ] (an empty list when the part has none of them),
+// with the recordings taken from the task's job_<recording>.json files
+//
+def byRecording(ch_jobs, ch_files, String prefix) {
+    return ch_jobs
+        .join( ch_files, failOnMismatch: true, failOnDuplicate: true )
+        .flatMap { _meta, jobs, files ->
+            def all_files = [files].flatten()
+            [jobs].flatten().collect { job ->
+                def recording = job.name.replaceFirst(~'^job_', '').replaceFirst(~'\\.json$', '')
+                def stem = prefix + recording
+                [ [ id: recording ], all_files.findAll { f -> f.name == stem || f.name.startsWith(stem + '.') || f.name.startsWith(stem + '_') } ]
+            }
+        }
 }

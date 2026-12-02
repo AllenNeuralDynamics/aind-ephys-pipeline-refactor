@@ -1,38 +1,36 @@
-// Add sorted units to the NWB files (aind-units-nwb)
+// Add the sorted units to the NWB files (aind-units-nwb), from each job's analyzer (read in place) and curation labels
 process NWB_UNITS {
     tag 'nwb-units'
     label 'process_cpu'
 
     input:
-    path session, stageAs: 'ecephys_session'
+    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
     path jobs
-    path collected
+    val postprocessed                             // every job's analyzer location (read in place, not staged)
+    path unit_labels                              // every job's unit_labels_<recording>.csv
     path nwb, stageAs: 'nwb_ecephys/*'
-    path params_file
 
     output:
     path '*.nwb', emit: nwb
     path 'error.txt', arity: '0..*', emit: error
 
     script:
+    def postprocessed_arg = postprocessed ? "--postprocessed ${[postprocessed].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def unit_labels_arg = unit_labels ? "--unit-labels ${[unit_labels].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
     """
     #!/usr/bin/env bash
     set -e
 
-    # Make sure N_JOBS matches allocated CPUs
-    export N_JOBS_EXT=${task.ext.n_jobs ?: task.cpus}
-
-    # repository and commit the step code comes from (recorded in its processing metadata)
-    export CODE_REPO=\$(sed -n 's/^# vendored-from: //p' "\$(command -v nwb_units.py)")
-    export CODE_VERSION=\$(sed -n 's/^# vendored-commit: //p' "\$(command -v nwb_units.py)")
-
     echo "[${task.tag}] running nwb_units.py..."
     nwb_units.py \\
         --session ecephys_session \\
-        --job ${jobs} \\
-        --collected ${collected} \\
-        --nwb ${nwb} \\
-        --params ${params_file}
+        --job ${[jobs].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        ${postprocessed_arg} \\
+        ${unit_labels_arg} \\
+        --sorter '${params.sorter}' \\
+        --nwb ${[nwb].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --stub '${params.nwb_units.stub}' \\
+        --stub_units '${params.nwb_units.stub_units}'
 
     echo "[${task.tag}] completed!"
     """

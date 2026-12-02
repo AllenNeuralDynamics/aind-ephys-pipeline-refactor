@@ -1,19 +1,17 @@
 #!/usr/bin/env python
 # curation step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-curation
-# vendored-commit: 3f999a9f64b0866fca563bfa2b6661afcc858fde
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 import warnings
 
 warnings.filterwarnings("ignore")
 
 # GENERAL IMPORTS
-import os
 import sys
 import json
+import shutil
 from pathlib import Path
 import time
 import logging
@@ -56,19 +54,85 @@ DEFAULT_CURATION_DICT = {
 }
 MAX_MISSING_BOMBCELL_METRICS = 2
 
-URL = os.getenv("CODE_REPO", "https://github.com/AllenNeuralDynamics/aind-ephys-curation")
-VERSION = os.getenv("CODE_VERSION", "2.0")
 
-cli = argparse.ArgumentParser(description="curation step of the AIND ephys pipeline")
+def value(text):
+    """A parameter value as given on the command line: null, true/false, a number, or text."""
+    if text == "null":
+        return None
+    if text in ("true", "false"):
+        return text == "true"
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
+
+
+def listval(values):
+    """A list parameter; None when the list was given as null."""
+    return None if values == [None] else values
+
+
+cli = argparse.ArgumentParser(description="curation step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--postprocessed", dest="postprocessed", nargs="+", required=True)
-cli.add_argument("--params", dest="params", required=True)
+# step parameters: one flag per value (defaults in nextflow.config)
+cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
+cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
+cli.add_argument("--qc_thresholds.rp_contamination.less", type=value, required=True)
+cli.add_argument("--qc_thresholds.presence_ratio.greater", type=value, required=True)
+cli.add_argument("--qc_thresholds.amplitude_cutoff.less", type=value, required=True)
+cli.add_argument("--unitrefine.noise_neural_classifier", type=value, required=True)
+cli.add_argument("--unitrefine.sua_mua_classifier", type=value, required=True)
+cli.add_argument("--bombcell.noise.num_positive_peaks.greater", type=value, required=True)
+cli.add_argument("--bombcell.noise.num_positive_peaks.less", type=value, required=True)
+cli.add_argument("--bombcell.noise.num_negative_peaks.greater", type=value, required=True)
+cli.add_argument("--bombcell.noise.num_negative_peaks.less", type=value, required=True)
+cli.add_argument("--bombcell.noise.peak_to_trough_duration.greater", type=value, required=True)
+cli.add_argument("--bombcell.noise.peak_to_trough_duration.less", type=value, required=True)
+cli.add_argument("--bombcell.noise.waveform_baseline_flatness.greater", type=value, required=True)
+cli.add_argument("--bombcell.noise.waveform_baseline_flatness.less", type=value, required=True)
+cli.add_argument("--bombcell.noise.peak_after_to_trough_ratio.greater", type=value, required=True)
+cli.add_argument("--bombcell.noise.peak_after_to_trough_ratio.less", type=value, required=True)
+cli.add_argument("--bombcell.noise.exp_decay.greater", type=value, required=True)
+cli.add_argument("--bombcell.noise.exp_decay.less", type=value, required=True)
+cli.add_argument("--bombcell.mua.amplitude_median.greater", type=value, required=True)
+cli.add_argument("--bombcell.mua.amplitude_median.less", type=value, required=True)
+cli.add_argument("--bombcell.mua.amplitude_median.abs", type=value, required=True)
+cli.add_argument("--bombcell.mua.snr.greater", type=value, required=True)
+cli.add_argument("--bombcell.mua.snr.less", type=value, required=True)
+cli.add_argument("--bombcell.mua.amplitude_cutoff.greater", type=value, required=True)
+cli.add_argument("--bombcell.mua.amplitude_cutoff.less", type=value, required=True)
+cli.add_argument("--bombcell.mua.num_spikes.greater", type=value, required=True)
+cli.add_argument("--bombcell.mua.num_spikes.less", type=value, required=True)
+cli.add_argument("--bombcell.mua.rp_contamination.greater", type=value, required=True)
+cli.add_argument("--bombcell.mua.rp_contamination.less", type=value, required=True)
+cli.add_argument("--bombcell.mua.presence_ratio.greater", type=value, required=True)
+cli.add_argument("--bombcell.mua.presence_ratio.less", type=value, required=True)
+cli.add_argument("--bombcell.mua.drift_ptp.greater", type=value, required=True)
+cli.add_argument("--bombcell.mua.drift_ptp.less", type=value, required=True)
+cli.add_argument("--bombcell.non-somatic.peak_before_to_trough_ratio.greater", dest="bombcell.non-somatic.peak_before_to_trough_ratio.greater", type=value, required=True)
+cli.add_argument("--bombcell.non-somatic.peak_before_to_trough_ratio.less", dest="bombcell.non-somatic.peak_before_to_trough_ratio.less", type=value, required=True)
+cli.add_argument("--bombcell.non-somatic.peak_before_width.greater", dest="bombcell.non-somatic.peak_before_width.greater", type=value, required=True)
+cli.add_argument("--bombcell.non-somatic.peak_before_width.less", dest="bombcell.non-somatic.peak_before_width.less", type=value, required=True)
+cli.add_argument("--bombcell.non-somatic.trough_width.greater", dest="bombcell.non-somatic.trough_width.greater", type=value, required=True)
+cli.add_argument("--bombcell.non-somatic.trough_width.less", dest="bombcell.non-somatic.trough_width.less", type=value, required=True)
+cli.add_argument("--bombcell.non-somatic.peak_before_to_peak_after_ratio.greater", dest="bombcell.non-somatic.peak_before_to_peak_after_ratio.greater", type=value, required=True)
+cli.add_argument("--bombcell.non-somatic.peak_before_to_peak_after_ratio.less", dest="bombcell.non-somatic.peak_before_to_peak_after_ratio.less", type=value, required=True)
+cli.add_argument("--bombcell.non-somatic.main_peak_to_trough_ratio.greater", dest="bombcell.non-somatic.main_peak_to_trough_ratio.greater", type=value, required=True)
+cli.add_argument("--bombcell.non-somatic.main_peak_to_trough_ratio.less", dest="bombcell.non-somatic.main_peak_to_trough_ratio.less", type=value, required=True)
+cli.add_argument("--noise_strategy", type=value, required=True)
+cli.add_argument("--slay.template_similarity.templates_diff", type=value, required=True)
+cli.add_argument("--slay.slay.k1", type=value, required=True)
+cli.add_argument("--slay.slay.k2", type=value, required=True)
+cli.add_argument("--slay.slay.slay_threshold", type=value, required=True)
+cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
+cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
 data_folder = Path(".")
 results_folder = Path(".")
-
-PARAMS_FILE = Path(cli_args.params)
 
 
 def create_mock_results(recording_name, include_qc=True, include_classifier=True):
@@ -152,19 +216,126 @@ def run() -> None:
     curation_notes = ""
     t_curation_start_all = time.perf_counter()
 
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Params file not found: {PARAMS_FILE}")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    curation_params = full_params["curation"]
-    LOGGING = full_params.get("logging", None)
+    args = vars(cli_args)
+    curation_params = {
+        "job_kwargs": {
+            "chunk_duration": args["job_kwargs.chunk_duration"],
+            "progress_bar": args["job_kwargs.progress_bar"],
+        },
+        "qc_thresholds": {
+            "rp_contamination": {
+                "less": args["qc_thresholds.rp_contamination.less"],
+            },
+            "presence_ratio": {
+                "greater": args["qc_thresholds.presence_ratio.greater"],
+            },
+            "amplitude_cutoff": {
+                "less": args["qc_thresholds.amplitude_cutoff.less"],
+            },
+        },
+        "unitrefine": {
+            "noise_neural_classifier": args["unitrefine.noise_neural_classifier"],
+            "sua_mua_classifier": args["unitrefine.sua_mua_classifier"],
+        },
+        "bombcell": {
+            "noise": {
+                "num_positive_peaks": {
+                    "greater": args["bombcell.noise.num_positive_peaks.greater"],
+                    "less": args["bombcell.noise.num_positive_peaks.less"],
+                },
+                "num_negative_peaks": {
+                    "greater": args["bombcell.noise.num_negative_peaks.greater"],
+                    "less": args["bombcell.noise.num_negative_peaks.less"],
+                },
+                "peak_to_trough_duration": {
+                    "greater": args["bombcell.noise.peak_to_trough_duration.greater"],
+                    "less": args["bombcell.noise.peak_to_trough_duration.less"],
+                },
+                "waveform_baseline_flatness": {
+                    "greater": args["bombcell.noise.waveform_baseline_flatness.greater"],
+                    "less": args["bombcell.noise.waveform_baseline_flatness.less"],
+                },
+                "peak_after_to_trough_ratio": {
+                    "greater": args["bombcell.noise.peak_after_to_trough_ratio.greater"],
+                    "less": args["bombcell.noise.peak_after_to_trough_ratio.less"],
+                },
+                "exp_decay": {
+                    "greater": args["bombcell.noise.exp_decay.greater"],
+                    "less": args["bombcell.noise.exp_decay.less"],
+                },
+            },
+            "mua": {
+                "amplitude_median": {
+                    "greater": args["bombcell.mua.amplitude_median.greater"],
+                    "less": args["bombcell.mua.amplitude_median.less"],
+                    "abs": args["bombcell.mua.amplitude_median.abs"],
+                },
+                "snr": {
+                    "greater": args["bombcell.mua.snr.greater"],
+                    "less": args["bombcell.mua.snr.less"],
+                },
+                "amplitude_cutoff": {
+                    "greater": args["bombcell.mua.amplitude_cutoff.greater"],
+                    "less": args["bombcell.mua.amplitude_cutoff.less"],
+                },
+                "num_spikes": {
+                    "greater": args["bombcell.mua.num_spikes.greater"],
+                    "less": args["bombcell.mua.num_spikes.less"],
+                },
+                "rp_contamination": {
+                    "greater": args["bombcell.mua.rp_contamination.greater"],
+                    "less": args["bombcell.mua.rp_contamination.less"],
+                },
+                "presence_ratio": {
+                    "greater": args["bombcell.mua.presence_ratio.greater"],
+                    "less": args["bombcell.mua.presence_ratio.less"],
+                },
+                "drift_ptp": {
+                    "greater": args["bombcell.mua.drift_ptp.greater"],
+                    "less": args["bombcell.mua.drift_ptp.less"],
+                },
+            },
+            "non-somatic": {
+                "peak_before_to_trough_ratio": {
+                    "greater": args["bombcell.non-somatic.peak_before_to_trough_ratio.greater"],
+                    "less": args["bombcell.non-somatic.peak_before_to_trough_ratio.less"],
+                },
+                "peak_before_width": {
+                    "greater": args["bombcell.non-somatic.peak_before_width.greater"],
+                    "less": args["bombcell.non-somatic.peak_before_width.less"],
+                },
+                "trough_width": {
+                    "greater": args["bombcell.non-somatic.trough_width.greater"],
+                    "less": args["bombcell.non-somatic.trough_width.less"],
+                },
+                "peak_before_to_peak_after_ratio": {
+                    "greater": args["bombcell.non-somatic.peak_before_to_peak_after_ratio.greater"],
+                    "less": args["bombcell.non-somatic.peak_before_to_peak_after_ratio.less"],
+                },
+                "main_peak_to_trough_ratio": {
+                    "greater": args["bombcell.non-somatic.main_peak_to_trough_ratio.greater"],
+                    "less": args["bombcell.non-somatic.main_peak_to_trough_ratio.less"],
+                },
+            },
+        },
+        "noise_strategy": args["noise_strategy"],
+        "slay": {
+            "template_similarity": {
+                "templates_diff": args["slay.template_similarity.templates_diff"],
+            },
+            "slay": {
+                "k1": args["slay.slay.k1"],
+                "k2": args["slay.slay.k2"],
+                "slay_threshold": args["slay.slay.slay_threshold"],
+            },
+        },
+    }
 
     N_JOBS = str(curation_params.get("n_jobs", "-1"))
     N_JOBS = int(N_JOBS) if not N_JOBS.startswith("0.") else float(N_JOBS)
 
-    # Use N_JOBS_EXT env variable if available
-    N_JOBS_EXT = os.getenv("N_JOBS_EXT")
-    N_JOBS = int(N_JOBS_EXT) if N_JOBS_EXT is not None else N_JOBS
+    # parallel jobs: the task's CPUs
+    N_JOBS = cli_args.n_jobs
 
     data_process_prefix = "data_process_curation"
 
@@ -173,49 +344,29 @@ def run() -> None:
     si.set_global_job_kwargs(**job_kwargs)
 
     # setup logging before any other logging call
-    if LOGGING is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if LOGGING["package"] == "logging":
-            logging_cfg = LOGGING.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif LOGGING["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = LOGGING.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = LOGGING.get("acquisition_name", "unknown")
-
-            config = LOGGING.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "Curation"
-                }
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
 
     logging.info(f"Running curation with the following parameters:")
 
+    # the analyzers are read in place from their location (S3 URI or path; not staged into the task)
     postprocessed_folders = [
-        p for p in map(Path, cli_args.postprocessed) if "postprocessed_" in p.name
+        p.rstrip("/") for p in cli_args.postprocessed if p.rstrip("/").rsplit("/", 1)[-1].startswith("postprocessed_")
     ]
     for postprocessed_folder in postprocessed_folders:
         datetime_start_curation = datetime.now()
         t_curation_start = time.perf_counter()
-        recording_name = ("_").join(postprocessed_folder.name.split("_")[1:])
+        recording_name = ("_").join(postprocessed_folder.rsplit("/", 1)[-1].split("_")[1:])
         if recording_name.endswith(".zarr"):
             recording_name = recording_name[:recording_name.find(".zarr")]
         curation_output_process_json = results_folder / f"{data_process_prefix}_{recording_name}.json"
 
         try:
-            analyzer = si.load(postprocessed_folder)
+            analyzer = exit_codes.retry_transient(si.load, postprocessed_folder)
             logging.info(f"Curating recording: {recording_name}")
         except Exception as e:
+            exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
             logging.info(f"Spike sorting failed on {recording_name}. Skipping curation")
             create_mock_results(recording_name)
             continue
@@ -442,6 +593,7 @@ def run() -> None:
             logging.info(f"\tSLAy found {len(potential_merges)} potential merges")
             curation_notes += f"SLAy found {len(potential_merges)} potential merges\n"
         except Exception as e:
+            exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
             logging.info(f"Error computing SLAy potential merges: {e}")
             potential_merges = []
             n_slay_merges = None
@@ -461,7 +613,26 @@ def run() -> None:
         curation_model = Curation(**curation_dict)
         with open(results_folder / f"curation_{recording_name}.json", "w") as f:
             f.write(curation_model.model_dump_json(indent=4))
-        
+
+        # The curated sorting (published as curated/<recording>): the analyzer's sorting with the unit labels as unit
+        # properties (and the decoder_label / decoder_probability aliases), plus the curation JSON. The analyzer is
+        # not modified (it is an input, read in place).
+        curated_sorting = analyzer.sorting
+        for label in all_labels_df.columns:
+            values = all_labels_df[label].values
+            if "_label" in label:
+                values = np.array(values).astype("str")
+            curated_sorting.set_property(label, values)
+            # backward-compatibility
+            if label == "unitrefine_label":
+                curated_sorting.set_property("decoder_label", values)
+            if label == "unitrefine_probability":
+                curated_sorting.set_property("decoder_probability", values)
+        curated_folder = results_folder / f"curated_{recording_name}"
+        logging.info(f"\tSaving curated sorting to {curated_folder}")
+        curated_sorting.save(folder=curated_folder)
+        shutil.copyfile(results_folder / f"curation_{recording_name}.json", curated_folder / "curation.json")
+
         t_curation_end = time.perf_counter()
         elapsed_time_curation = np.round(t_curation_end - t_curation_start, 2)
 
@@ -510,8 +681,7 @@ def run() -> None:
             name="Ephys curation",
             experimenters=["AIND Pipeline"],
             code=Code(
-                url=URL,
-                version=VERSION, # either release or git commit
+                url=cli_args.pipeline_url,
                 parameters=curation_params
             ),
             start_date_time=datetime_start_curation,
@@ -530,8 +700,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception as e:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

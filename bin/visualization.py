@@ -1,10 +1,8 @@
 #!/usr/bin/env python
 # visualization step of the AIND ephys pipeline
-# vendored-from: https://github.com/AllenNeuralDynamics/aind-ephys-visualization
-# vendored-commit: 604127409bff13bd75bf4a7c03c8ee7d60cd847b
-# vendored-file: code/run_capsule.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 # Inputs are passed as arguments (staged by Nextflow in the task directory); outputs are written there.
+import exit_codes
 import argparse
 import warnings
 
@@ -40,12 +38,28 @@ from aind_data_schema.components.identifiers import Code
 from aind_data_schema_models.process_names import ProcessName
 
 
-URL = os.getenv("CODE_REPO", "https://github.com/AllenNeuralDynamics/aind-ephys-visualization")
-VERSION = os.getenv("CODE_VERSION", "1.0")
-
 LABEL_CHOICES = ["good", "mua", "noise"]
 
-cli = argparse.ArgumentParser(description="visualization step of the AIND ephys pipeline")
+def value(text):
+    """A parameter value as given on the command line: null, true/false, a number, or text."""
+    if text == "null":
+        return None
+    if text in ("true", "false"):
+        return text == "true"
+    for number in (int, float):
+        try:
+            return number(text)
+        except ValueError:
+            pass
+    return text
+
+
+def listval(values):
+    """A list parameter; None when the list was given as null."""
+    return None if values == [None] else values
+
+
+cli = argparse.ArgumentParser(description="visualization step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="*", default=[])
 cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True)
@@ -54,7 +68,28 @@ cli.add_argument("--motion", dest="motion", nargs="*", default=[])
 cli.add_argument("--postprocessed", dest="postprocessed", nargs="*", default=[])
 cli.add_argument("--unit-labels", dest="unit_labels", nargs="*", default=[])
 cli.add_argument("--data-process-spikesorting", dest="data_process_spikesorting", nargs="*", default=[])
-cli.add_argument("--params", dest="params", required=True)
+# step parameters: one flag per value (defaults in nextflow.config)
+cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
+cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
+cli.add_argument("--timeseries.n_snippets_per_segment", type=value, required=True)
+cli.add_argument("--timeseries.snippet_duration_s", type=value, required=True)
+cli.add_argument("--drift.detection.peak_sign", type=value, required=True)
+cli.add_argument("--drift.detection.detect_threshold", type=value, required=True)
+cli.add_argument("--drift.detection.exclude_sweep_ms", type=value, required=True)
+cli.add_argument("--drift.localization.ms_before", type=value, required=True)
+cli.add_argument("--drift.localization.ms_after", type=value, required=True)
+cli.add_argument("--drift.localization.radius_um", type=value, required=True)
+cli.add_argument("--drift.n_skip", type=value, required=True)
+cli.add_argument("--drift.alpha", type=value, required=True)
+cli.add_argument("--drift.vmin", type=value, required=True)
+cli.add_argument("--drift.vmax", type=value, required=True)
+cli.add_argument("--drift.cmap", type=value, required=True)
+cli.add_argument("--drift.figsize", type=value, nargs="+", required=True)
+cli.add_argument("--motion.cmap", type=value, required=True)
+cli.add_argument("--motion.scatter_decimate", type=value, required=True)
+cli.add_argument("--motion.figsize", type=value, nargs="+", required=True)
+cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
+cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
@@ -63,50 +98,52 @@ results_folder = Path(".")
 scratch_folder = Path("scratch")
 scratch_folder.mkdir(exist_ok=True)
 
-PARAMS_FILE = Path(cli_args.params)
-
-
 
 def run() -> None:
     """Entrypoint for the visualization step."""
-    if not PARAMS_FILE.is_file():
-        raise ValueError(f"Params file not found: {PARAMS_FILE}")
-    with open(PARAMS_FILE, "r") as f:
-        full_params = json.load(f)
-    visualization_params = full_params["visualization"]
-    LOGGING = full_params.get("logging", None)
+    args = vars(cli_args)
+    visualization_params = {
+        "job_kwargs": {
+            "chunk_duration": args["job_kwargs.chunk_duration"],
+            "progress_bar": args["job_kwargs.progress_bar"],
+        },
+        "timeseries": {
+            "n_snippets_per_segment": args["timeseries.n_snippets_per_segment"],
+            "snippet_duration_s": args["timeseries.snippet_duration_s"],
+        },
+        "drift": {
+            "detection": {
+                "peak_sign": args["drift.detection.peak_sign"],
+                "detect_threshold": args["drift.detection.detect_threshold"],
+                "exclude_sweep_ms": args["drift.detection.exclude_sweep_ms"],
+            },
+            "localization": {
+                "ms_before": args["drift.localization.ms_before"],
+                "ms_after": args["drift.localization.ms_after"],
+                "radius_um": args["drift.localization.radius_um"],
+            },
+            "n_skip": args["drift.n_skip"],
+            "alpha": args["drift.alpha"],
+            "vmin": args["drift.vmin"],
+            "vmax": args["drift.vmax"],
+            "cmap": args["drift.cmap"],
+            "figsize": listval(args["drift.figsize"]),
+        },
+        "motion": {
+            "cmap": args["motion.cmap"],
+            "scatter_decimate": args["motion.scatter_decimate"],
+            "figsize": listval(args["motion.figsize"]),
+        },
+    }
 
     N_JOBS = str(visualization_params.get("n_jobs", "-1"))
     N_JOBS = int(N_JOBS) if not N_JOBS.startswith("0.") else float(N_JOBS)
 
-    # Use N_JOBS_EXT env variable if available
-    N_JOBS_EXT = os.getenv("N_JOBS_EXT")
-    N_JOBS = int(N_JOBS_EXT) if N_JOBS_EXT is not None else N_JOBS
+    # parallel jobs: the task's CPUs
+    N_JOBS = cli_args.n_jobs
 
     # setup logging before any other logging call
-    if LOGGING is None:
-        logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
-    else:
-        if LOGGING["package"] == "logging":
-            logging_cfg = LOGGING.get("logging_cfg", {})
-            logging.basicConfig(stream=sys.stdout, **logging_cfg)
-        elif LOGGING["package"] == "log-schema":
-            import log_schema
-
-            pipeline_name = LOGGING.get("pipeline_name", "AIND Ephys Pipeline")
-            acquisition_name = LOGGING.get("acquisition_name", "unknown")
-
-            config = LOGGING.get("logging_cfg")
-            if config is not None and len(config) == 0:
-                config = None
-            log_schema.setup_logging(
-                config=config,
-                model={
-                    "pipeline_name": pipeline_name,
-                    "acquisition_name": acquisition_name,
-                    "process_name": "Visualization"
-                }
-            )
+    logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
     logging.info("Begin processing...", extra={"event_type": "stage_start"})
 
@@ -124,6 +161,7 @@ def run() -> None:
     datetime_start_visualization = datetime.now()
 
     postprocessed_folder = data_folder
+    analyzers = {p.rstrip("/").rsplit("/", 1)[-1]: p.rstrip("/") for p in cli_args.postprocessed}
     preprocessed_folder = data_folder
     curation_folder = data_folder
     spikesorted_folder = data_folder
@@ -137,11 +175,12 @@ def run() -> None:
     else:
         logging.info(f"Figpack disabled - FIGPACK_API_KEY not found. Skipping visualization")
 
-    # Retrieve recording_names from preprocessed folders
+    # Retrieve recording_names from the preprocessed recordings (preprocessed_<recording>.json, lazy: they refer to
+    # the raw data, so the preprocessed traces are not staged)
     recording_names = [
-        "_".join(p.name.split("_")[1:])
+        "_".join(p.stem.split("_")[1:])
         for p in map(Path, cli_args.preprocessed)
-        if p.is_dir() and "preprocessed_" in p.name
+        if p.suffix in (".json", ".pkl") and p.name.startswith("preprocessed_")
     ]
 
     job_json_files = [p for p in map(Path, cli_args.job) if p.suffix == ".json" and "job" in p.name]
@@ -165,8 +204,11 @@ def run() -> None:
         datetime_start_visualization = datetime.now()
         visualization_output = {}
 
-        recording_folder = preprocessed_folder / f"preprocessed_{recording_name}"
-        analyzer_zarr_folder = postprocessed_folder / f"postprocessed_{recording_name}.zarr"
+        recording_file = preprocessed_folder / f"preprocessed_{recording_name}.json"
+        if not recording_file.is_file():
+            recording_file = preprocessed_folder / f"preprocessed_{recording_name}.pkl"
+        # the analyzer is read in place from its location (S3 URI or path; not staged into the task)
+        analyzer_zarr_folder = analyzers.get(f"postprocessed_{recording_name}.zarr")
         preprocessedviz_file_json = preprocessed_folder / f"preprocessedviz_{recording_name}.json"
         preprocessedviz_file_pkl = preprocessed_folder / f"preprocessedviz_{recording_name}.pkl"
         unit_labels_file = curation_folder / f"unit_labels_{recording_name}.csv"
@@ -208,29 +250,30 @@ def run() -> None:
         # use spike locations
         analyzer_folder = None
         analyzer = None
-        if analyzer_zarr_folder.is_dir():
+        if analyzer_zarr_folder is not None:
             analyzer_folder = analyzer_zarr_folder
         motion_is_available = motion_folder.is_dir()
 
         if analyzer_folder is not None:
             try:
-                # here recording_folder MUST exist
-                assert recording_folder.is_dir(), f"Recording folder {recording_folder} does not exist"
-                recording = si.load(recording_folder)
-                analyzer = si.load(analyzer_folder, load_extensions=False)
+                # the preprocessed recording (lazy, from the raw data) MUST exist
+                assert recording_file.is_file(), f"Preprocessed recording {recording_file} does not exist"
+                recording = exit_codes.retry_transient(si.load, recording_file, base_folder=preprocessed_folder)
+                analyzer = exit_codes.retry_transient(si.load, analyzer_folder, load_extensions=False)
                 if skip_times:
                     recording.reset_times()
                 if analyzer.has_extension("spike_locations"):
                     logging.info(f"\tVisualizing drift maps using spike sorted data")
                     spike_locations_available = True
             except Exception as e:
+                exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                 logging.info(f"\tCould not load sorting analyzer or recording for {recording_name}.")
 
         # if spike locations are not available, detect and localize peaks
         if not spike_locations_available:
             if motion_is_available:
                 drift_data = preprocessing_visualization_data[recording_name]["drift"]
-                recording = si.load(drift_data["recording"], base_folder=preprocessed_folder)
+                recording = exit_codes.retry_transient(si.load, drift_data["recording"], base_folder=preprocessed_folder)
                 if skip_times:
                     recording.reset_times()
 
@@ -251,7 +294,7 @@ def run() -> None:
                 # locally_exclusive + pipeline steps LocalizeCenterOfMass + PeakToPeakFeature
                 drift_data = preprocessing_visualization_data[recording_name]["drift"]
                 try:
-                    recording = si.load(drift_data["recording"], base_folder=preprocessed_folder)
+                    recording = exit_codes.retry_transient(si.load, drift_data["recording"], base_folder=preprocessed_folder)
                     if skip_times:
                         recording.reset_times()
 
@@ -279,6 +322,7 @@ def run() -> None:
                         logging.info("\t\tNo peaks detected. Skipping drift map")
                         skip_drift = True
                 except Exception as e:
+                    exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                     logging.info(f"\t\tCould not load drift recording. Skipping")
                     skip_drift = True
 
@@ -397,10 +441,11 @@ def run() -> None:
         recording_full_loaded = {}
         for layer, rec_dict in recording_full_dict.items():
             try:
-                rec = si.load(rec_dict, base_folder=data_folder)
+                rec = exit_codes.retry_transient(si.load, rec_dict, base_folder=data_folder)
                 if skip_times:
                     rec.reset_times()
             except Exception as e:
+                exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                 logging.info(f"\t\tCould not load full layer {layer}.\nError:\n{e}")
                 continue
             chunk = si.get_random_data_chunks(rec)
@@ -417,10 +462,11 @@ def run() -> None:
             recording_proc_loaded = {}
             for layer, rec_dict in recording_proc_dict.items():
                 try:
-                    rec = si.load(rec_dict, base_folder=data_folder)
+                    rec = exit_codes.retry_transient(si.load, rec_dict, base_folder=data_folder)
                     if skip_times:
                         rec.reset_times()
                 except Exception as e:
+                    exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                     logging.info(f"\t\tCould not load processed layer {layer}.\nError:\n{e}")
                     continue
                 chunk = si.get_random_data_chunks(rec)
@@ -501,6 +547,7 @@ def run() -> None:
                     )
                     timeseries_tab_items.append(v_item)
                 except Exception as e:
+                    exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
                     logging.info(
                         f"\t\tError plotting traces with Figpack for "
                         f"{recording_name} - {segment_index} - {time_range}."
@@ -557,6 +604,7 @@ def run() -> None:
             logging.info(f"\n{url}\n")
             visualization_output["timeseries"] = url
         except Exception as e:
+            exit_codes.raise_if_retryable(e, transient=False)   # out of memory: fail the task so Nextflow retries it (a Figpack outage does not)
             logging.info(f"Figpack plotting resulted in an error:\n\t{e}")
 
         if analyzer is not None and len(analyzer.unit_ids) > 0:
@@ -656,6 +704,7 @@ def run() -> None:
                     logging.info(f"\n{url}\n")
                     visualization_output["sorting_summary"] = url
                 except Exception as e:
+                    exit_codes.raise_if_retryable(e, transient=False)   # out of memory: fail the task so Nextflow retries it (a Figpack outage does not)
                     logging.info(f"\tFigpack plotting resulted in an error:\n\t{e}")
             else:
                 logging.info(f"\tSkipping sorting summary visualization for {recording_name}. No items to display.")
@@ -683,8 +732,7 @@ def run() -> None:
             name="Ephys visualization",
             experimenters=["AIND Pipeline"],
             code=Code(
-                url=URL,
-                version=VERSION, # either release or git commit
+                url=cli_args.pipeline_url,
                 parameters=visualization_params
             ),
             start_date_time=datetime_start_visualization,
@@ -705,8 +753,5 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        run()
-    except Exception:
-        logging.exception("Pipeline stage failed", extra={"event_type": "stage_error"})
-        raise
+    # the failure becomes the exit code that tells Nextflow whether to retry (bin/exit_codes.py, conf/base.config)
+    exit_codes.run(run)

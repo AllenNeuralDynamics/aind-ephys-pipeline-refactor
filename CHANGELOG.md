@@ -1,4 +1,4 @@
-# AllenNeuralDynamics/aind-ephys-pipeline: Changelog
+# AllenNeuralDynamics/aind-ephys-pipeline-refactor: Changelog
 
 All notable changes to the pipeline are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
@@ -9,40 +9,59 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
 ### Changed
 
 - The pipeline follows the [nf-core](https://nf-co.re/) layout at the repository root: `main.nf`, `nextflow.config`,
-  `nextflow_schema.json`, `conf/base.config`, `workflows/aind_ephys.nf`, `subworkflows/local/` (`spikesort`,
-  `utils_aind_ephys`) and one process per `modules/local/<tool>/<step>/main.nf` (e.g. `EPHYS_PREPROCESSING`,
+  `nextflow_schema.json`, `conf/base.config`, `workflows/aind_ephys.nf`, `subworkflows/local/spikesort` and one
+  process per `modules/local/<tool>/<step>/main.nf` (e.g. `EPHYS_PREPROCESSING`,
   `KILOSORT4_SPIKESORT`, `NWB_UNITS`). Run it with `nextflow run main.nf` or
-  `nextflow run AllenNeuralDynamics/aind-ephys-pipeline -r <version>`.
-- The code of each step is a script in `bin/` (`bin/<step>.py`), copied from its repository's `run_capsule.py` at a
-  pinned commit; a header records the repository, commit and licence. Each module declares its inputs, which
+  `nextflow run AllenNeuralDynamics/aind-ephys-pipeline-refactor -r <version>`.
+- The code of each step is a script in `bin/` (`bin/<step>.py`), part of this pipeline; its header carries the
+  licence. Each module declares its inputs, which
   Nextflow stages into the task directory under their own names, and passes them to the script as arguments
   (`--session`, `--job`, `--preprocessed`, ...); outputs are written there and declared as named emits. Per-job steps
   carry a `meta` map (`[id: job_<n>]`) and are joined by it, so each task receives only its own recording's files.
   Tasks no longer clone the step repositories at run time.
 - A single `nextflow.config` holds every parameter with its default (pipeline options and step parameters) and the
-  profiles; `nextflow_schema.json` describes and validates every parameter when the pipeline starts.
-- Input is given with `--ecephys_path` (else `--ecephys_url`, else `DATA_PATH`). Results go to the pipeline's
+  profiles; `nextflow_schema.json` describes every parameter, and nf-schema's `validateParameters()` checks them when
+  the pipeline starts (an unknown parameter stops the run).
+- Parameters are passed to the steps as command-line flags: each module passes its step section's values to its
+  script, one flag per value named like the parameter inside its section
+  (`params.spikesorting.kilosort4.sorter.batch_size` -> `spikesort_kilosort4.py --sorter.batch_size 60000`), and
+  the script rebuilds the parameter dictionary it uses from them. This replaces the parameter file
+  (`full_params.json`, built by `subworkflows/local/utils_aind_ephys`) that every step read with `--params`.
+- The input is a sample sheet, `--input samplesheet.csv` (validated with nf-schema against
+  `assets/schema_input.json`): one row per stream, `id,format,path,stream,start,end`, for four formats. AIND Zarr
+  streams (`s3://…/ecephys_compressed/*.zarr`) are read in place on S3; SpikeGLX, Open Ephys and NWB rows are
+  converted once (new `EPHYS_CONVERT` step, `bin/convert_to_zarr.py`) to a compressed Zarr in the work directory that
+  every following step reads in place. Each row is sliced to its interval. One format and one session per run, each
+  stream once; only the session's metadata JSON files are staged.
+- No job dispatch step: preprocessing opens each row and splits it into one job per recording segment and shank
+  (`bin/recording_jobs.py`), writing a `job_<recording>.json` description of each; every following step runs per job
+  in parallel. `job_dispatch.split_segments` / `split_groups` / `skip_timestamps_check` are now
+  `preprocessing.split_segments` / `split_groups` / `skip_timestamps_check`. Results go to the pipeline's
   `outputDir` (`RESULTS_PATH`, or `-output-dir <dir>`; one is required), published with Nextflow workflow outputs
   (`publish:` / `output {}` in `main.nf`) instead of per-process `publishDir`.
 - `-params-file` is merged over the defaults: a parameter file only needs the values to change. A postprocessing
   extension is switched off by setting it to `null` (`random_spikes` and `templates` are required).
-- Step parameters can be overridden with dotted parameters (`--preprocessing.filter_type bandpass`) or packed into
-  `--extra_params`; the legacy `--<step>_args` strings still work.
-- The pipeline version is `manifest.version` in `nextflow.config`; the container tag defaults to it unless
-  `--container_tag` or `CONTAINER_TAG` is set. The image of every process is set in one place, the `CONTAINERS`
+- Step parameters are overridden like any Nextflow parameter: dotted parameters (`--preprocessing.filter_type
+  bandpass`) or `-params-file`.
+- The pipeline version is `manifest.version` in `nextflow.config`, and the container images are tagged with it. The
+  image of every process is set in one place, the `CONTAINERS`
   section of `nextflow.config`, instead of in each module.
 - Exactly one compute label per process (`process_cpu`, `process_gpu`) in `conf/base.config`, with CPUs and memory
-  sized per step and capped by `--max_cpus`, `--max_memory` and `--max_time`.
+  sized per step. Each step that runs parallel jobs is given its task's CPUs as an argument (`--n-jobs ${task.cpus}`)
+  instead of the `N_JOBS_EXT` environment variable; the results collector gets the pipeline URL and version as
+  `--pipeline-url` / `--pipeline-version` instead of `PIPELINE_URL` / `PIPELINE_VERSION`. The modules no longer
+  export `CODE_REPO` / `CODE_VERSION`; the steps record this pipeline's repository (`--pipeline-url`) as the code of
+  their processing metadata, with no code version.
 - GPU isolation: only the GPU sorters (Kilosort2.5, Kilosort4, DARTsort) get a GPU, and they stop with an error if
-  none is visible (`nvidia-smi` check) instead of falling back to the CPU. `--gpu_id` pins them to one device.
+  none is visible (`nvidia-smi` check) instead of falling back to the CPU.
 - Tasks killed for lack of memory or time (exit codes 130-145, 104, 175) are retried twice with more memory and
   time.
 - Profiles: `docker`, `apptainer` and `singularity` (local executor). Site settings are added with
   `-c site.config` on top of the pipeline configuration.
 - Each container image is built from a `Dockerfile` and an `environment.yml` with exact package locks in
   `modules/local/<tool>/` (`ephys`, `kilosort25`, `kilosort4`, `dartsort`, `nwb`); base images are pinned by digest.
-- `provenance.json` records the pipeline version, the repository and commit of every vendored step and the
-  effective parameters.
+  `fsspec` is added to the base image (needed by `s3fs` to read the Zarr streams from S3).
+- `provenance.json` records the pipeline version, the sorter, the command line and the parameters of the run.
 - `export_default_params.py` moved from `scripts/` to `tests/`.
 - The documentation is now `README.md`, `docs/usage.md`, `docs/output.md` and this changelog.
 
@@ -55,8 +74,64 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
 - With Docker (incl. AWS Batch) every task gets a 16 GB `/dev/shm` and `--memory-swappiness 20`; the GPU check runs
   only where `nvidia-smi` is installed (it runs inside the container on AWS Batch).
 
+- Data movement and the wrap-up use Nextflow's own features instead of the Code Ocean "results asset":
+  - each job's analyzer is passed to curation, visualization, QC and NWB units by its location and read in place (only
+    the arrays a step uses), instead of being copied into every task; visualization and QC receive the preprocessed
+    recording's description only, not the preprocessed traces;
+  - every job's results are published by the workflow outputs as soon as its task finishes, renamed into the results
+    layout (`preprocessed/`, `spikesorted/`, `postprocessed/`, `curated/`), instead of being copied through one final
+    task;
+  - converted SpikeGLX / Open Ephys / NWB streams are written once to `<outputDir>/raw` (`storeDir`), where the
+    analyzers keep referring to them; a re-run skips the conversion;
+  - the results collector is replaced by `EPHYS_METADATA` (`bin/aind_metadata.py`), which writes `processing.json`,
+    `data_description.json`, `visualization_output.json` and the session metadata files from small JSON files only;
+    every step's data-process record reaches it through a `data_process` topic channel;
+  - curation saves the curated sorting (`curated/<recording>`, unit labels as properties, `curation.json`); the
+    published analyzer is no longer modified to carry the labels;
+  - the LFP is computed per sample sheet row in parallel (`NWB_LFP`, `bin/nwb_lfp.py`), and `NWB_ECEPHYS` writes it;
+    `NWB_UNITS` reads each job's analyzer in place and its unit labels, no longer the collected results.
+- Every staged file name is quoted on the command line (AIND recording names contain spaces).
+- Exit codes drive Nextflow's retries (as in spirpinias/zarrlazyread): every step exits through
+  `bin/exit_codes.py`, which turns its failure into 137 (out of memory), 75 (transient S3 / network error), 65 (bad
+  input) or 1 (anything else); the S3 openings of recordings, analyzers and Zarr streams are retried in place with
+  backoff; handlers that carry on after a failure (skip a recording, write mock results) let out-of-memory and S3
+  errors through. `conf/base.config` retries 130-145 (not 135), 75, 104, 175-177 and a killed container (no exit
+  code) up to 3 times with more memory and time, stops at once when the container image cannot be pulled, and
+  otherwise lets running tasks finish and stops.
+- Target Nextflow version: 25.10.4 (`manifest.nextflowVersion = '>=25.10.4'`); verified under its default (v1) and
+  strict (v2) parsers.
+
 ### Removed
 
+- The results collector (`EPHYS_RESULTSCOLLECTOR`, `bin/results_collector.py`): its file copying, path rewriting and
+  `ecephys_session` replacement, and `results_collector.pipeline_data_path`. QC's unused
+  `qc_<recording>_data_description.json` output.
+- The parameter plumbing: `buildFullParams` and its helpers (`subworkflows/local/utils_aind_ephys`), the
+  `full_params.json` parameter file and the `--params` argument of every step; `--extra_params` and the legacy
+  `--<step>_args` / `--visualization_kwargs` strings; `--runmode` (set its few parameters instead, see
+  docs/usage.md); `spikesorting.sorter` (use `--sorter`); the `logging` section and the log-schema option (every
+  step logs to stdout).
+- Parameters that could not be passed as single values or had no effect: `preprocessing.custom_preprocessing_pipeline`
+  and the empty keyword maps (`motion_correction.*_kwargs`, SpykingCircus2 `method_kwargs` / `pipeline_kwargs` /
+  `job_kwargs`, Lupin `preprocessing_dict` / `job_kwargs`; the scripts use `{}` as before), the postprocessing
+  extensions without parameters (`templates`, `spike_amplitudes`, `amplitude_scalings`, `valid_unit_periods`; always
+  computed), `nwb_ecephys.lfp.*` (never read), `quality_control.pipeline_data_path` (never read),
+  `results_collector.pipeline_results_path` (the module passes `outputDir`), and the DARTsort sorter values the
+  script always overwrote (`matching_threshold`, `initial_threshold`, `subsampling_presence`, `postprocessing`,
+  `n_jobs_small`).
+- `--ecephys_path` (replaced by `--input`), the job dispatch step (`EPHYS_JOBDISPATCH`, `bin/job_dispatch.py`,
+  `bin/job_dispatch_get_max_recording_duration_min.py` and the max-duration log line), the session scan, the
+  `spikeinterface` input format with `job_dispatch.spikeinterface_info`,
+  `job_dispatch.multi_session`, `job_dispatch.debug` / `debug_duration` (use a row's `start` / `end`), and the
+  local tests for the removed formats (`tests/test_pipeline_local_si.sh`, `tests/test_pipeline_local_nwb.sh`).
+  Quality control's behaviour-event metrics are skipped (they need the session's `behavior/` folder, which is not
+  staged).
+- Pipeline options: `--ecephys_url` and the `DATA_PATH` environment variable (the input is `--ecephys_path`),
+  `--container_tag` and the `CONTAINER_TAG` environment variable (images are tagged with the pipeline version),
+  `--n_jobs` (each step uses its task's CPUs), `--pipeline_version` (also gone from `full_params.json` and the
+  test parameter files), `--pass_pipeline_paths` (`results_collector.pipeline_results_path` is always filled in
+  with `outputDir`; `pipeline_data_path` is only set from the step parameters), and the compute options
+  `--max_cpus`, `--max_memory`, `--max_time` (no `resourceLimits`) and `--gpu_id`.
 - The `extra_installs` parameter: nothing is installed while the pipeline runs; every package is in the images'
   `environment.yml` locks. `mtscomp` (reader of compressed SpikeGLX `.cbin` data) is added to the base and NWB
   images, which read the raw data.
