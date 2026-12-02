@@ -19,7 +19,7 @@ Apptainer or Singularity.
 4. Postprocessing: duplicate unit removal, waveforms, templates, amplitudes, locations, PCs, correlograms, template and quality metrics ([`aind-ephys-postprocessing`](https://github.com/AllenNeuralDynamics/aind-ephys-postprocessing))
 5. Curation: quality-metric thresholds, UnitRefine and Bombcell unit classification, SLAy merge suggestions ([`aind-ephys-curation`](https://github.com/AllenNeuralDynamics/aind-ephys-curation))
 6. Visualization: timeseries snippets, drift maps, motion plots and interactive sorting summaries ([`aind-ephys-visualization`](https://github.com/AllenNeuralDynamics/aind-ephys-visualization))
-7. Results collection: gather the per-job outputs into the final layout ([`aind-ephys-results-collector`](https://github.com/AllenNeuralDynamics/aind-ephys-results-collector))
+7. AIND metadata: processing.json, data_description.json and the visualization links, from small JSON files ([`aind-ephys-results-collector`](https://github.com/AllenNeuralDynamics/aind-ephys-results-collector)); every job's results are published as soon as they are ready
 8. Quality control per job ([`aind-ephys-processing-qc`](https://github.com/AllenNeuralDynamics/aind-ephys-processing-qc))
 9. Quality control collection ([`aind-ephys-qc-collector`](https://github.com/AllenNeuralDynamics/aind-ephys-qc-collector))
 10. NWB ecephys export: session metadata, raw and/or LFP data ([`aind-ecephys-nwb`](https://github.com/AllenNeuralDynamics/aind-ecephys-nwb))
@@ -38,7 +38,7 @@ flowchart LR
         prep["1. Input / conversion<br/>2. Preprocessing"]
         sort["3. Spike sorting<br/>(KS2.5 / KS4 / SC2 / Lupin / DARTsort)"]
         post["4. Postprocessing<br/>5. Curation<br/>6. Visualization"]
-        final["7. Results collection<br/>8-9. Quality control<br/>10-11. NWB export"]
+        final["7. AIND metadata<br/>8-9. Quality control<br/>10-11. NWB export"]
 
         prep --> sort --> post --> final
     end
@@ -62,7 +62,7 @@ flowchart LR
 ## Usage
 
 > [!NOTE]
-> The pipeline needs [Nextflow](https://www.nextflow.io/docs/latest/install.html) 25.10 or newer and a
+> The pipeline needs [Nextflow](https://www.nextflow.io/docs/latest/install.html) 25.10.4 or newer and a
 > container runtime (Docker, Apptainer or Singularity). The Kilosort2.5, Kilosort4 and DARTsort sorters need an
 > NVIDIA GPU.
 

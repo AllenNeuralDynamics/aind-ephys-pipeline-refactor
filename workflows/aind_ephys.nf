@@ -1,16 +1,21 @@
 //
 // AIND ephys pipeline: [conversion ->] preprocessing (split per segment and shank) -> per shank, in parallel:
-// spike sorting -> postprocessing -> curation -> visualization -> QC; then results collection, NWB export, provenance
+// spike sorting -> postprocessing -> curation -> visualization -> QC, each job's results published as they are ready;
+// per row: the LFP; then the session-level AIND metadata, QC collection, NWB export
+//
+// Data movement: Zarr data (raw streams, analyzers, LFP) is read in place by URI, never staged; small files (JSON,
+// CSV) are staged; results are published by the workflow outputs (main.nf) as each task finishes
 //
 include { EPHYS_CONVERT          } from '../modules/local/ephys/convert'
 include { EPHYS_PREPROCESSING    } from '../modules/local/ephys/preprocessing'
 include { EPHYS_POSTPROCESSING   } from '../modules/local/ephys/postprocessing'
 include { EPHYS_CURATION         } from '../modules/local/ephys/curation'
 include { EPHYS_VISUALIZATION    } from '../modules/local/ephys/visualization'
-include { EPHYS_RESULTSCOLLECTOR } from '../modules/local/ephys/resultscollector'
+include { EPHYS_METADATA         } from '../modules/local/ephys/metadata'
 include { EPHYS_QUALITYCONTROL   } from '../modules/local/ephys/qualitycontrol'
 include { EPHYS_QCCOLLECTOR      } from '../modules/local/ephys/qccollector'
 include { EPHYS_PROVENANCE       } from '../modules/local/ephys/provenance'
+include { NWB_LFP                } from '../modules/local/nwb/lfp'
 include { NWB_ECEPHYS            } from '../modules/local/nwb/ecephys'
 include { NWB_UNITS              } from '../modules/local/nwb/units'
 include { SPIKESORT              } from '../subworkflows/local/spikesort'
@@ -97,6 +102,11 @@ workflow AIND_EPHYS {
     def pre = EPHYS_PREPROCESSING.out
     def ch_jobs          = byRecording( pre.jobs, pre.jobs, 'job_' )
     def ch_preprocessed  = byRecording( pre.jobs, pre.preprocessed, 'preprocessed_' )
+    // only the preprocessed recording's description (lazy, refers to the raw data), for the steps that read parts of
+    // it (visualization, QC); sorting and postprocessing get the preprocessed traces folder too
+    def ch_preprocessed_json = ch_preprocessed.map { meta, files ->
+        [ meta, [files].flatten().findAll { f -> f.name.endsWith('.json') || f.name.endsWith('.pkl') } ]
+    }
     def ch_binary        = byRecording( pre.jobs, pre.binary, 'binary_' )
     def ch_motion        = byRecording( pre.jobs, pre.motion, 'motion_' )
     def ch_viz           = byRecording( pre.jobs, pre.viz, 'preprocessedviz_' )
@@ -122,47 +132,31 @@ workflow AIND_EPHYS {
         ch_session
     )
 
-    // Curation (one task per job)
-    EPHYS_CURATION ( EPHYS_POSTPROCESSING.out.postprocessed )
+    // Each job's analyzer, passed on by its location (S3 URI on AWS Batch): the following steps read only the arrays
+    // they use instead of staging the whole analyzer
+    def ch_analyzer = EPHYS_POSTPROCESSING.out.postprocessed.map { meta, analyzer -> [ meta, analyzer.toUriString() ] }
+
+    // Curation (one task per job): unit labels and the curated sorting
+    EPHYS_CURATION ( ch_analyzer )
 
     // Visualization (one task per job)
     EPHYS_VISUALIZATION (
         ch_jobs
-            .join( ch_preprocessed, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_preprocessed_json, failOnMismatch: true, failOnDuplicate: true )
             .join( ch_viz, failOnMismatch: true, failOnDuplicate: true )
             .join( ch_motion, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_POSTPROCESSING.out.postprocessed, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_analyzer, failOnMismatch: true, failOnDuplicate: true )
             .join( EPHYS_CURATION.out.unit_labels, failOnMismatch: true, failOnDuplicate: true )
             .join( SPIKESORT.out.data_process, failOnMismatch: true, failOnDuplicate: true ),
         ch_session
     )
 
-    // Results collection: the files of every job (an empty list when a step produced none)
-    def ch_data_process = ch_pre_process
-        .mix( SPIKESORT.out.data_process, EPHYS_POSTPROCESSING.out.data_process,
-              EPHYS_CURATION.out.data_process, EPHYS_VISUALIZATION.out.data_process )
-    EPHYS_RESULTSCOLLECTOR (
-        ch_session,
-        ch_all_jobs,
-        ch_preprocessed.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        ch_binary.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        ch_motion.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        SPIKESORT.out.spikesorted.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        SPIKESORT.out.motion.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        EPHYS_POSTPROCESSING.out.postprocessed.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        EPHYS_CURATION.out.curation.mix( EPHYS_CURATION.out.unit_labels )
-            .map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        EPHYS_VISUALIZATION.out.visualization.map { _meta, files -> files }.flatten().collect().ifEmpty([]),
-        ch_data_process.map { _meta, files -> files }.flatten().collect().ifEmpty([])
-    )
-    def ch_collected = EPHYS_RESULTSCOLLECTOR.out.collected.collect()
-
     // Quality control (one task per job): starts as soon as this job's steps are done, from its own outputs
     EPHYS_QUALITYCONTROL (
         ch_jobs
-            .join( ch_preprocessed, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_preprocessed_json, failOnMismatch: true, failOnDuplicate: true )
             .join( ch_motion, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_POSTPROCESSING.out.postprocessed, failOnMismatch: true, failOnDuplicate: true )
+            .join( ch_analyzer, failOnMismatch: true, failOnDuplicate: true )
             .join( SPIKESORT.out.motion, failOnMismatch: true, failOnDuplicate: true )
             .join( EPHYS_CURATION.out.curation, failOnMismatch: true, failOnDuplicate: true )
             .join( EPHYS_CURATION.out.unit_labels, failOnMismatch: true, failOnDuplicate: true )
@@ -171,27 +165,51 @@ workflow AIND_EPHYS {
         ch_session
     )
 
-    // Quality control collection
+    // Session-level AIND metadata, from small JSON files only: every step's data process (the data_process topic),
+    // the visualization links, the job files and the session metadata
+    EPHYS_METADATA (
+        ch_session,
+        ch_all_jobs,
+        channel.topic('data_process').flatMap { _meta, files -> [files].flatten() }.collect().ifEmpty([]),
+        EPHYS_VISUALIZATION.out.visualization.flatMap { _meta, files -> [files].flatten() }.collect().ifEmpty([])
+    )
+
+    // Quality control collection: one quality_control.json
     EPHYS_QCCOLLECTOR (
         EPHYS_QUALITYCONTROL.out.json.collect(),
         EPHYS_QUALITYCONTROL.out.figures.collect()
     )
 
-    // NWB: raw/LFP data, then the sorted units added to it
-    NWB_ECEPHYS ( ch_session, ch_all_jobs )
+    // NWB: the LFP per row in parallel (alongside sorting), one NWB file per block/segment, then the units added from
+    // each job's analyzer (read in place) and curation labels
+    def ch_lfp = channel.value([])
+    if( params.nwb_ecephys.write_lfp ) {
+        NWB_LFP ( pre.jobs )
+        ch_lfp = NWB_LFP.out.lfp.flatMap { _meta, zarrs -> [zarrs].flatten() }.map { zarr -> zarr.toUriString() }.collect()
+    }
+    NWB_ECEPHYS ( ch_session, ch_all_jobs, ch_lfp )
     NWB_UNITS (
         ch_session,
         ch_all_jobs,
-        ch_collected,
+        ch_analyzer.map { _meta, analyzer -> analyzer }.collect(),
+        EPHYS_CURATION.out.unit_labels.flatMap { _meta, files -> [files].flatten() }.collect().ifEmpty([]),
         NWB_ECEPHYS.out.nwb.flatten().collect()
     )
 
     emit:
-    // published by main.nf into outputDir
-    results = EPHYS_PROVENANCE.out.provenance
-        .mix( EPHYS_RESULTSCOLLECTOR.out.collected, EPHYS_RESULTSCOLLECTOR.out.metadata,
-              EPHYS_QCCOLLECTOR.out.json, EPHYS_QCCOLLECTOR.out.figures )
-    nwb     = NWB_UNITS.out.nwb.mix( NWB_UNITS.out.error )
+    // published by main.nf into outputDir, each job's files as soon as they exist (converted streams are already in
+    // <outputDir>/raw, written there by EPHYS_CONVERT's storeDir)
+    preprocessed      = ch_preprocessed.flatMap { meta, files ->
+        [files].flatten().findAll { f -> f.name.endsWith('.json') || f.name.endsWith('.pkl') }.collect { f -> [ meta, f ] }
+    }
+    motion            = ch_motion.flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
+    spikesorted       = SPIKESORT.out.spikesorted.filter { _meta, sorted -> !sorted.resolve('error.txt').exists() }
+    spikesorted_motion = SPIKESORT.out.motion.flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
+    postprocessed     = EPHYS_POSTPROCESSING.out.postprocessed
+    curated           = EPHYS_CURATION.out.curated.flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
+    results           = EPHYS_PROVENANCE.out.provenance
+        .mix( EPHYS_METADATA.out.metadata, EPHYS_QCCOLLECTOR.out.json, EPHYS_QCCOLLECTOR.out.figures )
+    nwb               = NWB_UNITS.out.nwb.mix( NWB_UNITS.out.error )
 }
 
 //

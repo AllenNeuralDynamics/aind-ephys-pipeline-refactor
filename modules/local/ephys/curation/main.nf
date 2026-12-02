@@ -4,14 +4,15 @@ process EPHYS_CURATION {
     label 'process_cpu'
 
     input:
-    tuple val(meta), path(postprocessed)
+    tuple val(meta), val(postprocessed)   // the analyzer's location (read in place, not staged)
 
     output:
     tuple val(meta), path('unit_labels_*.csv', arity: '0..*'), emit: unit_labels
     tuple val(meta), path('curation_*.json', arity: '0..*'), emit: curation
+    tuple val(meta), path('curated_*', type: 'dir', arity: '0..*'), emit: curated   // curated sorting + curation.json
     tuple val(meta), path('unit_merges_*.json', arity: '0..*'), emit: merges
     tuple val(meta), path('{qc_*.npy,unit_classifier_*.csv}', arity: '0..*'), emit: mock
-    tuple val(meta), path('data_process_curation_*.json', arity: '0..*'), emit: data_process
+    tuple val(meta), path('data_process_curation_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA
 
     script:
     """
@@ -20,7 +21,7 @@ process EPHYS_CURATION {
 
     echo "[${task.tag}] running curation.py..."
     curation.py \\
-        --postprocessed ${postprocessed} \\
+        --postprocessed '${postprocessed}' \\
         --n-jobs ${task.cpus} \\
         --pipeline-url ${workflow.manifest.homePage} \\
         --job_kwargs.chunk_duration '${params.curation.job_kwargs.chunk_duration}' \\
@@ -78,6 +79,7 @@ process EPHYS_CURATION {
 
     stub:
     """
-    touch "unit_labels_${meta.id}.csv" "curation_${meta.id}.json" "unit_merges_${meta.id}.json" "data_process_curation_${meta.id}.json"
+    mkdir "curated_${meta.id}"
+    touch "curated_${meta.id}/curation.json" "unit_labels_${meta.id}.csv" "curation_${meta.id}.json" "unit_merges_${meta.id}.json" "data_process_curation_${meta.id}.json"
     """
 }

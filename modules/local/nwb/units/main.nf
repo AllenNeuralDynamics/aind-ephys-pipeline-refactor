@@ -1,4 +1,4 @@
-// Add sorted units to the NWB files (aind-units-nwb)
+// Add the sorted units to the NWB files (aind-units-nwb), from each job's analyzer (read in place) and curation labels
 process NWB_UNITS {
     tag 'nwb-units'
     label 'process_cpu'
@@ -6,7 +6,8 @@ process NWB_UNITS {
     input:
     path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
     path jobs
-    path collected
+    val postprocessed                             // every job's analyzer location (read in place, not staged)
+    path unit_labels                              // every job's unit_labels_<recording>.csv
     path nwb, stageAs: 'nwb_ecephys/*'
 
     output:
@@ -14,6 +15,8 @@ process NWB_UNITS {
     path 'error.txt', arity: '0..*', emit: error
 
     script:
+    def postprocessed_arg = postprocessed ? "--postprocessed ${[postprocessed].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def unit_labels_arg = unit_labels ? "--unit-labels ${[unit_labels].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
     """
     #!/usr/bin/env bash
     set -e
@@ -21,9 +24,11 @@ process NWB_UNITS {
     echo "[${task.tag}] running nwb_units.py..."
     nwb_units.py \\
         --session ecephys_session \\
-        --job ${jobs} \\
-        --collected ${collected} \\
-        --nwb ${nwb} \\
+        --job ${[jobs].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        ${postprocessed_arg} \\
+        ${unit_labels_arg} \\
+        --sorter '${params.sorter}' \\
+        --nwb ${[nwb].flatten().collect { f -> "'${f}'" }.join(' ')} \\
         --stub '${params.nwb_units.stub}' \\
         --stub_units '${params.nwb_units.stub_units}'
 

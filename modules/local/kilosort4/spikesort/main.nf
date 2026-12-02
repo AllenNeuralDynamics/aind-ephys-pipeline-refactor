@@ -9,17 +9,17 @@ process KILOSORT4_SPIKESORT {
     output:
     tuple val(meta), path('spikesorted_*', arity: '1'), emit: spikesorted
     tuple val(meta), path('spikesortedmotion_*', arity: '0..*'), emit: motion
-    tuple val(meta), path('data_process_spikesorting_*.json', arity: '0..*'), emit: data_process
+    tuple val(meta), path('data_process_spikesorting_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA
 
     script:
-    def binary_arg = binary ? "--binary ${[binary].flatten().join(' ')}" : ''
+    def binary_arg = binary ? "--binary ${[binary].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
     """
     #!/usr/bin/env bash
     set -e
 
     echo "[${task.tag}] running spikesort_kilosort4.py..."
     spikesort_kilosort4.py \\
-        --preprocessed ${preprocessed} \\
+        --preprocessed ${[preprocessed].flatten().collect { f -> "'${f}'" }.join(' ')} \\
         ${binary_arg} \\
         --n-jobs ${task.cpus} \\
         --pipeline-url ${workflow.manifest.homePage} \\

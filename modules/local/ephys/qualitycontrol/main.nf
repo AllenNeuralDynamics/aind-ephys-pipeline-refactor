@@ -5,24 +5,24 @@ process EPHYS_QUALITYCONTROL {
 
     input:
     // this job's own outputs (one recording), joined by meta
-    tuple val(meta), path(job), path(preprocessed), path(motion), path(postprocessed), path(spikesorted_motion),
+    tuple val(meta), path(job), path(preprocessed), path(motion), val(postprocessed), path(spikesorted_motion),
           path(curation), path(unit_labels), path(visualization), path(data_process)
     path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
 
     output:
     path 'quality_control_*.json', emit: json
     path 'quality_control_*', type: 'dir', emit: figures
-    path 'qc_*_data_description.json', arity: '0..*', emit: data_description
 
     script:
-    def preprocessed_arg = preprocessed ? "--preprocessed ${[preprocessed].flatten().join(' ')}" : ''
-    def motion_arg = motion ? "--motion ${[motion].flatten().join(' ')}" : ''
-    def postprocessed_arg = postprocessed ? "--postprocessed ${[postprocessed].flatten().join(' ')}" : ''
-    def spikesorted_motion_arg = spikesorted_motion ? "--spikesorted-motion ${[spikesorted_motion].flatten().join(' ')}" : ''
-    def curation_arg = curation ? "--curation ${[curation].flatten().join(' ')}" : ''
-    def unit_labels_arg = unit_labels ? "--unit-labels ${[unit_labels].flatten().join(' ')}" : ''
-    def visualization_arg = visualization ? "--visualization ${[visualization].flatten().join(' ')}" : ''
-    def data_process_arg = data_process ? "--data-process ${[data_process].flatten().join(' ')}" : ''
+    def preprocessed_arg = preprocessed ? "--preprocessed ${[preprocessed].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def motion_arg = motion ? "--motion ${[motion].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    // the analyzer's location (read in place, not staged)
+    def postprocessed_arg = postprocessed ? "--postprocessed '${postprocessed}'" : ''
+    def spikesorted_motion_arg = spikesorted_motion ? "--spikesorted-motion ${[spikesorted_motion].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def curation_arg = curation ? "--curation ${[curation].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def unit_labels_arg = unit_labels ? "--unit-labels ${[unit_labels].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def visualization_arg = visualization ? "--visualization ${[visualization].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def data_process_arg = data_process ? "--data-process ${[data_process].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
     """
     #!/usr/bin/env bash
     set -e
@@ -30,7 +30,7 @@ process EPHYS_QUALITYCONTROL {
     echo "[${task.tag}] running quality_control.py..."
     quality_control.py \\
         --session ecephys_session \\
-        --job ${job} \\
+        --job ${[job].flatten().collect { f -> "'${f}'" }.join(' ')} \\
         ${preprocessed_arg} \\
         ${motion_arg} \\
         ${postprocessed_arg} \\

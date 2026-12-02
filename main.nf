@@ -22,16 +22,41 @@ workflow {
     AIND_EPHYS ( samplesheetToList(params.input, "${projectDir}/assets/schema_input.json") )
 
     publish:
-    results = AIND_EPHYS.out.results
-    nwb     = AIND_EPHYS.out.nwb
+    preprocessed       = AIND_EPHYS.out.preprocessed
+    motion             = AIND_EPHYS.out.motion
+    spikesorted        = AIND_EPHYS.out.spikesorted
+    spikesorted_motion = AIND_EPHYS.out.spikesorted_motion
+    postprocessed      = AIND_EPHYS.out.postprocessed
+    curated            = AIND_EPHYS.out.curated
+    results            = AIND_EPHYS.out.results
+    nwb                = AIND_EPHYS.out.nwb
 }
 
-// Published outputs, relative to outputDir
+// Published outputs, relative to outputDir: each job's files as soon as its task finishes, renamed from the task's file
+// names (<prefix><recording>) to the results layout; converted streams are written to raw/ by EPHYS_CONVERT (storeDir)
 output {
-    results {       // collected results, quality control, provenance.json
-        path '.'
+    preprocessed {          // preprocessed/<recording>.json: the preprocessed recording (lazy, refers to the raw data)
+        path { meta, file -> file >> "preprocessed/${meta.id}.${file.extension}" }
     }
-    nwb {           // NWB files
+    motion {                // preprocessed/motion/<recording>
+        path { meta, folder -> folder >> "preprocessed/motion/${meta.id}" }
+    }
+    spikesorted {           // spikesorted/<recording> (successful sorts)
+        path { meta, folder -> folder >> "spikesorted/${meta.id}" }
+    }
+    spikesorted_motion {    // spikesorted/motion/<recording> (sorters with their own motion correction)
+        path { meta, folder -> folder >> "spikesorted/motion/${meta.id}" }
+    }
+    postprocessed {         // postprocessed/<recording>.zarr: the sorting analyzer
+        path { meta, analyzer -> analyzer >> "postprocessed/${meta.id}.zarr" }
+    }
+    curated {               // curated/<recording>: the curated sorting (unit labels as properties) and curation.json
+        path { meta, folder -> folder >> "curated/${meta.id}" }
+    }
+    results {               // provenance.json, processing.json, data_description.json, visualization_output.json,
+        path '.'            // the session metadata files, quality_control.json and quality_control/
+    }
+    nwb {                   // NWB files
         path 'nwb'
     }
 }

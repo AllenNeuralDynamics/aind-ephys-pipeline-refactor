@@ -160,6 +160,7 @@ def run() -> None:
     datetime_start_visualization = datetime.now()
 
     postprocessed_folder = data_folder
+    analyzers = {p.rstrip("/").rsplit("/", 1)[-1]: p.rstrip("/") for p in cli_args.postprocessed}
     preprocessed_folder = data_folder
     curation_folder = data_folder
     spikesorted_folder = data_folder
@@ -173,11 +174,12 @@ def run() -> None:
     else:
         logging.info(f"Figpack disabled - FIGPACK_API_KEY not found. Skipping visualization")
 
-    # Retrieve recording_names from preprocessed folders
+    # Retrieve recording_names from the preprocessed recordings (preprocessed_<recording>.json, lazy: they refer to
+    # the raw data, so the preprocessed traces are not staged)
     recording_names = [
-        "_".join(p.name.split("_")[1:])
+        "_".join(p.stem.split("_")[1:])
         for p in map(Path, cli_args.preprocessed)
-        if p.is_dir() and "preprocessed_" in p.name
+        if p.suffix in (".json", ".pkl") and p.name.startswith("preprocessed_")
     ]
 
     job_json_files = [p for p in map(Path, cli_args.job) if p.suffix == ".json" and "job" in p.name]
@@ -201,8 +203,11 @@ def run() -> None:
         datetime_start_visualization = datetime.now()
         visualization_output = {}
 
-        recording_folder = preprocessed_folder / f"preprocessed_{recording_name}"
-        analyzer_zarr_folder = postprocessed_folder / f"postprocessed_{recording_name}.zarr"
+        recording_file = preprocessed_folder / f"preprocessed_{recording_name}.json"
+        if not recording_file.is_file():
+            recording_file = preprocessed_folder / f"preprocessed_{recording_name}.pkl"
+        # the analyzer is read in place from its location (S3 URI or path; not staged into the task)
+        analyzer_zarr_folder = analyzers.get(f"postprocessed_{recording_name}.zarr")
         preprocessedviz_file_json = preprocessed_folder / f"preprocessedviz_{recording_name}.json"
         preprocessedviz_file_pkl = preprocessed_folder / f"preprocessedviz_{recording_name}.pkl"
         unit_labels_file = curation_folder / f"unit_labels_{recording_name}.csv"
@@ -244,15 +249,15 @@ def run() -> None:
         # use spike locations
         analyzer_folder = None
         analyzer = None
-        if analyzer_zarr_folder.is_dir():
+        if analyzer_zarr_folder is not None:
             analyzer_folder = analyzer_zarr_folder
         motion_is_available = motion_folder.is_dir()
 
         if analyzer_folder is not None:
             try:
-                # here recording_folder MUST exist
-                assert recording_folder.is_dir(), f"Recording folder {recording_folder} does not exist"
-                recording = si.load(recording_folder)
+                # the preprocessed recording (lazy, from the raw data) MUST exist
+                assert recording_file.is_file(), f"Preprocessed recording {recording_file} does not exist"
+                recording = si.load(recording_file, base_folder=preprocessed_folder)
                 analyzer = si.load(analyzer_folder, load_extensions=False)
                 if skip_times:
                     recording.reset_times()

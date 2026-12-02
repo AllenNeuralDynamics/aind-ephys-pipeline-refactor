@@ -18,8 +18,8 @@ process EPHYS_QCCOLLECTOR {
 
     echo "[${task.tag}] running quality_control_collector.py..."
     quality_control_collector.py \\
-        --qc-json ${qc_json} \\
-        --qc-figures ${qc_figures}
+        --qc-json ${[qc_json].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --qc-figures ${[qc_figures].flatten().collect { f -> "'${f}'" }.join(' ')}
 
     echo "[${task.tag}] completed!"
     """

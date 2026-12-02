@@ -10,6 +10,7 @@ warnings.filterwarnings("ignore")
 # GENERAL IMPORTS
 import sys
 import json
+import shutil
 from pathlib import Path
 import time
 import logging
@@ -348,13 +349,14 @@ def run() -> None:
 
     logging.info(f"Running curation with the following parameters:")
 
+    # the analyzers are read in place from their location (S3 URI or path; not staged into the task)
     postprocessed_folders = [
-        p for p in map(Path, cli_args.postprocessed) if "postprocessed_" in p.name
+        p.rstrip("/") for p in cli_args.postprocessed if p.rstrip("/").rsplit("/", 1)[-1].startswith("postprocessed_")
     ]
     for postprocessed_folder in postprocessed_folders:
         datetime_start_curation = datetime.now()
         t_curation_start = time.perf_counter()
-        recording_name = ("_").join(postprocessed_folder.name.split("_")[1:])
+        recording_name = ("_").join(postprocessed_folder.rsplit("/", 1)[-1].split("_")[1:])
         if recording_name.endswith(".zarr"):
             recording_name = recording_name[:recording_name.find(".zarr")]
         curation_output_process_json = results_folder / f"{data_process_prefix}_{recording_name}.json"
@@ -608,7 +610,26 @@ def run() -> None:
         curation_model = Curation(**curation_dict)
         with open(results_folder / f"curation_{recording_name}.json", "w") as f:
             f.write(curation_model.model_dump_json(indent=4))
-        
+
+        # The curated sorting (published as curated/<recording>): the analyzer's sorting with the unit labels as unit
+        # properties (and the decoder_label / decoder_probability aliases), plus the curation JSON. The analyzer is
+        # not modified (it is an input, read in place).
+        curated_sorting = analyzer.sorting
+        for label in all_labels_df.columns:
+            values = all_labels_df[label].values
+            if "_label" in label:
+                values = np.array(values).astype("str")
+            curated_sorting.set_property(label, values)
+            # backward-compatibility
+            if label == "unitrefine_label":
+                curated_sorting.set_property("decoder_label", values)
+            if label == "unitrefine_probability":
+                curated_sorting.set_property("decoder_probability", values)
+        curated_folder = results_folder / f"curated_{recording_name}"
+        logging.info(f"\tSaving curated sorting to {curated_folder}")
+        curated_sorting.save(folder=curated_folder)
+        shutil.copyfile(results_folder / f"curation_{recording_name}.json", curated_folder / "curation.json")
+
         t_curation_end = time.perf_counter()
         elapsed_time_curation = np.round(t_curation_end - t_curation_start, 2)
 

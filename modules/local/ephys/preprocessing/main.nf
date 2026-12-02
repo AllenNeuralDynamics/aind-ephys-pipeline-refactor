@@ -16,7 +16,7 @@ process EPHYS_PREPROCESSING {
     tuple val(meta), path('motion_*', arity: '0..*'), emit: motion
     tuple val(meta), path('motioncorrected_*', arity: '0..*'), emit: motioncorrected
     tuple val(meta), path('preprocessedviz_*', arity: '1..*'), emit: viz
-    tuple val(meta), path('data_process_preprocessing_*.json', arity: '0..*'), emit: data_process
+    tuple val(meta), path('data_process_preprocessing_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA
     tuple val(meta), path('preprocessing_*', arity: '0..*'), emit: metadata
 
     script:

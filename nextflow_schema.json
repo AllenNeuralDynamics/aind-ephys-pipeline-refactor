@@ -1346,20 +1346,6 @@
                         }
                     }
                 },
-                "results_collector": {
-                    "type": "object",
-                    "description": "Parameters for result collector.",
-                    "properties": {
-                        "pipeline_data_path": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "default": null,
-                            "description": "Pipeline input data path to remap recording paths relative to. If null, paths are not remapped."
-                        }
-                    }
-                },
                 "nwb_ecephys": {
                     "type": "object",
                     "description": "Parameters for NWB ecephys.",

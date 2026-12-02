@@ -9,11 +9,11 @@ Base images are pinned by digest. Every image is published as
 
 | Image | Folder (Dockerfile + environment.yml) | Base | Processes |
 |---|---|---|---|
-| `aind-ephys-pipeline-base` | [`ephys/`](ephys) | continuumio/miniconda3:23.9.0-0 | EPHYS_CONVERT, EPHYS_PREPROCESSING, SPYKINGCIRCUS2_SPIKESORT, LUPIN_SPIKESORT, EPHYS_POSTPROCESSING, EPHYS_CURATION, EPHYS_VISUALIZATION, EPHYS_RESULTSCOLLECTOR, EPHYS_QUALITYCONTROL, EPHYS_QCCOLLECTOR, EPHYS_PROVENANCE |
+| `aind-ephys-pipeline-base` | [`ephys/`](ephys) | continuumio/miniconda3:23.9.0-0 | EPHYS_CONVERT, EPHYS_PREPROCESSING, SPYKINGCIRCUS2_SPIKESORT, LUPIN_SPIKESORT, EPHYS_POSTPROCESSING, EPHYS_CURATION, EPHYS_VISUALIZATION, EPHYS_METADATA, EPHYS_QUALITYCONTROL, EPHYS_QCCOLLECTOR, EPHYS_PROVENANCE |
 | `aind-ephys-spikesort-kilosort25` | [`kilosort25/`](kilosort25) | spikeinterface/kilosort2_5-compiled-base (MATLAB runtime) | KILOSORT25_SPIKESORT (GPU) |
 | `aind-ephys-spikesort-kilosort4` | [`kilosort4/`](kilosort4) | spikeinterface/kilosort4-base:4.1.7_cuda-12.0.0 (kilosort 4.1.7, torch) | KILOSORT4_SPIKESORT (GPU) |
 | `aind-ephys-spikesort-dartsort` | [`dartsort/`](dartsort) | nvidia/cuda:12.9.2-cudnn-runtime-ubuntu24.04 | DARTSORT_SPIKESORT (GPU) |
-| `aind-ephys-pipeline-nwb` | [`nwb/`](nwb) | continuumio/miniconda3:23.9.0-0 | NWB_ECEPHYS, NWB_UNITS |
+| `aind-ephys-pipeline-nwb` | [`nwb/`](nwb) | continuumio/miniconda3:23.9.0-0 | NWB_LFP, NWB_ECEPHYS, NWB_UNITS |
 
 `spykingcircus2/` and `lupin/` have no image of their own: they run in the base image.
 The image of every process is set in one place, the `CONTAINERS` section of `nextflow.config`

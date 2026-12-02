@@ -9,12 +9,12 @@ process EPHYS_POSTPROCESSING {
 
     output:
     tuple val(meta), path('postprocessed_*', arity: '1'), emit: postprocessed
-    tuple val(meta), path('data_process_postprocessing_*.json', arity: '0..*'), emit: data_process
+    tuple val(meta), path('data_process_postprocessing_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA
     tuple val(meta), path('postprocessing_*', arity: '0..*'), emit: metadata
 
     script:
-    def binary_arg = binary ? "--binary ${[binary].flatten().join(' ')}" : ''
-    def motion_arg = motion ? "--motion ${[motion].flatten().join(' ')}" : ''
+    def binary_arg = binary ? "--binary ${[binary].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def motion_arg = motion ? "--motion ${[motion].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
     """
     #!/usr/bin/env bash
     set -e
@@ -22,11 +22,11 @@ process EPHYS_POSTPROCESSING {
     echo "[${task.tag}] running postprocessing.py..."
     postprocessing.py \\
         --session ecephys_session \\
-        --job ${job} \\
-        --preprocessed ${preprocessed} \\
+        --job ${[job].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --preprocessed ${[preprocessed].flatten().collect { f -> "'${f}'" }.join(' ')} \\
         ${binary_arg} \\
         ${motion_arg} \\
-        --spikesorted ${spikesorted} \\
+        --spikesorted ${[spikesorted].flatten().collect { f -> "'${f}'" }.join(' ')} \\
         --n-jobs ${task.cpus} \\
         --pipeline-url ${workflow.manifest.homePage} \\
         --job_kwargs.chunk_duration '${params.postprocessing.job_kwargs.chunk_duration}' \\

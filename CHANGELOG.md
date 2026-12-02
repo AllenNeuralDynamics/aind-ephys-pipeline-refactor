@@ -74,8 +74,31 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
 - With Docker (incl. AWS Batch) every task gets a 16 GB `/dev/shm` and `--memory-swappiness 20`; the GPU check runs
   only where `nvidia-smi` is installed (it runs inside the container on AWS Batch).
 
+- Data movement and the wrap-up use Nextflow's own features instead of the Code Ocean "results asset":
+  - each job's analyzer is passed to curation, visualization, QC and NWB units by its location and read in place (only
+    the arrays a step uses), instead of being copied into every task; visualization and QC receive the preprocessed
+    recording's description only, not the preprocessed traces;
+  - every job's results are published by the workflow outputs as soon as its task finishes, renamed into the results
+    layout (`preprocessed/`, `spikesorted/`, `postprocessed/`, `curated/`), instead of being copied through one final
+    task;
+  - converted SpikeGLX / Open Ephys / NWB streams are written once to `<outputDir>/raw` (`storeDir`), where the
+    analyzers keep referring to them; a re-run skips the conversion;
+  - the results collector is replaced by `EPHYS_METADATA` (`bin/aind_metadata.py`), which writes `processing.json`,
+    `data_description.json`, `visualization_output.json` and the session metadata files from small JSON files only;
+    every step's data-process record reaches it through a `data_process` topic channel;
+  - curation saves the curated sorting (`curated/<recording>`, unit labels as properties, `curation.json`); the
+    published analyzer is no longer modified to carry the labels;
+  - the LFP is computed per sample sheet row in parallel (`NWB_LFP`, `bin/nwb_lfp.py`), and `NWB_ECEPHYS` writes it;
+    `NWB_UNITS` reads each job's analyzer in place and its unit labels, no longer the collected results.
+- Every staged file name is quoted on the command line (AIND recording names contain spaces).
+- Target Nextflow version: 25.10.4 (`manifest.nextflowVersion = '>=25.10.4'`); verified under its default (v1) and
+  strict (v2) parsers.
+
 ### Removed
 
+- The results collector (`EPHYS_RESULTSCOLLECTOR`, `bin/results_collector.py`): its file copying, path rewriting and
+  `ecephys_session` replacement, and `results_collector.pipeline_data_path`. QC's unused
+  `qc_<recording>_data_description.json` output.
 - The parameter plumbing: `buildFullParams` and its helpers (`subworkflows/local/utils_aind_ephys`), the
   `full_params.json` parameter file and the `--params` argument of every step; `--extra_params` and the legacy
   `--<step>_args` / `--visualization_kwargs` strings; `--runmode` (set its few parameters instead, see

@@ -44,12 +44,6 @@ from aind_nwb_utils.utils import get_ephys_devices_from_metadata
 warnings.filterwarnings("ignore")
 
 
-# filter and resample LFP
-lfp_filter_kwargs = dict(freq_min=0.5, freq_max=500, ignore_low_freq_error=True)
-lfp_sampling_rate = 2500
-lfp_save_chunk_duration = "10s"
-lfp_gap_tolerance_ms = 1
-
 # default compressors
 default_electrical_series_compressors = dict(hdf5="gzip", zarr=Blosc(cname="zstd", clevel=9, shuffle=Blosc.BITSHUFFLE))
 
@@ -76,24 +70,19 @@ def listval(values):
 cli = argparse.ArgumentParser(description="nwb_ecephys step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="+", required=True)
+cli.add_argument("--lfp", dest="lfp", nargs="*", default=[])   # the LFP Zarrs from NWB_LFP (read in place)
 # step parameters: one flag per value (defaults in nextflow.config)
 cli.add_argument("--backend", type=value, required=True)
 cli.add_argument("--stub", type=value, required=True)
 cli.add_argument("--stub_seconds", type=value, required=True)
 cli.add_argument("--write_lfp", type=value, required=True)
 cli.add_argument("--write_raw", type=value, required=True)
-cli.add_argument("--lfp_temporal_factor", type=value, required=True)
-cli.add_argument("--lfp_spatial_factor", type=value, required=True)
-cli.add_argument("--lfp_highpass_freq_min", type=value, required=True)
-cli.add_argument("--surface_channel_agar_probes_indices", type=value, required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
 data_folder = Path(".")
 results_folder = Path(".")
-scratch_folder = Path("scratch")
-scratch_folder.mkdir(exist_ok=True)
 
 
 def run() -> None:
@@ -107,10 +96,6 @@ def run() -> None:
         "stub_seconds": args["stub_seconds"],
         "write_lfp": args["write_lfp"],
         "write_raw": args["write_raw"],
-        "lfp_temporal_factor": args["lfp_temporal_factor"],
-        "lfp_spatial_factor": args["lfp_spatial_factor"],
-        "lfp_highpass_freq_min": args["lfp_highpass_freq_min"],
-        "surface_channel_agar_probes_indices": args["surface_channel_agar_probes_indices"],
     }
 
     NWB_BACKEND = nwb_ecephys_params.get("backend", "zarr")
@@ -118,10 +103,7 @@ def run() -> None:
     STUB_SECONDS = float(nwb_ecephys_params.get("stub_seconds", 10))
     WRITE_LFP = nwb_ecephys_params.get("write_lfp", True)
     WRITE_RAW = nwb_ecephys_params.get("write_raw", False)
-    TEMPORAL_SUBSAMPLING_FACTOR = int(nwb_ecephys_params.get("lfp_temporal_factor", 2))
-    SPATIAL_CHANNEL_SUBSAMPLING_FACTOR = int(nwb_ecephys_params.get("lfp_spatial_factor", 4))
-    HIGHPASS_FILTER_FREQ_MIN = float(nwb_ecephys_params.get("lfp_highpass_freq_min", 0.1))
-    SURFACE_CHANNEL_AGAR_PROBES_INDICES = nwb_ecephys_params.get("surface_channel_agar_probes_indices", None)
+    lfp_zarrs = {p.rstrip("/").rsplit("/", 1)[-1]: p.rstrip("/") for p in cli_args.lfp}
 
     # parallel jobs: the task's CPUs
     N_JOBS = cli_args.n_jobs
@@ -139,10 +121,7 @@ def run() -> None:
     logging.info(f"Stub seconds: {STUB_SECONDS}")
     logging.info(f"Write LFP: {WRITE_LFP}")
     logging.info(f"Write RAW: {WRITE_RAW}")
-    logging.info(f"Temporal subsampling factor: {TEMPORAL_SUBSAMPLING_FACTOR}")
-    logging.info(f"Spatial subsampling factor: {SPATIAL_CHANNEL_SUBSAMPLING_FACTOR}")
-    logging.info(f"Highpass filter frequency: {HIGHPASS_FILTER_FREQ_MIN}")
-    logging.info(f"Surface channel indices for agar probes: {SURFACE_CHANNEL_AGAR_PROBES_INDICES}")
+    logging.info(f"LFP from NWB_LFP: {len(lfp_zarrs)}")
 
     logging.info(f"NWB backend: {NWB_BACKEND}")
     if NWB_BACKEND == "zarr":
@@ -293,9 +272,7 @@ def run() -> None:
                             group_names.append(recording_names)
                             recording_job_dicts.append(job_dict)
 
-                    recording_lfp = None
                     recordings = []
-                    recordings_lfp = []
                     if len(recording_job_dicts) == 0:
                         logging.info(f"\t{recording_name} not found in job dicts. Skipping")
                         continue
@@ -321,19 +298,6 @@ def run() -> None:
                         recordings.append(recording)
 
                         logging.info(f"\t\t{recording_job_dict['recording_name']}")
-                        if "recording_lfp_dict" in recording_job_dict:
-                            logging.info(f"\tLoading associated LFP recording")
-                            recording_lfp = si.load(recording_job_dict["recording_lfp_dict"], base_folder=data_folder)
-                            if skip_times:
-                                recording_lfp.reset_times()
-                            if recording_lfp.get_dtype().kind == "u":
-                                logging.info(
-                                    f"Recording LFP has unsigned integer dtype {recording_lfp.get_dtype()}. "
-                                    "Converting to signed integer."
-                                )
-                                recording_lfp = spre.unsigned_to_signed(recording_lfp)
-                            recordings_lfp.append(recording_lfp)
-                            logging.info(f"\t\t{recording_lfp}")
 
                     # for multiple groups, aggregate channels
                     if len(recording_job_dicts_sorted) > 1:
@@ -342,26 +306,15 @@ def run() -> None:
                         # remove aggregation key property, since it causes typing issue in NWB export
                         if "aggregation_key" in recording.get_property_keys():
                             recording.delete_property("aggregation_key")
-                        if len(recordings_lfp) > 0:
-                            recording_lfp = si.aggregate_channels(recordings_lfp)
-                            recording_lfp.annotate(
-                                probes_info=recordings_lfp[0].get_annotation("probes_info")
-                            )
-                            if "aggregation_key" in recording_lfp.get_property_keys():
-                                recording_lfp.delete_property("aggregation_key")
 
                     if STUB_TEST:
                         end_frame = int(STUB_SECONDS * recording.sampling_frequency)
                         recording = recording.frame_slice(start_frame=0, end_frame=end_frame)
-                        if recording_lfp is not None:
-                            end_frame = int(STUB_SECONDS * recording_lfp.sampling_frequency)
-                            recording_lfp = recording_lfp.frame_slice(start_frame=0, end_frame=end_frame)
 
                     # neuroconv writes rel_x/rel_y from the "location" property, which a recording saved by
                     # spikeinterface<0.105 keeps unchanged when its probe is replaced
-                    for rec in (recording, recording_lfp):
-                        if rec is not None and rec.has_probe():
-                            rec.set_property("location", rec.get_channel_locations())
+                    if recording.has_probe():
+                        recording.set_property("location", recording.get_channel_locations())
 
                     logging.info(f"\tAdding probe information from recording metadata")
                     probegroup = recording.get_probegroup()
@@ -519,113 +472,19 @@ def run() -> None:
                             write_as="lfp",
                         )
 
-                        lfp_times_to_set = {}
-                        if recording_lfp is None:
-                            # Wide-band recording: filter and resample LFP
-                            logging.info(
-                                f"\tAdding LFP data for stream {stream_name} from wide-band signal - segment {segment_index}"
-                            )
-                            lfp_start_times = [recording.get_start_time(sg_idx) for sg_idx in range(recording.get_num_segments())]
-                            # Reset times to avoid resample issues with gaps etc.
-                            recording.reset_times()
-                            recording_lfp = spre.bandpass_filter(recording, **lfp_filter_kwargs)
-                            recording_lfp = spre.resample(recording_lfp, lfp_sampling_rate, gap_tolerance_ms=lfp_gap_tolerance_ms)
-                            recording_lfp = spre.astype(recording_lfp, dtype="int16")
-
-                            # there is a bug in with sample mismatches for the last chunk if num_samples not divisible by chunk_size
-                            # the workaround is to discard the last samples to make it "even"
-                            if recording.get_num_segments() == 1:
-                                recording_lfp = recording_lfp.frame_slice(
-                                    start_frame=0,
-                                    end_frame=int(
-                                        recording_lfp.get_num_samples() // lfp_sampling_rate * lfp_sampling_rate
-                                    ),
-                                )
-                            # set times
-                            lfp_period = 1.0 / lfp_sampling_rate
-                            for sg_idx in range(recording.get_num_segments()):
-                                ts_lfp = (
-                                    np.arange(recording_lfp.get_num_samples(sg_idx))
-                                    / recording_lfp.sampling_frequency
-                                    + lfp_start_times[sg_idx]
-                                    + lfp_period / 2
-                                )
-                                # set after saving: times on the recording get pickled to every worker
-                                lfp_times_to_set[sg_idx] = ts_lfp
-                            save_to_binary = True
+                        # the LFP computed per row by NWB_LFP, read in place
+                        lfp_uri = lfp_zarrs.get(f"lfp_{block_str}_{stream_name}_{recording_str}.zarr")
+                        if lfp_uri is None:
+                            raise FileNotFoundError(f"No LFP from NWB_LFP for {block_str}_{stream_name}_{recording_str}")
+                        recording_lfp = si.load(lfp_uri)
+                        # name the electrode groups after the probe device, as for the recording
+                        lfp_groups = recording_lfp.get_channel_groups()
+                        if len(np.unique(lfp_groups)) == 1:
+                            recording_lfp.set_channel_groups([probe_device_name] * recording_lfp.get_num_channels())
                         else:
-                            logging.info(f"\tAdding LFP data for {stream_name} from LFP stream - segment {segment_index}")
-                            save_to_binary = False
-                            # In this case, since LFPs are in a separate stream, we have to reset channel groups
-                            channel_groups = recording_lfp.get_channel_groups()
-                            if len(np.unique(channel_groups)) == 1:
-                                recording_lfp.set_channel_groups([probe_device_name] * recording_lfp.get_num_channels())
-                            else:
-                                recording_lfp.set_channel_groups([f"{probe_device_name}_group{g}" for g in channel_groups])
-
-                        channel_ids = recording_lfp.get_channel_ids()
-                        # keep track of the group names, since some preprocessing steps (e.g. channel selection)
-                        # re-attach the probe and reset the "group" property to integer values
-                        lfp_group_names = dict(zip(channel_ids, recording_lfp.get_channel_groups()))
-
-                        # re-reference only for agar - subtract median of channels out of brain using surface channel index arg
-                        # similar processing to allensdk
-                        if SURFACE_CHANNEL_AGAR_PROBES_INDICES is not None:
-                            if probe_device_name in SURFACE_CHANNEL_AGAR_PROBES_INDICES:
-                                logging.info(f"\t\tCommon median referencing for probe {probe_device_name}")
-                                surface_channel_index = SURFACE_CHANNEL_AGAR_PROBES_INDICES[probe_device_name]
-                                # get indices of channels out of brain including surface channel
-                                reference_channel_indices = np.arange(surface_channel_index, len(channel_ids))
-                                reference_channel_ids = channel_ids[reference_channel_indices]
-                                # common median reference to channels out of brain
-                                recording_lfp = spre.common_reference(
-                                    recording_lfp,
-                                    reference="global",
-                                    ref_channel_ids=reference_channel_ids,
-                                )
-                            else:
-                                logging.info(f"Could not find {probe_device_name} in surface channel dictionary")
-
-                        # spatial subsampling from allensdk - keep every nth channel
-                        if SPATIAL_CHANNEL_SUBSAMPLING_FACTOR > 1:
-                            logging.info(f"\t\tSpatial subsampling factor: {SPATIAL_CHANNEL_SUBSAMPLING_FACTOR}")
-                            channel_ids_to_keep = channel_ids[0 : len(channel_ids) : SPATIAL_CHANNEL_SUBSAMPLING_FACTOR]
-                            recording_lfp = recording_lfp.select_channels(channel_ids_to_keep)
-
-                        # time subsampling/decimate
-                        if TEMPORAL_SUBSAMPLING_FACTOR > 1:
-                            logging.info(f"\t\tTemporal subsampling factor: {TEMPORAL_SUBSAMPLING_FACTOR}")
-                            recording_lfp_sub = spre.decimate(recording_lfp, TEMPORAL_SUBSAMPLING_FACTOR)
-                            for sg_idx in range(recording.get_num_segments()):
-                                lfp_times = lfp_times_to_set.get(sg_idx)
-                                if lfp_times is None:
-                                    lfp_times = recording_lfp.get_times(segment_index=sg_idx)
-                                lfp_times_to_set[sg_idx] = lfp_times[::TEMPORAL_SUBSAMPLING_FACTOR]
-                            recording_lfp = recording_lfp_sub
-
-                        # high pass filter from allensdk
-                        if HIGHPASS_FILTER_FREQ_MIN > 0:
-                            logging.info(f"\t\tHighpass filter frequency: {HIGHPASS_FILTER_FREQ_MIN}")
-                            recording_lfp = spre.highpass_filter(recording_lfp, freq_min=HIGHPASS_FILTER_FREQ_MIN, ignore_low_freq_error=True)
-
-                        # For streams without a separate LFP, save to binary to speed up conversion later
-                        if save_to_binary:
-                            logging.info(f"\tSaving preprocessed LFP to binary")
-                            recording_lfp = recording_lfp.save(
-                                folder=scratch_folder / f"{recording_name}-LFP",
-                                verbose=False,
-                                overwrite=True,
-                                chunk_duration=lfp_save_chunk_duration,
-                            )
-                        for sg_idx, ts_lfp in lfp_times_to_set.items():
-                            recording_lfp.set_times(ts_lfp, segment_index=sg_idx)
-
-                        # restore the group names: preprocessing steps that select channels re-attach the
-                        # probe and reset "group" to integers, which would make neuroconv create a spurious
-                        # "Device"/electrode group instead of linking to the probe device
-                        recording_lfp.set_channel_groups(
-                            [lfp_group_names[channel_id] for channel_id in recording_lfp.get_channel_ids()]
-                        )
+                            recording_lfp.set_channel_groups([f"{probe_device_name}_group{g}" for g in lfp_groups])
+                        if recording_lfp.has_probe():
+                            recording_lfp.set_property("location", recording_lfp.get_channel_locations())
 
                         logging.info(f"\tAdding LFP recording {recording_lfp}")
                         add_recording_to_nwbfile(

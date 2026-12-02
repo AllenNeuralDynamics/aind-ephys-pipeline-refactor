@@ -19,7 +19,7 @@ not threads within one task.
 
 ### Requirements
 
-- [Nextflow](https://www.nextflow.io/docs/latest/install.html) 25.10 or newer (required by the
+- [Nextflow](https://www.nextflow.io/docs/latest/install.html) 25.10.4 or newer (required by the
   [nf-schema](https://nextflow-io.github.io/nf-schema/) plugin that validates the parameters)
 - a container runtime: [Docker](https://docs.docker.com/engine/install/) (19.03+ for GPUs), Apptainer or Singularity
 - an NVIDIA GPU and driver (`nvidia-smi`) for the GPU sorters (Kilosort2.5, Kilosort4, DARTsort). GPU tasks stop
@@ -169,7 +169,7 @@ schema (types, allowed values); an unknown parameter, e.g. a typo, stops the pip
 
 - **pipeline options**: `--input` and `--sorter`;
 - **step parameters**: one section per step (`preprocessing`, `spikesorting.<sorter>`,
-  `postprocessing`, `curation`, `visualization`, `results_collector`, `nwb_ecephys`, `nwb_units`). Each module
+  `postprocessing`, `curation`, `visualization`, `nwb_ecephys`, `nwb_units`). Each module
   passes its section's values to its script as flags, named like the parameter inside its section:
   `params.preprocessing.filter_type` becomes `preprocessing.py --filter_type highpass`,
   `params.spikesorting.kilosort4.sorter.batch_size` becomes `spikesort_kilosort4.py --sorter.batch_size 60000`.
@@ -320,9 +320,11 @@ CPUs are fixed per step and memory grows with the attempt number:
 | `KILOSORT25_SPIKESORT`, `KILOSORT4_SPIKESORT`, `DARTSORT_SPIKESORT` | 16 | 60 GB |
 | `SPYKINGCIRCUS2_SPIKESORT`, `LUPIN_SPIKESORT` | 16 | 64 GB |
 | `EPHYS_POSTPROCESSING` | 16 | 64 GB |
-| `EPHYS_CURATION`, `EPHYS_VISUALIZATION`, `EPHYS_RESULTSCOLLECTOR` | 4 | 32 GB |
+| `EPHYS_CURATION`, `EPHYS_VISUALIZATION` | 4 | 32 GB |
+| `EPHYS_METADATA` | 1 | 4 GB |
 | `EPHYS_QUALITYCONTROL` | 8 | 64 GB |
 | `EPHYS_QCCOLLECTOR` | 1 | 8 GB |
+| `NWB_LFP` (one per row) | 8 | 32 GB |
 | `NWB_ECEPHYS` | 8 | 64 GB |
 | `NWB_UNITS` | 4 | 32 GB |
 
@@ -342,12 +344,21 @@ at most that many, or a fraction of them when `postprocessing.n_jobs` is a fract
 
 ### Data movement on AWS Batch
 
-On AWS Batch every task is a separate job and Nextflow copies its inputs from the S3 work directory into it. The
-raw data is not one of them: the job files hold the `s3://` URI of their stream (an AIND stream, or the Zarr the
-conversion step wrote), sliced to the row's interval, and each step reads only the chunks it needs straight from
-S3. SpikeGLX, Open Ephys and NWB data is copied once, into the conversion task. Only the session's metadata files
-and each job's own intermediate files are staged; the per-job steps receive only their own recording's files
-(joined by `meta`), and quality control runs per job as soon as that job is done.
+On AWS Batch every task is a separate job and Nextflow copies its staged inputs from the S3 work directory into it.
+The pipeline keeps that copying to what each task needs:
+
+- **Zarr data is read in place, never staged.** The raw AIND streams, the converted streams, each job's analyzer and
+  the LFP are passed to the steps by their location (an `s3://` URI on AWS Batch), and SpikeInterface reads only the
+  chunks a step touches. Curation, visualization, QC and NWB units no longer copy whole analyzers.
+- **SpikeGLX, Open Ephys and NWB data is copied once**, into the conversion task, and written as Zarr directly to
+  `<outputDir>/raw` (`storeDir`), where every step and every published analyzer refer to it. A re-run finds it there
+  and skips the conversion.
+- **Small files are staged** (job descriptions, preprocessed recording descriptions, unit labels, data-process
+  records), joined per job by `meta`. Only spike sorting and postprocessing receive the preprocessed traces, which
+  they read in full.
+- **Results are published as each task finishes** by the workflow outputs, not copied through a final collector;
+  per-job steps run as soon as their job's inputs exist, and the session-level steps (AIND metadata, QC collection,
+  NWB) receive only small files and the data they write.
 
 ## Custom configuration
 
@@ -457,10 +468,9 @@ A template repository for new sorters is available at
 
 ### `ERROR ~ Script compilation failed`
 
-Nextflow 26.04 made the [strict syntax](https://docs.seqera.io/nextflow/strict-syntax) the default. The pipeline is
-written in the strict syntax, so the `NXF_SYNTAX_PARSER=v1` workaround needed by older versions of the pipeline is
-no longer required; remove it from your `.bashrc` / `.bash_profile` if you added it. If you still see this error,
-check that you are running the current version of the pipeline with Nextflow 25.10 or newer.
+The pipeline targets Nextflow 25.10.4 and newer. It is written in the [strict syntax](https://docs.seqera.io/nextflow/strict-syntax)
+and also parses with the default (v1) parser of Nextflow 25.10, so neither `NXF_SYNTAX_PARSER=v1` nor `=v2` is needed.
+If you see this error, check that you are running the current version of the pipeline with Nextflow 25.10.4 or newer.
 
 ### `ERROR: <PROCESS> needs an NVIDIA GPU ... but none is visible`
 
