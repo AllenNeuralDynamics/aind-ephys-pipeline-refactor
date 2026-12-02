@@ -24,11 +24,11 @@ process NWB_ECEPHYS {
         --job ${[jobs].flatten().collect { f -> "'${f}'" }.join(' ')} \\
         ${lfp_arg} \\
         --n-jobs ${task.cpus} \\
-        --backend '${params.nwb_ecephys.backend}' \\
-        --stub '${params.nwb_ecephys.stub}' \\
-        --stub_seconds '${params.nwb_ecephys.stub_seconds}' \\
-        --write_lfp '${params.nwb_ecephys.write_lfp}' \\
-        --write_raw '${params.nwb_ecephys.write_raw}'
+        --backend '${params.nwb_ecephys_backend}' \\
+        --stub '${params.nwb_ecephys_stub}' \\
+        --stub_seconds '${params.nwb_ecephys_stub_seconds}' \\
+        --write_lfp '${params.nwb_ecephys_write_lfp}' \\
+        --write_raw '${params.nwb_ecephys_write_raw}'
 
     echo "[${task.tag}] completed!"
     """

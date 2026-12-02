@@ -69,8 +69,6 @@ cli.add_argument("--postprocessed", dest="postprocessed", nargs="*", default=[])
 cli.add_argument("--unit-labels", dest="unit_labels", nargs="*", default=[])
 cli.add_argument("--data-process-spikesorting", dest="data_process_spikesorting", nargs="*", default=[])
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
-cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
 cli.add_argument("--timeseries.n_snippets_per_segment", type=value, required=True)
 cli.add_argument("--timeseries.snippet_duration_s", type=value, required=True)
 cli.add_argument("--drift.detection.peak_sign", type=value, required=True)
@@ -104,8 +102,8 @@ def run() -> None:
     args = vars(cli_args)
     visualization_params = {
         "job_kwargs": {
-            "chunk_duration": args["job_kwargs.chunk_duration"],
-            "progress_bar": args["job_kwargs.progress_bar"],
+            "chunk_duration": "1s",
+            "progress_bar": False,
         },
         "timeseries": {
             "n_snippets_per_segment": args["timeseries.n_snippets_per_segment"],

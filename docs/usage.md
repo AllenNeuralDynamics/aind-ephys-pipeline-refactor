@@ -71,7 +71,7 @@ probeB,aind,s3://<bucket>/ecephys_<session>/ecephys/ecephys_compressed/experimen
 - The sheet is checked when the pipeline starts (a missing or duplicated `id`, a `path` or `stream` that does not
   fit the format, mixed formats or sessions, `start` not before `end`): the pipeline stops before running anything.
 - A row with an interval is processed even if the interval is shorter than
-  `preprocessing.min_preprocessing_duration`.
+  `preprocessing_min_preprocessing_duration`.
 
 An example is in [`assets/samplesheet.csv`](../assets/samplesheet.csv). Reading from S3 uses the credentials of
 the environment the tasks run in (on AWS Batch, the job's IAM role); a public bucket is read anonymously.
@@ -83,16 +83,16 @@ e.g. the four shanks of an NP2.0 probe). Every step after preprocessing runs onc
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `preprocessing.split_segments` | `true` | Process each recording segment independently; `false` concatenates the segments. |
-| `preprocessing.split_groups` | `true` | Process electrode groups (e.g. shanks) as separate jobs; `false` combines them. |
-| `preprocessing.skip_timestamps_check` | `false` | Skip the validation of sample timestamps. |
+| `preprocessing_split_segments` | `true` | Process each recording segment independently; `false` concatenates the segments. |
+| `preprocessing_split_groups` | `true` | Process electrode groups (e.g. shanks) as separate jobs; `false` combines them. |
+| `preprocessing_skip_timestamps_check` | `false` | Skip the validation of sample timestamps. |
 
 ## Running the pipeline
 
 The typical command for running the pipeline is:
 
 ```bash
-nextflow run main.nf -profile docker --input samplesheet.csv -output-dir ./results
+nextflow run main.nf -profile docker --input samplesheet.csv --outdir ./results
 ```
 
 This launches the pipeline with the `docker` profile (see [Profiles](#profiles)). The following are created in the
@@ -100,18 +100,17 @@ launch directory:
 
 ```bash
 work/                # Nextflow working directory: one folder per task
-results/             # Pipeline results (outputDir: -output-dir, or RESULTS_PATH)
+results/             # Pipeline results (outputDir, see below)
 .nextflow.log        # Nextflow log file
 ```
 
-The results go to the pipeline's `outputDir`, set in `nextflow.config` from the `RESULTS_PATH` environment variable;
-`-output-dir <dir>` on the command line overrides it. One of the two is required: without them the pipeline stops
-before running anything. Every published output (see [output.md](output.md)) is copied there, as declared in the
-`output {}` block of `main.nf`. The output can therefore also be given as an environment variable:
-
-```bash
-RESULTS_PATH=/path/to/results nextflow run main.nf -profile docker --input samplesheet.csv
-```
+**Always pass `--outdir <dir>`** (a local path or an `s3://` URI); launchers such as Code Ocean pass it. It sets the
+pipeline's `outputDir` in `nextflow.config` (`outputDir = params.outdir ?: "${System.getenv('RESULTS_PATH')}"`), where
+every published output (see [output.md](output.md)) is copied, as declared in the `output {}` block of `main.nf`.
+`outdir` is not a pipeline parameter: it is not in `nextflow_schema.json`, and `validation.ignoreParams` keeps the
+unknown-parameter check from rejecting it. Without `--outdir`, Nextflow 25.10's default config parser stops with
+"Unknown config attribute `params.outdir`" before `RESULTS_PATH` or `-output-dir` can apply (with
+`NXF_SYNTAX_PARSER=v2` it falls back to `RESULTS_PATH`).
 
 Since `main.nf` is at the repository root, the pipeline can also be run straight from GitHub. Pin a release with
 `-r` so that the same code and containers are used every time:
@@ -155,7 +154,7 @@ Select the container runtime with `-profile`. It is not detected automatically: 
 nextflow -log ./results/nextflow/nextflow.log \
     run main.nf -profile docker \
     --input samplesheet.csv \
-    -output-dir ./results \
+    --outdir ./results \
     -resume
 ```
 
@@ -168,12 +167,16 @@ described in [`nextflow_schema.json`](../nextflow_schema.json). At start-up ever
 schema (types, allowed values); an unknown parameter, e.g. a typo, stops the pipeline.
 
 - **pipeline options**: `--input` and `--sorter`;
-- **step parameters**: one section per step (`preprocessing`, `spikesorting.<sorter>`,
-  `postprocessing`, `curation`, `visualization`, `nwb_ecephys`, `nwb_units`). Each module
-  passes its section's values to its script as flags, named like the parameter inside its section:
-  `params.preprocessing.filter_type` becomes `preprocessing.py --filter_type highpass`,
-  `params.spikesorting.kilosort4.sorter.batch_size` becomes `spikesort_kilosort4.py --sorter.batch_size 60000`.
+- **step parameters**: flat parameters named after their step or sorter: `preprocessing_*`, `kilosort4_*`,
+  `kilosort25_*`, `spykingcircus2_*`, `lupin_*`, `dartsort_*`, `postprocessing_*`, `curation_*`, `visualization_*`,
+  `nwb_ecephys_*` and `nwb_units_*`. Only the chosen sorter's parameters are used; the other sorters' keep their
+  defaults and are ignored. Each module passes its parameters to its script as flags:
+  `params.preprocessing_filter_type` becomes `preprocessing.py --filter_type highpass`,
+  `params.kilosort4_batch_size` becomes `spikesort_kilosort4.py --sorter.batch_size 60000`.
   The task's `.command.sh` shows every value a step received.
+
+In `nextflow_schema.json` (and so in launchers that read it) the parameters are grouped by step, with one group per
+sorter titled e.g. "Kilosort4 (used when sorter = kilosort4)".
 
 ### Pipeline options
 
@@ -192,45 +195,37 @@ Set them like any Nextflow parameter; later ones win:
 
    ```json
    {
-       "preprocessing": { "split_groups": false },
-       "preprocessing": { "filter_type": "bandpass" }
+       "preprocessing_split_groups": false,
+       "preprocessing_filter_type": "bandpass"
    }
    ```
 
    ```bash
-   nextflow run main.nf -profile docker --input samplesheet.csv -params-file my_params.json
+   nextflow run main.nf -profile docker --input samplesheet.csv --outdir results -params-file my_params.json
    ```
 
-3. dotted parameters on the command line:
+3. the command line:
 
    ```bash
-   --preprocessing.filter_type bandpass
-   --spikesorting.kilosort4.sorter.batch_size 30000
+   --preprocessing_filter_type bandpass
+   --kilosort4_batch_size 30000
    ```
 
-   Dotted parameters take single values (text, numbers, booleans); lists and `null` are set in a parameter file.
+   Command-line values are single values (text, numbers, booleans); lists (e.g. `postprocessing_extensions`) and
+   `null` are set in a parameter file.
 
-Because a parameter file is merged over the defaults, leaving a key out keeps its default; it does not remove it.
-To switch off a postprocessing extension, set it to `null` in a parameter file (e.g. `"principal_components": null`):
-its values reach the script as `null` and the extension is not computed. `random_spikes` and `templates` are
-required. `templates`, `spike_amplitudes`, `amplitude_scalings` and `valid_unit_periods` have no parameters and are
-always computed. For example, this computes only `random_spikes`, `templates`, `spike_amplitudes`,
-`amplitude_scalings`, `valid_unit_periods`, `correlograms` and `unit_locations`:
+### Postprocessing extensions
+
+`postprocessing_extensions` lists the SpikeInterface extensions to compute (default: all of them); each listed
+extension uses its `postprocessing_<extension>_*` parameters (quality metrics: `postprocessing_qm_*`), and an
+extension left out of the list is not computed. `random_spikes` is required. `templates`, `spike_amplitudes`,
+`amplitude_scalings` and `valid_unit_periods` have no parameters and are always computed. For example, this computes
+only `random_spikes`, `templates`, `spike_amplitudes`, `amplitude_scalings`, `valid_unit_periods`, `correlograms` and
+`unit_locations`:
 
 ```json
 {
-    "postprocessing": {
-        "extensions": {
-            "noise_levels": null,
-            "waveforms": null,
-            "template_similarity": null,
-            "isi_histograms": null,
-            "spike_locations": null,
-            "template_metrics": null,
-            "principal_components": null,
-            "quality_metrics": null
-        }
-    }
+    "postprocessing_extensions": ["random_spikes", "correlograms", "unit_locations"]
 }
 ```
 
@@ -244,9 +239,11 @@ the principal components and spike locations, in a parameter file:
 
 ```json
 {
-    "preprocessing": { "motion_correction": { "compute": false } },
-    "nwb_ecephys": { "write_lfp": false },
-    "postprocessing": { "extensions": { "spike_locations": null, "principal_components": null } }
+    "preprocessing_motion_compute": false,
+    "nwb_ecephys_write_lfp": false,
+    "postprocessing_extensions": ["random_spikes", "noise_levels", "waveforms", "template_similarity",
+                                  "correlograms", "isi_histograms", "unit_locations", "template_metrics",
+                                  "quality_metrics"]
 }
 ```
 
@@ -258,8 +255,8 @@ To see every default, read [`nextflow.config`](../nextflow.config) or run, from 
 nextflow config -flat
 ```
 
-To get the full set of step parameter defaults as one JSON file (the layout of a `-params-file`, e.g. as a
-starting point for your own), run (requires Nextflow):
+To get the full set of step parameter defaults as one JSON file (a `-params-file`, e.g. as a starting point
+for your own), run (requires Nextflow):
 
 ```bash
 python tests/export_default_params.py -o defaults.json
@@ -269,36 +266,36 @@ python tests/export_default_params.py -o defaults.json
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `preprocessing.filter_type` | `highpass` | `highpass` (300 Hz) or `bandpass` (300-6000 Hz). |
-| `preprocessing.denoising_strategy` | `cmr` | `cmr` (common median reference) or `destripe` (highpass spatial filter). |
-| `preprocessing.remove_out_channels` / `remove_bad_channels` | `true` / `true` | Remove channels outside the brain / dead and noisy channels. |
-| `preprocessing.max_bad_channel_fraction` | `0.5` | Skip the recording if more than this fraction of channels is bad. |
-| `preprocessing.min_preprocessing_duration` | `120` | Recordings shorter than this (seconds) are skipped. |
-| `preprocessing.motion_correction.compute` / `apply` | `true` / `false` | Estimate motion (always saved) / interpolate the traces with it. |
-| `preprocessing.motion_correction.preset` | `dredge_fast` | Motion preset: `dredge`, `dredge_fast`, `nonrigid_accurate`, `nonrigid_fast_and_accurate`, `rigid_fast`, `kilosort_like`. |
-| `spikesorting.<sorter>.skip_motion_correction` | `false` | Turn off the sorter's own motion correction (Kilosort). |
-| `spikesorting.<sorter>.raise_if_fails` | `true` | Stop on a sorting failure; `false` logs it and continues with the other jobs (Kilosort). |
-| `spikesorting.<sorter>.sorter.*` | sorter defaults | Parameters passed to the SpikeInterface sorter (e.g. `spikesorting.kilosort4.sorter.batch_size`). |
-| `postprocessing.use_motion_corrected` | `false` | Apply the estimated motion before computing the extensions. |
-| `postprocessing.duplicate_threshold` | `0.9` | Template similarity above which units are duplicates (the unit with fewer spikes is removed). |
-| `postprocessing.sparsity.radius_um` | `100` | Radius of the channels kept for each unit. |
-| `postprocessing.extensions.*` | see `nextflow.config` | SpikeInterface extensions and their parameters; `null` (in a parameter file) skips one. |
-| `postprocessing.extensions.quality_metrics.metric_names` | see `nextflow.config` | Quality metrics to compute. |
-| `curation.qc_thresholds` | `rp_contamination < 0.5`, `presence_ratio > 0.8`, `amplitude_cutoff < 0.1` | Thresholds for the `default_qc` unit label. |
-| `curation.noise_strategy` | `bombcell+unitrefine` | How noise units are classified (Bombcell, UnitRefine). |
-| `curation.unitrefine.*` | `SpikeInterface/UnitRefine_*` | Hugging Face models for noise/neural and SUA/MUA classification. |
-| `nwb_ecephys.backend` | `zarr` | NWB backend: `zarr` or `hdf5`. |
-| `nwb_ecephys.write_lfp` / `write_raw` | `true` / `false` | Write the LFP / raw `ElectricalSeries` (raw data greatly increases the file size). |
+| `preprocessing_filter_type` | `highpass` | `highpass` (300 Hz) or `bandpass` (300-6000 Hz). |
+| `preprocessing_denoising_strategy` | `cmr` | `cmr` (common median reference) or `destripe` (highpass spatial filter). |
+| `preprocessing_remove_out_channels` / `preprocessing_remove_bad_channels` | `true` / `true` | Remove channels outside the brain / dead and noisy channels. |
+| `preprocessing_max_bad_channel_fraction` | `0.5` | Skip the recording if more than this fraction of channels is bad. |
+| `preprocessing_min_preprocessing_duration` | `120` | Recordings shorter than this (seconds) are skipped. |
+| `preprocessing_motion_compute` / `preprocessing_motion_apply` | `true` / `false` | Estimate motion (always saved) / interpolate the traces with it. |
+| `preprocessing_motion_preset` | `dredge_fast` | Motion preset: `dredge`, `dredge_fast`, `nonrigid_accurate`, `nonrigid_fast_and_accurate`, `rigid_fast`, `kilosort_like`. |
+| `kilosort4_skip_motion_correction` / `kilosort25_skip_motion_correction` | `false` | Turn off the sorter's own motion correction. |
+| `<sorter>_*` | sorter defaults | Parameters passed to the SpikeInterface sorter (e.g. `kilosort4_batch_size`). |
+| `postprocessing_use_motion_corrected` | `false` | Apply the estimated motion before computing the extensions. |
+| `postprocessing_duplicate_threshold` | `0.9` | Template similarity above which units are duplicates (the unit with fewer spikes is removed). |
+| `postprocessing_sparsity_radius_um` | `100` | Radius of the channels kept for each unit. |
+| `postprocessing_extensions` | all | Extensions to compute (see [Postprocessing extensions](#postprocessing-extensions)). |
+| `postprocessing_qm_metric_names` | see `nextflow.config` | Quality metrics to compute. |
+| `curation_qc_thresholds_*` | `rp_contamination < 0.5`, `presence_ratio > 0.8`, `amplitude_cutoff < 0.1` | Thresholds for the `default_qc` unit label. |
+| `curation_noise_strategy` | `bombcell+unitrefine` | How noise units are classified (Bombcell, UnitRefine). |
+| `curation_unitrefine_*` | `SpikeInterface/UnitRefine_*` | Hugging Face models for noise/neural and SUA/MUA classification. |
+| `nwb_ecephys_backend` | `zarr` | NWB backend: `zarr` or `hdf5`. |
+| `nwb_ecephys_write_lfp` / `nwb_ecephys_write_raw` | `true` / `false` | Write the LFP / raw `ElectricalSeries` (raw data greatly increases the file size). |
 
 A full example:
 
 ```bash
 nextflow run main.nf -profile docker \
     --input samplesheet.csv \
+    --outdir results \
     --sorter kilosort4 \
-    --preprocessing.split_groups false \
-    --preprocessing.motion_correction.preset nonrigid_fast_and_accurate \
-    --nwb_ecephys.write_lfp false
+    --preprocessing_split_groups false \
+    --preprocessing_motion_preset nonrigid_fast_and_accurate \
+    --nwb_ecephys_write_lfp false
 ```
 
 ## Compute resources
@@ -352,12 +349,11 @@ CPUs are fixed per step and memory grows with the attempt number:
   | 125, or AWS Batch "CannotPullContainerError" | the container image cannot be pulled | the pipeline stops at once |
 
   A failure that is not retried lets the running tasks finish, then stops the pipeline. The task's `.command.err`
-  ends with a one-line summary, e.g. `ERROR (out of memory, exit code 137): MemoryError: ...`. Steps that carry on
-  when one recording fails (e.g. a sorting failure with `raise_if_fails: false`) still do so for genuine failures, but
-  out-of-memory and S3 errors always fail the task, so a retry can fix them instead of leaving partial results.
+  ends with a one-line summary, e.g. `ERROR (out of memory, exit code 137): MemoryError: ...`. A sorting failure always
+  fails its task. Steps that carry on when one recording fails still do so for genuine failures, but out-of-memory and
+  S3 errors always fail the task, so a retry can fix them instead of leaving partial results.
 
-Each step that runs parallel jobs gets its task's CPUs as `--n-jobs ${task.cpus}` and runs that many (postprocessing:
-at most that many, or a fraction of them when `postprocessing.n_jobs` is a fraction).
+Each step that runs parallel jobs gets its task's CPUs as `--n-jobs ${task.cpus}` and runs that many.
 
 ### Data movement on AWS Batch
 
@@ -441,8 +437,6 @@ postprocessing.py \
     --spikesorted spikesorted_<recording> \
     --n-jobs 16 \
     --pipeline-url https://github.com/AllenNeuralDynamics/aind-ephys-pipeline-refactor \
-    --job_kwargs.chunk_duration '1s' \
-    --job_kwargs.progress_bar 'false' \
     --use_motion_corrected 'false' \
     --sparsity.method 'radius' \
     --sparsity.radius_um '100' \
@@ -450,10 +444,10 @@ postprocessing.py \
 ```
 
 `--n-jobs` is the task's CPUs (`task.cpus`); `--pipeline-url` (`manifest.homePage`) is recorded as the code of the
-step's processing metadata. The other flags are the step's parameters, one per value of `params.postprocessing`:
+step's processing metadata. The other flags are the step's parameters, one per `postprocessing_*` parameter:
 the script parses each value (`null`, `true`/`false`, a number, otherwise text) and rebuilds the parameter
 dictionary it uses. To add a parameter to a step, add it to `nextflow.config` and `nextflow_schema.json`, pass it
-in the module (`--<key> '${params.<step>.<key>}'`) and read it in the script (`cli.add_argument("--<key>", ...)`).
+in the module (`--<key> '${params.<step>_<key>}'`) and read it in the script (`cli.add_argument("--<key>", ...)`).
 
 The script writes its outputs into the task directory under their usual names (`postprocessed_<recording>.zarr`,
 `data_process_postprocessing_<recording>.json`, ...), which the module declares as named outputs. Per-job steps
@@ -476,8 +470,8 @@ A template repository for new sorters is available at
    (`process_gpu` label if it needs a GPU, `process_cpu` otherwise).
 4. Add a branch for it to the `SPIKESORT` subworkflow (`subworkflows/local/spikesort/main.nf`).
 5. Register it: add `newsorter` to the allowed values of `sorter` in `nextflow_schema.json` and describe its
-   parameters under `spikesorting.newsorter`; add its defaults to `params.spikesorting.newsorter` in
-   `nextflow.config` and pass each of them in the module as a flag; and add its CPUs and memory in
+   parameters (`newsorter_*`) in a group of their own, added to `allOf`; add their defaults to `nextflow.config`
+   and pass each of them in the module as a flag; and add its CPUs and memory in
    `conf/base.config` (`withName: 'NEWSORTER_SPIKESORT' { cpus = 16; memory = { 64.GB * task.attempt } }`).
 6. Run it with `--sorter newsorter`.
 

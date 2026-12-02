@@ -57,12 +57,8 @@ cli = argparse.ArgumentParser(description="spikesort_kilosort4 step of the AIND 
 cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True)
 cli.add_argument("--binary", dest="binary", nargs="*", default=[])
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
-cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
 cli.add_argument("--skip_motion_correction", type=value, required=True)
 cli.add_argument("--min_drift_channels", type=value, required=True)
-cli.add_argument("--raise_if_fails", type=value, required=True)
-cli.add_argument("--clear_cache", type=value, required=True)
 cli.add_argument("--sorter.batch_size", type=value, required=True)
 cli.add_argument("--sorter.nblocks", type=value, required=True)
 cli.add_argument("--sorter.Th_universal", type=value, required=True)
@@ -167,13 +163,11 @@ def run() -> None:
     args = vars(cli_args)
     spikesorting_params = {
         "job_kwargs": {
-            "chunk_duration": args["job_kwargs.chunk_duration"],
-            "progress_bar": args["job_kwargs.progress_bar"],
+            "chunk_duration": "1s",
+            "progress_bar": False,
         },
         "skip_motion_correction": args["skip_motion_correction"],
         "min_drift_channels": args["min_drift_channels"],
-        "raise_if_fails": args["raise_if_fails"],
-        "clear_cache": args["clear_cache"],
         "sorter": {
             "batch_size": args["sorter.batch_size"],
             "nblocks": args["sorter.nblocks"],
@@ -223,8 +217,6 @@ def run() -> None:
 
     SKIP_MOTION_CORRECTION = spikesorting_params.get("skip_motion_correction", False)
     MIN_DRIFT_CHANNELS = int(spikesorting_params.get("min_drift_channels", 96))
-    RAISE_IF_FAILS = spikesorting_params.get("raise_if_fails", True)
-    CLEAR_CACHE = spikesorting_params.get("clear_cache", False)
     N_JOBS = spikesorting_params.get("n_jobs", -1)
     N_JOBS = float(N_JOBS) if isinstance(N_JOBS, str) and N_JOBS.startswith("0.") else int(N_JOBS)
 
@@ -246,8 +238,6 @@ def run() -> None:
 
     ####### SPIKESORTING ########
     logging.info(f"\n\nSPIKE SORTING WITH {SORTER_NAME.upper()}\n")
-
-    logging.info(f"\tRAISE_IF_FAILS: {RAISE_IF_FAILS}")
     logging.info(f"\tSKIP_MOTION_CORRECTION: {SKIP_MOTION_CORRECTION}")
     logging.info(f"\tMIN_DRIFT_CHANNELS: {MIN_DRIFT_CHANNELS}")
     logging.info(f"\tN_JOBS: {N_JOBS}")
@@ -310,10 +300,6 @@ def run() -> None:
         if SKIP_MOTION_CORRECTION:
             logging.info("Drift correction disabled")
             sorter_params["do_correction"] = False
-
-        if CLEAR_CACHE:
-            logging.info("Setting clear_cache to True")
-            sorter_params["clear_cache"] = True
 
         # run ks4
         try:
@@ -379,14 +365,7 @@ def run() -> None:
                 spike_sorter_log = json.load(f)
             logging.info("\n\tSPIKE SORTING FAILED!\nError log:\n")
             pprint(spike_sorter_log)
-            if RAISE_IF_FAILS:
-                raise Exception(e)
-            else:
-                # save log to results
-                (sorting_output_folder).mkdir(parents=True, exist_ok=True)
-                shutil.copy(log_file, sorting_output_folder)
-                sorting_outputs = dict()
-                sorting_params = dict()
+            raise   # a failed sorting fails the task; bin/exit_codes.py gives its exit code
 
         t_sorting_end = time.perf_counter()
         elapsed_time_sorting = np.round(t_sorting_end - t_sorting_start, 2)

@@ -34,25 +34,23 @@ process EPHYS_VISUALIZATION {
         ${sorting_data_process_arg} \\
         --n-jobs ${task.cpus} \\
         --pipeline-url ${workflow.manifest.homePage} \\
-        --job_kwargs.chunk_duration '${params.visualization.job_kwargs.chunk_duration}' \\
-        --job_kwargs.progress_bar '${params.visualization.job_kwargs.progress_bar}' \\
-        --timeseries.n_snippets_per_segment '${params.visualization.timeseries.n_snippets_per_segment}' \\
-        --timeseries.snippet_duration_s '${params.visualization.timeseries.snippet_duration_s}' \\
-        --drift.detection.peak_sign '${params.visualization.drift.detection.peak_sign}' \\
-        --drift.detection.detect_threshold '${params.visualization.drift.detection.detect_threshold}' \\
-        --drift.detection.exclude_sweep_ms '${params.visualization.drift.detection.exclude_sweep_ms}' \\
-        --drift.localization.ms_before '${params.visualization.drift.localization.ms_before}' \\
-        --drift.localization.ms_after '${params.visualization.drift.localization.ms_after}' \\
-        --drift.localization.radius_um '${params.visualization.drift.localization.radius_um}' \\
-        --drift.n_skip '${params.visualization.drift.n_skip}' \\
-        --drift.alpha '${params.visualization.drift.alpha}' \\
-        --drift.vmin '${params.visualization.drift.vmin}' \\
-        --drift.vmax '${params.visualization.drift.vmax}' \\
-        --drift.cmap '${params.visualization.drift.cmap}' \\
-        --drift.figsize ${params.visualization.drift.figsize?.join(' ') ?: 'null'} \\
-        --motion.cmap '${params.visualization.motion.cmap}' \\
-        --motion.scatter_decimate '${params.visualization.motion.scatter_decimate}' \\
-        --motion.figsize ${params.visualization.motion.figsize?.join(' ') ?: 'null'}
+        --timeseries.n_snippets_per_segment '${params.visualization_timeseries_n_snippets_per_segment}' \\
+        --timeseries.snippet_duration_s '${params.visualization_timeseries_snippet_duration_s}' \\
+        --drift.detection.peak_sign '${params.visualization_drift_detection_peak_sign}' \\
+        --drift.detection.detect_threshold '${params.visualization_drift_detection_detect_threshold}' \\
+        --drift.detection.exclude_sweep_ms '${params.visualization_drift_detection_exclude_sweep_ms}' \\
+        --drift.localization.ms_before '${params.visualization_drift_localization_ms_before}' \\
+        --drift.localization.ms_after '${params.visualization_drift_localization_ms_after}' \\
+        --drift.localization.radius_um '${params.visualization_drift_localization_radius_um}' \\
+        --drift.n_skip '${params.visualization_drift_n_skip}' \\
+        --drift.alpha '${params.visualization_drift_alpha}' \\
+        --drift.vmin '${params.visualization_drift_vmin}' \\
+        --drift.vmax '${params.visualization_drift_vmax}' \\
+        --drift.cmap '${params.visualization_drift_cmap}' \\
+        --drift.figsize ${params.visualization_drift_figsize?.join(' ') ?: 'null'} \\
+        --motion.cmap '${params.visualization_motion_cmap}' \\
+        --motion.scatter_decimate '${params.visualization_motion_scatter_decimate}' \\
+        --motion.figsize ${params.visualization_motion_figsize?.join(' ') ?: 'null'}
 
     echo "[${task.tag}] completed!"
     """

@@ -77,8 +77,6 @@ def listval(values):
 cli = argparse.ArgumentParser(description="curation step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--postprocessed", dest="postprocessed", nargs="+", required=True)
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
-cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
 cli.add_argument("--qc_thresholds.rp_contamination.less", type=value, required=True)
 cli.add_argument("--qc_thresholds.presence_ratio.greater", type=value, required=True)
 cli.add_argument("--qc_thresholds.amplitude_cutoff.less", type=value, required=True)
@@ -219,8 +217,8 @@ def run() -> None:
     args = vars(cli_args)
     curation_params = {
         "job_kwargs": {
-            "chunk_duration": args["job_kwargs.chunk_duration"],
-            "progress_bar": args["job_kwargs.progress_bar"],
+            "chunk_duration": "1s",
+            "progress_bar": False,
         },
         "qc_thresholds": {
             "rp_contamination": {

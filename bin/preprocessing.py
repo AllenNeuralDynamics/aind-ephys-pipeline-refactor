@@ -73,9 +73,6 @@ cli.add_argument("--split_segments", type=value, required=True)
 cli.add_argument("--split_groups", type=value, required=True)
 cli.add_argument("--skip_timestamps_check", type=value, required=True)
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
-cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
-cli.add_argument("--job_kwargs.mp_context", type=value, required=True)
 cli.add_argument("--filter_type", type=value, required=True)
 cli.add_argument("--remove_out_channels", type=value, required=True)
 cli.add_argument("--remove_bad_channels", type=value, required=True)
@@ -130,9 +127,9 @@ def run() -> None:
     args = vars(cli_args)
     preprocessing_params = {
         "job_kwargs": {
-            "chunk_duration": args["job_kwargs.chunk_duration"],
-            "progress_bar": args["job_kwargs.progress_bar"],
-            "mp_context": args["job_kwargs.mp_context"],
+            "chunk_duration": "1s",
+            "progress_bar": False,
+            "mp_context": "spawn",
         },
         "filter_type": args["filter_type"],
         "remove_out_channels": args["remove_out_channels"],

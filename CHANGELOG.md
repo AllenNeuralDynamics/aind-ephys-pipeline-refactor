@@ -23,8 +23,8 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   profiles; `nextflow_schema.json` describes every parameter, and nf-schema's `validateParameters()` checks them when
   the pipeline starts (an unknown parameter stops the run).
 - Parameters are passed to the steps as command-line flags: each module passes its step section's values to its
-  script, one flag per value named like the parameter inside its section
-  (`params.spikesorting.kilosort4.sorter.batch_size` -> `spikesort_kilosort4.py --sorter.batch_size 60000`), and
+  script, one flag per value
+  (`params.kilosort4_batch_size` -> `spikesort_kilosort4.py --sorter.batch_size 60000`), and
   the script rebuilds the parameter dictionary it uses from them. This replaces the parameter file
   (`full_params.json`, built by `subworkflows/local/utils_aind_ephys`) that every step read with `--params`.
 - The input is a sample sheet, `--input samplesheet.csv` (validated with nf-schema against
@@ -36,13 +36,19 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
 - No job dispatch step: preprocessing opens each row and splits it into one job per recording segment and shank
   (`bin/recording_jobs.py`), writing a `job_<recording>.json` description of each; every following step runs per job
   in parallel. `job_dispatch.split_segments` / `split_groups` / `skip_timestamps_check` are now
-  `preprocessing.split_segments` / `split_groups` / `skip_timestamps_check`. Results go to the pipeline's
+  `preprocessing_split_segments` / `preprocessing_split_groups` / `preprocessing_skip_timestamps_check`. Results go to the pipeline's
   `outputDir` (`RESULTS_PATH`, or `-output-dir <dir>`; one is required), published with Nextflow workflow outputs
   (`publish:` / `output {}` in `main.nf`) instead of per-process `publishDir`.
-- `-params-file` is merged over the defaults: a parameter file only needs the values to change. A postprocessing
-  extension is switched off by setting it to `null` (`random_spikes` and `templates` are required).
-- Step parameters are overridden like any Nextflow parameter: dotted parameters (`--preprocessing.filter_type
-  bandpass`) or `-params-file`.
+- `-params-file` is merged over the defaults: a parameter file only needs the values to change. The postprocessing
+  extensions to compute are listed in `postprocessing_extensions` (default: all; `random_spikes` is required),
+  replacing "set an extension to `null`".
+- Step parameters are flat, prefixed parameters (`preprocessing_*`, `kilosort4_*`, `kilosort25_*`,
+  `spykingcircus2_*`, `lupin_*`, `dartsort_*`, `postprocessing_*` with `postprocessing_qm_*` for quality metrics,
+  `curation_*`, `visualization_*`, `nwb_ecephys_*`, `nwb_units_*`) instead of nested sections, set like any Nextflow
+  parameter (`--kilosort4_batch_size 30000`, `--preprocessing_filter_type bandpass`) or in `-params-file`.
+  `nextflow_schema.json` groups them by step, with one group per sorter ("Kilosort4 (used when sorter =
+  kilosort4)"), so a launcher shows them by step and sorter instead of as one `step_parameters` object. Only the
+  chosen sorter's parameters are used.
 - The pipeline version is `manifest.version` in `nextflow.config`, and the container images are tagged with it. The
   image of every process is set in one place, the `CONTAINERS`
   section of `nextflow.config`, instead of in each module.
@@ -98,6 +104,14 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   errors through. `conf/base.config` retries 130-145 (not 135), 75, 104, 175-177 and a killed container (no exit
   code) up to 3 times with more memory and time, stops at once when the container image cannot be pulled, and
   otherwise lets running tasks finish and stops.
+- `outputDir = params.outdir ?: "${System.getenv('RESULTS_PATH')}"`: the results directory a launcher passes as
+  `--outdir` is used, else `RESULTS_PATH` (`-output-dir` still overrides). `outdir` is not a pipeline parameter: it is
+  not in `nextflow_schema.json`, and `validation.ignoreParams` keeps the unknown-parameter check from rejecting it.
+  Always pass `--outdir`: without it, Nextflow 25.10's default config parser stops at `params.outdir`.
+- `nextflow_schema.json` declares only parameter groups under `$defs`: launchers that read the schema treat every
+  `$defs` entry as a parameter group and passed the properties of the former shared sub-schemas (`--chunk_duration`,
+  `--progress_bar`, `--skip_motion_correction`, ...) as unknown top-level parameters, which stopped the run.
+- A sorting failure always fails its task, with the exit code that tells Nextflow whether to retry it.
 - Target Nextflow version: 25.10.4 (`manifest.nextflowVersion = '>=25.10.4'`); verified under its default (v1) and
   strict (v2) parsers.
 
@@ -111,6 +125,9 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   `--<step>_args` / `--visualization_kwargs` strings; `--runmode` (set its few parameters instead, see
   docs/usage.md); `spikesorting.sorter` (use `--sorter`); the `logging` section and the log-schema option (every
   step logs to stdout).
+- `progress_bar`, every `job_kwargs` (the steps use `chunk_duration` 1 s, no progress bar, and `--n-jobs`), the
+  sorters' `raise_if_fails` (handled by the exit codes) and the Kilosort4 wrapper `clear_cache` (the sorter's own
+  `kilosort4_clear_cache` remains).
 - Parameters that could not be passed as single values or had no effect: `preprocessing.custom_preprocessing_pipeline`
   and the empty keyword maps (`motion_correction.*_kwargs`, SpykingCircus2 `method_kwargs` / `pipeline_kwargs` /
   `job_kwargs`, Lupin `preprocessing_dict` / `job_kwargs`; the scripts use `{}` as before), the postprocessing

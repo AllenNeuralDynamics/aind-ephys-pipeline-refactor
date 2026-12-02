@@ -34,46 +34,43 @@ process EPHYS_PREPROCESSING {
         --session-name '${session_name}' \\
         --start '${start}' \\
         --end '${end}' \\
-        --split_segments '${params.preprocessing.split_segments}' \\
-        --split_groups '${params.preprocessing.split_groups}' \\
-        --skip_timestamps_check '${params.preprocessing.skip_timestamps_check}' \\
+        --split_segments '${params.preprocessing_split_segments}' \\
+        --split_groups '${params.preprocessing_split_groups}' \\
+        --skip_timestamps_check '${params.preprocessing_skip_timestamps_check}' \\
         --n-jobs ${task.cpus} \\
         --pipeline-url ${workflow.manifest.homePage} \\
-        --job_kwargs.chunk_duration '${params.preprocessing.job_kwargs.chunk_duration}' \\
-        --job_kwargs.progress_bar '${params.preprocessing.job_kwargs.progress_bar}' \\
-        --job_kwargs.mp_context '${params.preprocessing.job_kwargs.mp_context}' \\
-        --filter_type '${params.preprocessing.filter_type}' \\
-        --remove_out_channels '${params.preprocessing.remove_out_channels}' \\
-        --remove_bad_channels '${params.preprocessing.remove_bad_channels}' \\
-        --min_preprocessing_duration '${params.preprocessing.min_preprocessing_duration}' \\
-        --max_bad_channel_fraction '${params.preprocessing.max_bad_channel_fraction}' \\
-        --denoising_strategy '${params.preprocessing.denoising_strategy}' \\
-        --default_preprocessing_pipeline.phase_shift.margin_ms '${params.preprocessing.default_preprocessing_pipeline.phase_shift.margin_ms}' \\
-        --default_preprocessing_pipeline.highpass_filter.freq_min '${params.preprocessing.default_preprocessing_pipeline.highpass_filter.freq_min}' \\
-        --default_preprocessing_pipeline.bandpass_filter.freq_min '${params.preprocessing.default_preprocessing_pipeline.bandpass_filter.freq_min}' \\
-        --default_preprocessing_pipeline.bandpass_filter.freq_max '${params.preprocessing.default_preprocessing_pipeline.bandpass_filter.freq_max}' \\
-        --default_preprocessing_pipeline.detect_and_remove_bad_channels.method '${params.preprocessing.default_preprocessing_pipeline.detect_and_remove_bad_channels.method}' \\
-        --default_preprocessing_pipeline.detect_and_remove_bad_channels.dead_channel_threshold '${params.preprocessing.default_preprocessing_pipeline.detect_and_remove_bad_channels.dead_channel_threshold}' \\
-        --default_preprocessing_pipeline.detect_and_remove_bad_channels.noisy_channel_threshold '${params.preprocessing.default_preprocessing_pipeline.detect_and_remove_bad_channels.noisy_channel_threshold}' \\
-        --default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channel_threshold '${params.preprocessing.default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channel_threshold}' \\
-        --default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channels_location '${params.preprocessing.default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channels_location}' \\
-        --default_preprocessing_pipeline.detect_and_remove_bad_channels.n_neighbors '${params.preprocessing.default_preprocessing_pipeline.detect_and_remove_bad_channels.n_neighbors}' \\
-        --default_preprocessing_pipeline.detect_and_remove_bad_channels.channel_filters ${params.preprocessing.default_preprocessing_pipeline.detect_and_remove_bad_channels.channel_filters?.join(' ') ?: 'null'} \\
-        --default_preprocessing_pipeline.detect_and_remove_bad_channels.seed '${params.preprocessing.default_preprocessing_pipeline.detect_and_remove_bad_channels.seed}' \\
-        --default_preprocessing_pipeline.common_reference.reference '${params.preprocessing.default_preprocessing_pipeline.common_reference.reference}' \\
-        --default_preprocessing_pipeline.common_reference.operator '${params.preprocessing.default_preprocessing_pipeline.common_reference.operator}' \\
-        --default_preprocessing_pipeline.highpass_spatial_filter.n_channel_pad '${params.preprocessing.default_preprocessing_pipeline.highpass_spatial_filter.n_channel_pad}' \\
-        --default_preprocessing_pipeline.highpass_spatial_filter.n_channel_taper '${params.preprocessing.default_preprocessing_pipeline.highpass_spatial_filter.n_channel_taper}' \\
-        --default_preprocessing_pipeline.highpass_spatial_filter.direction '${params.preprocessing.default_preprocessing_pipeline.highpass_spatial_filter.direction}' \\
-        --default_preprocessing_pipeline.highpass_spatial_filter.apply_agc '${params.preprocessing.default_preprocessing_pipeline.highpass_spatial_filter.apply_agc}' \\
-        --default_preprocessing_pipeline.highpass_spatial_filter.agc_window_length_s '${params.preprocessing.default_preprocessing_pipeline.highpass_spatial_filter.agc_window_length_s}' \\
-        --default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_order '${params.preprocessing.default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_order}' \\
-        --default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_wn '${params.preprocessing.default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_wn}' \\
-        --motion_correction.compute '${params.preprocessing.motion_correction.compute}' \\
-        --motion_correction.apply '${params.preprocessing.motion_correction.apply}' \\
-        --motion_correction.preset '${params.preprocessing.motion_correction.preset}' \\
-        --motion_correction.estimate_motion_kwargs.win_step_norm '${params.preprocessing.motion_correction.estimate_motion_kwargs.win_step_norm}' \\
-        --motion_correction.estimate_motion_kwargs.win_scale_norm '${params.preprocessing.motion_correction.estimate_motion_kwargs.win_scale_norm}'
+        --filter_type '${params.preprocessing_filter_type}' \\
+        --remove_out_channels '${params.preprocessing_remove_out_channels}' \\
+        --remove_bad_channels '${params.preprocessing_remove_bad_channels}' \\
+        --min_preprocessing_duration '${params.preprocessing_min_preprocessing_duration}' \\
+        --max_bad_channel_fraction '${params.preprocessing_max_bad_channel_fraction}' \\
+        --denoising_strategy '${params.preprocessing_denoising_strategy}' \\
+        --default_preprocessing_pipeline.phase_shift.margin_ms '${params.preprocessing_phase_shift_margin_ms}' \\
+        --default_preprocessing_pipeline.highpass_filter.freq_min '${params.preprocessing_highpass_filter_freq_min}' \\
+        --default_preprocessing_pipeline.bandpass_filter.freq_min '${params.preprocessing_bandpass_filter_freq_min}' \\
+        --default_preprocessing_pipeline.bandpass_filter.freq_max '${params.preprocessing_bandpass_filter_freq_max}' \\
+        --default_preprocessing_pipeline.detect_and_remove_bad_channels.method '${params.preprocessing_bad_channels_method}' \\
+        --default_preprocessing_pipeline.detect_and_remove_bad_channels.dead_channel_threshold '${params.preprocessing_bad_channels_dead_channel_threshold}' \\
+        --default_preprocessing_pipeline.detect_and_remove_bad_channels.noisy_channel_threshold '${params.preprocessing_bad_channels_noisy_channel_threshold}' \\
+        --default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channel_threshold '${params.preprocessing_bad_channels_outside_channel_threshold}' \\
+        --default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channels_location '${params.preprocessing_bad_channels_outside_channels_location}' \\
+        --default_preprocessing_pipeline.detect_and_remove_bad_channels.n_neighbors '${params.preprocessing_bad_channels_n_neighbors}' \\
+        --default_preprocessing_pipeline.detect_and_remove_bad_channels.channel_filters ${params.preprocessing_bad_channels_channel_filters?.join(' ') ?: 'null'} \\
+        --default_preprocessing_pipeline.detect_and_remove_bad_channels.seed '${params.preprocessing_bad_channels_seed}' \\
+        --default_preprocessing_pipeline.common_reference.reference '${params.preprocessing_common_reference_reference}' \\
+        --default_preprocessing_pipeline.common_reference.operator '${params.preprocessing_common_reference_operator}' \\
+        --default_preprocessing_pipeline.highpass_spatial_filter.n_channel_pad '${params.preprocessing_highpass_spatial_filter_n_channel_pad}' \\
+        --default_preprocessing_pipeline.highpass_spatial_filter.n_channel_taper '${params.preprocessing_highpass_spatial_filter_n_channel_taper}' \\
+        --default_preprocessing_pipeline.highpass_spatial_filter.direction '${params.preprocessing_highpass_spatial_filter_direction}' \\
+        --default_preprocessing_pipeline.highpass_spatial_filter.apply_agc '${params.preprocessing_highpass_spatial_filter_apply_agc}' \\
+        --default_preprocessing_pipeline.highpass_spatial_filter.agc_window_length_s '${params.preprocessing_highpass_spatial_filter_agc_window_length_s}' \\
+        --default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_order '${params.preprocessing_highpass_spatial_filter_highpass_butter_order}' \\
+        --default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_wn '${params.preprocessing_highpass_spatial_filter_highpass_butter_wn}' \\
+        --motion_correction.compute '${params.preprocessing_motion_compute}' \\
+        --motion_correction.apply '${params.preprocessing_motion_apply}' \\
+        --motion_correction.preset '${params.preprocessing_motion_preset}' \\
+        --motion_correction.estimate_motion_kwargs.win_step_norm '${params.preprocessing_motion_win_step_norm}' \\
+        --motion_correction.estimate_motion_kwargs.win_scale_norm '${params.preprocessing_motion_win_scale_norm}'
 
     echo "[${task.tag}] completed!"
     """

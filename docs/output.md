@@ -4,7 +4,7 @@
 
 This document describes the output produced by the pipeline. The steps run in the Nextflow work directory, and the
 workflow outputs (the `output {}` block of `main.nf`) publish their results to the results directory: the
-pipeline's `outputDir` (the `RESULTS_PATH` environment variable, or `-output-dir <dir>`). Each job's results are
+pipeline's `outputDir`, the `--outdir` given to the run (`nextflow.config`). Each job's results are
 published as soon as its task finishes, renamed into the layout below; the session-level files (AIND metadata, the
 quality control report, NWB files, provenance) when their step finishes. Converted SpikeGLX, Open Ephys and NWB
 streams are written to `raw/` directly by the conversion step.
@@ -13,7 +13,7 @@ streams are written to `raw/` directly by the conversion step.
 
 The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data with the following steps. The
 steps marked *per job* run once for each job: preprocessing splits each sample sheet row into one job per shank
-(channel group) and, with `preprocessing.split_segments`, recording segment.
+(channel group) and, with `preprocessing_split_segments`, recording segment.
 
 - [Conversion](#conversion) (`EPHYS_CONVERT`, SpikeGLX, Open Ephys and NWB rows only)
 - [Preprocessing](#preprocessing) (`EPHYS_PREPROCESSING`, per sample sheet row; its outputs are per job)
@@ -46,7 +46,7 @@ for NP2.0 four-shank probes), writing a `job_<recording>.json` description of ea
 - denoising: bad channel removal, then common median reference (`cmr`) or highpass spatial filter (`destripe`)
 - motion estimation, and optionally correction
 
-Recordings shorter than `preprocessing.min_preprocessing_duration` or with too many bad channels are skipped.
+Recordings shorter than `preprocessing_min_preprocessing_duration` or with too many bad channels are skipped.
 
 Published per job to `preprocessed/<recording>.json` (and the motion to `preprocessed/motion/<recording>`).
 
@@ -67,8 +67,8 @@ Published per job to `spikesorted/<recording>` (successful sorts).
 [aind-ephys-postprocessing](https://github.com/AllenNeuralDynamics/aind-ephys-postprocessing) combines the
 preprocessed recording and the sorting into a SpikeInterface `SortingAnalyzer`:
 
-- removal of duplicate units (`postprocessing.duplicate_threshold`)
-- computation of the *extensions* in `postprocessing.extensions`: random spikes, noise levels, waveforms, templates,
+- removal of duplicate units (`postprocessing_duplicate_threshold`)
+- computation of the *extensions* in `postprocessing_extensions`: random spikes, noise levels, waveforms, templates,
   spike amplitudes, template similarity, correlograms, ISI histograms, unit locations, spike locations, template
   metrics, principal components, amplitude scalings, valid unit periods and quality metrics
 
@@ -82,7 +82,7 @@ the arrays they use), without copying it into their tasks.
 
 [aind-ephys-curation](https://github.com/AllenNeuralDynamics/aind-ephys-curation) labels the units:
 
-- quality-metric thresholds (`curation.qc_thresholds`, by default on refractory period contamination, presence
+- quality-metric thresholds (`curation_qc_thresholds_*`, by default on refractory period contamination, presence
   ratio and amplitude cutoff), stored as the `default_qc` property (`True`/`False`)
 - noise, MUA or SUA classification with the
   [UnitRefine](https://www.biorxiv.org/content/10.1101/2025.03.30.645770v1.full) pretrained classifiers, stored as
@@ -125,14 +125,14 @@ root of the results directory.
 ### NWB export
 
 - `NWB_LFP` ([aind-ecephys-nwb](https://github.com/AllenNeuralDynamics/aind-ecephys-nwb)) computes the LFP of each
-  sample sheet row in parallel, right after its preprocessing (when `nwb_ecephys.write_lfp` is on, the default).
+  sample sheet row in parallel, right after its preprocessing (when `nwb_ecephys_write_lfp` is on, the default).
 - `NWB_ECEPHYS` writes session and subject information, the ecephys metadata, the LFP and, optionally, raw data
-  (`nwb_ecephys.write_raw`, default off).
+  (`nwb_ecephys_write_raw`, default off).
 - [aind-units-nwb](https://github.com/AllenNeuralDynamics/aind-units-nwb) (`NWB_UNITS`) adds the sorted and curated
   units to these files, from each job's analyzer (read in place) and unit labels.
 
 There is one NWB file per block/segment, containing all the streams (probes) of that block/segment. The backend is
-Zarr by default (`nwb_ecephys.backend`: `zarr` or `hdf5`). Published to `nwb/`.
+Zarr by default (`nwb_ecephys_backend`: `zarr` or `hdf5`). Published to `nwb/`.
 
 ### Provenance
 

@@ -62,8 +62,6 @@ cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True
 cli.add_argument("--binary", dest="binary", nargs="*", default=[])
 cli.add_argument("--motion", dest="motion", nargs="*", default=[])
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
-cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
 cli.add_argument("--sorter.do_motion_estimation", type=value, required=True)
 cli.add_argument("--sorter.already_preprocessed", type=value, required=True)
 cli.add_argument("--sorter.preprocessing", type=value, required=True)
@@ -141,8 +139,8 @@ def run() -> None:
     args = vars(cli_args)
     spikesorting_params = {
         "job_kwargs": {
-            "chunk_duration": args["job_kwargs.chunk_duration"],
-            "progress_bar": args["job_kwargs.progress_bar"],
+            "chunk_duration": "1s",
+            "progress_bar": False,
         },
         "sorter": {
             "do_motion_estimation": args["sorter.do_motion_estimation"],
@@ -211,7 +209,6 @@ def run() -> None:
     
     SKIP_MOTION_CORRECTION = spikesorting_params.pop("skip_motion_correction", False)
     MIN_DRIFT_CHANNELS = int(spikesorting_params.pop("min_drift_channels", 64))
-    RAISE_IF_FAILS = spikesorting_params.pop("raise_if_fails", True)
     USE_PREPROCESSING_MOTION = spikesorting_params.pop("use_preprocessing_motion", True)
     MATCHING_THRESHOLD = float(spikesorting_params.pop("matching_threshold", 8.))
     INITIAL_THRESHOLD = float(spikesorting_params.pop("initial_threshold", 9.))
@@ -236,8 +233,6 @@ def run() -> None:
 
     ####### SPIKESORTING ########
     logging.info(f"\n\nSPIKE SORTING WITH {SORTER_NAME.upper()}\n")
-
-    logging.info(f"\tRAISE_IF_FAILS: {RAISE_IF_FAILS}")
     logging.info(f"\tSKIP_MOTION_CORRECTION: {SKIP_MOTION_CORRECTION}")
     logging.info(f"\tMIN_DRIFT_CHANNELS: {MIN_DRIFT_CHANNELS}")
     logging.info(f"\tUSE_PREPROCESSING_MOTION: {USE_PREPROCESSING_MOTION}")
@@ -378,14 +373,7 @@ def run() -> None:
                 spike_sorter_log = json.load(f)
             logging.info("\n\tSPIKE SORTING FAILED!\nError log:\n")
             pprint(spike_sorter_log)
-            if RAISE_IF_FAILS:
-                raise Exception(e)
-            else:
-                # save log to results
-                (sorting_output_folder).mkdir(parents=True, exist_ok=True)
-                shutil.copy(log_file, sorting_output_folder)
-                sorting_outputs = dict()
-                sorting_params = dict()
+            raise   # a failed sorting fails the task; bin/exit_codes.py gives its exit code
 
         t_sorting_end = time.perf_counter()
         elapsed_time_sorting = np.round(t_sorting_end - t_sorting_start, 2)

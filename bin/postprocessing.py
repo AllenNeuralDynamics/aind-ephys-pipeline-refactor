@@ -70,8 +70,6 @@ cli.add_argument("--binary", dest="binary", nargs="*", default=[])
 cli.add_argument("--motion", dest="motion", nargs="*", default=[])
 cli.add_argument("--spikesorted", dest="spikesorted", nargs="+", required=True)
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
-cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
 cli.add_argument("--use_motion_corrected", type=value, required=True)
 cli.add_argument("--sparsity.method", type=value, required=True)
 cli.add_argument("--sparsity.radius_um", type=value, required=True)
@@ -144,8 +142,8 @@ def run() -> None:
     args = vars(cli_args)
     postprocessing_params = {
         "job_kwargs": {
-            "chunk_duration": args["job_kwargs.chunk_duration"],
-            "progress_bar": args["job_kwargs.progress_bar"],
+            "chunk_duration": "1s",
+            "progress_bar": False,
         },
         "use_motion_corrected": args["use_motion_corrected"],
         "sparsity": {
@@ -263,7 +261,7 @@ def run() -> None:
             },
         },
     }
-    # an extension set to null in the parameters arrives with all its values null: it is not computed
+    # an extension left out of postprocessing_extensions arrives with all its values null: it is not computed
     postprocessing_params["extensions"] = {
         name: ext for name, ext in postprocessing_params["extensions"].items() if ext == {} or not all_null(ext)
     }
