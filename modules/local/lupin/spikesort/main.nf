@@ -61,7 +61,7 @@ process LUPIN_SPIKESORT {
 
     stub:
     """
-    mkdir spikesorted_${meta.id}
-    touch data_process_spikesorting_${meta.id}.json
+    mkdir "spikesorted_${meta.id}"
+    touch "data_process_spikesorting_${meta.id}.json"
     """
 }

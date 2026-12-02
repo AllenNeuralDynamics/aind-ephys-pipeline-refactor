@@ -27,7 +27,10 @@ from datetime import datetime, timedelta
 # SPIKEINTERFACE
 import spikeinterface as si
 import spikeinterface.preprocessing as spre
-from spikeinterface.core.core_tools import check_json
+from spikeinterface.core.core_tools import check_json, SIJsonEncoder
+
+# the row's jobs (bin/recording_jobs.py)
+from recording_jobs import make_jobs
 
 # AIND
 from aind_data_schema.core.processing import DataProcess, ProcessStage
@@ -56,7 +59,18 @@ def listval(values):
 
 cli = argparse.ArgumentParser(description="preprocessing step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
-cli.add_argument("--job", dest="job", nargs="+", required=True)
+# the sample sheet row: its stream (a Zarr read in place) and the interval to work on
+cli.add_argument("--id", dest="id", required=True)
+cli.add_argument("--format", dest="format", required=True, choices=["aind", "spikeglx", "openephys", "nwb"])
+cli.add_argument("--zarr", dest="zarr", required=True)              # the stream's Zarr (AIND, or written by convert_to_zarr.py)
+cli.add_argument("--lfp", dest="lfp", type=value, required=True)    # its LFP Zarr, or null (AIND: the -LFP sibling if it exists)
+cli.add_argument("--session-name", dest="session_name", required=True)   # used when there is no data_description.json
+cli.add_argument("--start", dest="start", type=value, required=True)     # seconds, or null: from the start
+cli.add_argument("--end", dest="end", type=value, required=True)         # seconds, or null: to the end
+# splitting the row into jobs (one per recording segment and shank; defaults in nextflow.config)
+cli.add_argument("--split_segments", type=value, required=True)
+cli.add_argument("--split_groups", type=value, required=True)
+cli.add_argument("--skip_timestamps_check", type=value, required=True)
 # step parameters: one flag per value (defaults in nextflow.config)
 cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
 cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
@@ -251,9 +265,30 @@ def run() -> None:
         MIN_DURATION_FOR_PREPROCESSING = preprocessing_params["min_preprocessing_duration"]
     MIN_DURATION_FOR_PREPROCESSING = float(MIN_DURATION_FOR_PREPROCESSING)
 
-    # Load job files
-    job_config_files = [p for p in map(Path, cli_args.job) if (p.suffix == ".json" or p.suffix == ".pickle" or p.suffix == ".pkl") and "job" in p.name]
-    logging.info(f"Found {len(job_config_files)} configurations")
+    # The row's jobs: its stream sliced to the interval, one job per recording segment and shank. Each job is also
+    # written as job_<recording>.json, the description the following steps read; they run per job in parallel.
+    session_name = cli_args.session_name
+    if ecephys_session_folder is not None and (ecephys_session_folder / "data_description.json").is_file():
+        with open(ecephys_session_folder / "data_description.json", "r") as f:
+            session_name = json.load(f)["name"]
+    logging.info(f"Opening {cli_args.id} ({cli_args.format}): {cli_args.zarr}")
+    logging.info(f"\tSession name: {session_name}")
+    logging.info(f"\tINTERVAL: {cli_args.start} - {cli_args.end} s")
+    jobs = make_jobs(
+        cli_args.id, cli_args.format, cli_args.zarr, cli_args.lfp, cli_args.start, cli_args.end,
+        session_name=session_name,
+        # the staged session metadata folder, read by the NWB step (none for data without metadata files)
+        input_folder=cli_args.session if Path(cli_args.session).is_dir() else None,
+        split_segments=cli_args.split_segments, split_groups=cli_args.split_groups,
+        skip_timestamps_check=cli_args.skip_timestamps_check,
+    )
+    job_config_files = []
+    for job in jobs:
+        job_config_file = results_folder / f"job_{job['recording_name']}.json"
+        with open(job_config_file, "w") as f:
+            json.dump(job, f, indent=4, cls=SIJsonEncoder)
+        job_config_files.append(job_config_file)
+    logging.info(f"{len(job_config_files)} jobs")
 
     if len(job_config_files) > 0:
         ####### PREPROCESSING #######

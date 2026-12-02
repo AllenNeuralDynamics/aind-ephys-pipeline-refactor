@@ -58,6 +58,6 @@ process EPHYS_VISUALIZATION {
 
     stub:
     """
-    touch visualization_${meta.id}.json data_process_visualization_${meta.id}.json
+    touch "visualization_${meta.id}.json" "data_process_visualization_${meta.id}.json"
     """
 }

@@ -89,8 +89,8 @@ def run():
         and "sorted" not in p.name and "nwb" not in p.name
         and "ecephys_clipped" not in p.name
     ]
-    assert len(ecephys_folders) == 1, "Attach one ecephys folder at a time"
-    ecephys_session_folder = ecephys_folders[0]
+    # the staged session metadata; absent for SpikeGLX, Open Ephys and NWB input without metadata files
+    ecephys_session_folder = ecephys_folders[0] if len(ecephys_folders) == 1 else None
 
     logging.basicConfig(level="INFO", stream=sys.stdout, format="%(message)s")
 
@@ -313,9 +313,11 @@ def run():
                             shutil.copyfile(nwbfile_input_path, nwbfile_output_path)
 
                 # Find probe devices (this will only work for AIND)
-                devices_from_metadata, target_locations = get_ephys_devices_from_metadata(
-                    ecephys_session_folder
-                )
+                devices_from_metadata, target_locations = None, None
+                if ecephys_session_folder is not None:
+                    devices_from_metadata, target_locations = get_ephys_devices_from_metadata(
+                        ecephys_session_folder
+                    )
 
                 with io_class(str(nwbfile_output_path), "a") as append_io:
                     nwbfile = append_io.read()

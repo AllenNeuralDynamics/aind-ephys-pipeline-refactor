@@ -46,7 +46,7 @@ process EPHYS_QUALITYCONTROL {
 
     stub:
     """
-    mkdir quality_control_${meta.id}
-    touch quality_control_${meta.id}.json
+    mkdir "quality_control_${meta.id}"
+    touch "quality_control_${meta.id}.json"
     """
 }

@@ -78,6 +78,6 @@ process EPHYS_CURATION {
 
     stub:
     """
-    touch unit_labels_${meta.id}.csv curation_${meta.id}.json unit_merges_${meta.id}.json data_process_curation_${meta.id}.json
+    touch "unit_labels_${meta.id}.csv" "curation_${meta.id}.json" "unit_merges_${meta.id}.json" "data_process_curation_${meta.id}.json"
     """
 }

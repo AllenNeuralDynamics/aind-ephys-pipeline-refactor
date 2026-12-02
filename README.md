@@ -13,8 +13,8 @@ Apptainer or Singularity.
 
 ## Pipeline summary
 
-1. Job dispatch: split the session into one job per block, stream (probe), group (shank) and optionally segment ([`aind-ephys-job-dispatch`](https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch))
-2. Preprocessing: phase shift, highpass/bandpass filter, bad channel removal, common median reference or destriping, motion estimation ([`aind-ephys-preprocessing`](https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing))
+1. Input: a sample sheet of streams (AIND Zarr read in place on S3; SpikeGLX, Open Ephys and NWB converted once to Zarr), each with an interval
+2. Preprocessing: split each stream into one job per shank and segment, then phase shift, highpass/bandpass filter, bad channel removal, common median reference or destriping, motion estimation ([`aind-ephys-preprocessing`](https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing))
 3. Spike sorting with the selected sorter: [Kilosort2.5](https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort25), [Kilosort4](https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort4) (default), [SpykingCircus2](https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-spykingcircus2), [Lupin](https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-lupin) or [DARTsort](https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-dartsort)
 4. Postprocessing: duplicate unit removal, waveforms, templates, amplitudes, locations, PCs, correlograms, template and quality metrics ([`aind-ephys-postprocessing`](https://github.com/AllenNeuralDynamics/aind-ephys-postprocessing))
 5. Curation: quality-metric thresholds, UnitRefine and Bombcell unit classification, SLAy merge suggestions ([`aind-ephys-curation`](https://github.com/AllenNeuralDynamics/aind-ephys-curation))
@@ -25,17 +25,17 @@ Apptainer or Singularity.
 10. NWB ecephys export: session metadata, raw and/or LFP data ([`aind-ecephys-nwb`](https://github.com/AllenNeuralDynamics/aind-ecephys-nwb))
 11. NWB units export: add the sorted units to the NWB files ([`aind-units-nwb`](https://github.com/AllenNeuralDynamics/aind-units-nwb))
 
-Steps 2 to 6 and 8 run in parallel, one task per job. A `provenance.json` with the pipeline version, the run settings
+Preprocessing runs once per sample sheet row; steps 3 to 6 and 8 run in parallel, one task per job (shank and segment). A `provenance.json` with the pipeline version, the run settings
 and the parameters used is written next to the results.
 
 ```mermaid
 flowchart LR
-    input[("Input<br/>ephys session<br/>(folder or s3://)")]
+    input[("Input<br/>sample sheet<br/>(AIND, SpikeGLX,<br/>Open Ephys, NWB)")]
     output[("Output<br/>results + QC + NWB<br/>+ provenance.json")]
 
     subgraph pipeline["main.nf (Nextflow)"]
         direction TB
-        prep["1. Job dispatch<br/>2. Preprocessing"]
+        prep["1. Input / conversion<br/>2. Preprocessing"]
         sort["3. Spike sorting<br/>(KS2.5 / KS4 / SC2 / Lupin / DARTsort)"]
         post["4. Postprocessing<br/>5. Curation<br/>6. Visualization"]
         final["7. Results collection<br/>8-9. Quality control<br/>10-11. NWB export"]

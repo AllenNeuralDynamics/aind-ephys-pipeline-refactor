@@ -11,11 +11,11 @@ The directories listed below are created in the results directory after the pipe
 ## Pipeline overview
 
 The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data with the following steps. The
-steps marked *per job* run once for each job created by job dispatch (one per block, stream, group and, with
-`job_dispatch.split_segments`, segment).
+steps marked *per job* run once for each job: preprocessing splits each sample sheet row into one job per shank
+(channel group) and, with `preprocessing.split_segments`, recording segment.
 
-- [Job dispatch](#job-dispatch) (`EPHYS_JOBDISPATCH`)
-- [Preprocessing](#preprocessing) (`EPHYS_PREPROCESSING`, per job)
+- [Conversion](#conversion) (`EPHYS_CONVERT`, SpikeGLX, Open Ephys and NWB rows only)
+- [Preprocessing](#preprocessing) (`EPHYS_PREPROCESSING`, per sample sheet row; its outputs are per job)
 - [Spike sorting](#spike-sorting) (`KILOSORT25_SPIKESORT`, `KILOSORT4_SPIKESORT`, `SPYKINGCIRCUS2_SPIKESORT`,
   `LUPIN_SPIKESORT` or `DARTSORT_SPIKESORT`, per job)
 - [Postprocessing](#postprocessing) (`EPHYS_POSTPROCESSING`, per job)
@@ -27,21 +27,18 @@ steps marked *per job* run once for each job created by job dispatch (one per bl
 - [Provenance](#provenance) (`EPHYS_PROVENANCE`)
 - [Nextflow reports](#nextflow-reports)
 
-### Job dispatch
+### Conversion
 
-[aind-ephys-job-dispatch](https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch) runs once per sample
-sheet row: it opens the row's Zarr stream on S3 (and its LFP stream), slices it to the row's interval and writes one
-JSON file per job (per recording segment and shank, e.g. for NP2 four-shank probes), named `job_<id>[_<n>].json`, so
-that the following steps can run in parallel. The job files hold the stream's `s3://` URI, so every step reads the
-raw data in place. It also reports the longest recording
-duration, which is printed in the log.
-
-Not published: the job files are only used by the following steps.
+For SpikeGLX, Open Ephys and NWB rows, `EPHYS_CONVERT` reads the row's stream (and its LFP stream), slices it to
+the row's interval and writes it once as a compressed Zarr to the work directory, so the following steps read it in
+place like an AIND stream. Not published.
 
 ### Preprocessing
 
-[aind-ephys-preprocessing](https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing) prepares each job's
-recording:
+[aind-ephys-preprocessing](https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing) opens each
+row's stream in place, slices it to the row's interval and splits it into jobs (per recording segment and shank, e.g.
+for NP2.0 four-shank probes), writing a `job_<recording>.json` description of each that the following steps read
+(not published). It then prepares each job's recording:
 
 - phase shift correction
 - highpass (default) or bandpass filtering

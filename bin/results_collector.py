@@ -188,9 +188,8 @@ def run() -> None:
         p for p in map(Path, cli_args.data_process) if "data_process" in p.name and p.name.endswith(".json")
     ]
 
-    ecephys_sessions = [p for p in map(Path, [cli_args.session]) if "ecephys" in p.name.lower()]
-    assert len(ecephys_sessions) == 1, f"Attach one session at a time {ecephys_sessions}"
-    ecephys_session_folder = ecephys_sessions[0]
+    # the staged session metadata folder (empty or absent for SpikeGLX, Open Ephys and NWB input without metadata)
+    ecephys_session_folder = Path(cli_args.session)
 
     logging.info("\n\nCOLLECTING RESULTS")
 
@@ -545,7 +544,7 @@ def run() -> None:
     logging.info("Propagating other metadata files")
     metadata_json_files = [
         p
-        for p in ecephys_session_folder.iterdir()
+        for p in (ecephys_session_folder.iterdir() if ecephys_session_folder.is_dir() else [])
         if p.suffix == ".json" and "processing" not in p.name 
         and "data_description" not in p.name 
         and "job" not in p.name

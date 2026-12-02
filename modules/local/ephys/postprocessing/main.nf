@@ -94,7 +94,7 @@ process EPHYS_POSTPROCESSING {
 
     stub:
     """
-    mkdir postprocessed_${meta.id}.zarr
-    touch data_process_postprocessing_${meta.id}.json
+    mkdir "postprocessed_${meta.id}.zarr"
+    touch "data_process_postprocessing_${meta.id}.json"
     """
 }

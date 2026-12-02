@@ -18,7 +18,7 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Sample sheet (CSV) with one row per Zarr stream to process: id,zarr,start,end. zarr is the s3:// URI of an AP stream in the session's ecephys_compressed/ folder; start/end are the seconds to work on (empty: whole recording). All rows come from one session."
+                    "description": "Sample sheet (CSV) with one row per stream to process: id,format,path,stream,start,end. format: aind (path = the stream's s3:// Zarr in ecephys_compressed/, read in place), spikeglx / openephys (path = the data folder, stream required), nwb (path = the .nwb file, stream = the electrical series, optional). start/end: seconds to work on (empty: whole recording). All rows have one format and come from one session."
                 }
             },
             "required": [
@@ -51,9 +51,9 @@
             "fa_icon": "fas fa-sliders-h",
             "description": "One section per step; each module passes its section's values to its script as flags. Override with dotted parameters (--preprocessing.filter_type bandpass) or -params-file.",
             "properties": {
-                "job_dispatch": {
+                "preprocessing": {
                     "type": "object",
-                    "description": "Parameters for the job dispatch step, which generates JSON job files for parallel processing.",
+                    "description": "Parameters for the preprocessing step (filtering, denoising, motion correction).",
                     "additionalProperties": false,
                     "properties": {
                         "split_segments": {
@@ -70,14 +70,7 @@
                             "type": "boolean",
                             "default": false,
                             "description": "Whether to skip the timestamps check."
-                        }
-                    }
-                },
-                "preprocessing": {
-                    "type": "object",
-                    "description": "Parameters for the preprocessing step (filtering, denoising, motion correction).",
-                    "additionalProperties": false,
-                    "properties": {
+                        },
                         "job_kwargs": {
                             "type": "object",
                             "description": "SpikeInterface job keyword arguments for parallel processing.",

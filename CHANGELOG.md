@@ -28,10 +28,15 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   the script rebuilds the parameter dictionary it uses from them. This replaces the parameter file
   (`full_params.json`, built by `subworkflows/local/utils_aind_ephys`) that every step read with `--params`.
 - The input is a sample sheet, `--input samplesheet.csv` (validated with nf-schema against
-  `assets/schema_input.json`): one row per Zarr stream, `id,zarr,start,end`, with the stream's `s3://` URI and the
-  interval to work on. The Zarr streams are read in place on S3 and sliced to the interval; only the session's
-  metadata files are staged. Job dispatch runs once per row (jobs `job_<id>[_<n>].json`). All rows come from one
-  session, and each stream appears once. Results go to the pipeline's
+  `assets/schema_input.json`): one row per stream, `id,format,path,stream,start,end`, for four formats. AIND Zarr
+  streams (`s3://…/ecephys_compressed/*.zarr`) are read in place on S3; SpikeGLX, Open Ephys and NWB rows are
+  converted once (new `EPHYS_CONVERT` step, `bin/convert_to_zarr.py`) to a compressed Zarr in the work directory that
+  every following step reads in place. Each row is sliced to its interval. One format and one session per run, each
+  stream once; only the session's metadata JSON files are staged.
+- No job dispatch step: preprocessing opens each row and splits it into one job per recording segment and shank
+  (`bin/recording_jobs.py`), writing a `job_<recording>.json` description of each; every following step runs per job
+  in parallel. `job_dispatch.split_segments` / `split_groups` / `skip_timestamps_check` are now
+  `preprocessing.split_segments` / `split_groups` / `skip_timestamps_check`. Results go to the pipeline's
   `outputDir` (`RESULTS_PATH`, or `-output-dir <dir>`; one is required), published with Nextflow workflow outputs
   (`publish:` / `output {}` in `main.nf`) instead of per-process `publishDir`.
 - `-params-file` is merged over the defaults: a parameter file only needs the values to change. A postprocessing
@@ -84,8 +89,9 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   `results_collector.pipeline_results_path` (the module passes `outputDir`), and the DARTsort sorter values the
   script always overwrote (`matching_threshold`, `initial_threshold`, `subsampling_presence`, `postprocessing`,
   `n_jobs_small`).
-- `--ecephys_path` (replaced by `--input`), the session scan in job dispatch and the other input formats
-  (`job_dispatch.input`: `spikeglx`, `openephys`, `nwb`, `spikeinterface`, with `job_dispatch.spikeinterface_info`),
+- `--ecephys_path` (replaced by `--input`), the job dispatch step (`EPHYS_JOBDISPATCH`, `bin/job_dispatch.py`,
+  `bin/job_dispatch_get_max_recording_duration_min.py` and the max-duration log line), the session scan, the
+  `spikeinterface` input format with `job_dispatch.spikeinterface_info`,
   `job_dispatch.multi_session`, `job_dispatch.debug` / `debug_duration` (use a row's `start` / `end`), and the
   local tests for the removed formats (`tests/test_pipeline_local_si.sh`, `tests/test_pipeline_local_nwb.sh`).
   Quality control's behaviour-event metrics are skipped (they need the session's `behavior/` folder, which is not

@@ -1,18 +1,21 @@
-// Phase shift, filtering, denoising, motion correction (aind-ephys-preprocessing)
+// One sample sheet row: open its stream in place, slice the interval, split it per recording segment and shank, then
+// phase shift, filtering, denoising and motion correction of each part (aind-ephys-preprocessing). Every output is
+// per part (named after the recording); the workflow fans them out so the following steps run per shank in parallel.
 process EPHYS_PREPROCESSING {
-    tag 'preprocessing'
+    tag "${meta.id}"
     label 'process_cpu'
 
     input:
-    tuple val(meta), path(job)
+    tuple val(meta), val(format), val(zarr), val(lfp), val(session_name), val(start), val(end)   // the row (zarr / lfp: read in place)
     path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
 
     output:
+    tuple val(meta), path('job_*.json', arity: '1..*'), emit: jobs
     tuple val(meta), path('preprocessed_*', arity: '1..*'), emit: preprocessed
     tuple val(meta), path('binary_*', arity: '0..*'), emit: binary
     tuple val(meta), path('motion_*', arity: '0..*'), emit: motion
     tuple val(meta), path('motioncorrected_*', arity: '0..*'), emit: motioncorrected
-    tuple val(meta), path('preprocessedviz_*', arity: '1'), emit: viz
+    tuple val(meta), path('preprocessedviz_*', arity: '1..*'), emit: viz
     tuple val(meta), path('data_process_preprocessing_*.json', arity: '0..*'), emit: data_process
     tuple val(meta), path('preprocessing_*', arity: '0..*'), emit: metadata
 
@@ -24,7 +27,16 @@ process EPHYS_PREPROCESSING {
     echo "[${task.tag}] running preprocessing.py..."
     preprocessing.py \\
         --session ecephys_session \\
-        --job ${job} \\
+        --id '${meta.id}' \\
+        --format '${format}' \\
+        --zarr '${zarr}' \\
+        --lfp '${lfp}' \\
+        --session-name '${session_name}' \\
+        --start '${start}' \\
+        --end '${end}' \\
+        --split_segments '${params.preprocessing.split_segments}' \\
+        --split_groups '${params.preprocessing.split_groups}' \\
+        --skip_timestamps_check '${params.preprocessing.skip_timestamps_check}' \\
         --n-jobs ${task.cpus} \\
         --pipeline-url ${workflow.manifest.homePage} \\
         --job_kwargs.chunk_duration '${params.preprocessing.job_kwargs.chunk_duration}' \\
@@ -68,7 +80,10 @@ process EPHYS_PREPROCESSING {
 
     stub:
     """
-    mkdir preprocessed_${meta.id}
-    touch preprocessed_${meta.id}.json binary_${meta.id}.json preprocessedviz_${meta.id}.json data_process_preprocessing_${meta.id}.json
+    # two shanks per row, so the per-shank fan-out is exercised
+    for rec in ${meta.id}_recording1_group0 ${meta.id}_recording1_group1; do
+        mkdir preprocessed_\$rec
+        touch job_\$rec.json preprocessed_\$rec.json binary_\$rec.json preprocessedviz_\$rec.json data_process_preprocessing_\$rec.json
+    done
     """
 }
