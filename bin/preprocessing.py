@@ -73,9 +73,6 @@ cli.add_argument("--split_segments", type=value, required=True)
 cli.add_argument("--split_groups", type=value, required=True)
 cli.add_argument("--skip_timestamps_check", type=value, required=True)
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
-cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
-cli.add_argument("--job_kwargs.mp_context", type=value, required=True)
 cli.add_argument("--filter_type", type=value, required=True)
 cli.add_argument("--remove_out_channels", type=value, required=True)
 cli.add_argument("--remove_bad_channels", type=value, required=True)
@@ -83,26 +80,11 @@ cli.add_argument("--min_preprocessing_duration", type=value, required=True)
 cli.add_argument("--max_bad_channel_fraction", type=value, required=True)
 cli.add_argument("--denoising_strategy", type=value, required=True)
 cli.add_argument("--default_preprocessing_pipeline.phase_shift.margin_ms", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.highpass_filter.freq_min", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.bandpass_filter.freq_min", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.bandpass_filter.freq_max", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.method", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.dead_channel_threshold", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.noisy_channel_threshold", type=value, required=True)
 cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channel_threshold", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channels_location", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.n_neighbors", type=value, required=True)
 cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.channel_filters", type=value, nargs="+", required=True)
 cli.add_argument("--default_preprocessing_pipeline.detect_and_remove_bad_channels.seed", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.common_reference.reference", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.common_reference.operator", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.n_channel_pad", type=value, required=True)
 cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.n_channel_taper", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.direction", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.apply_agc", type=value, required=True)
 cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.agc_window_length_s", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_order", type=value, required=True)
-cli.add_argument("--default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_wn", type=value, required=True)
 cli.add_argument("--motion_correction.compute", type=value, required=True)
 cli.add_argument("--motion_correction.apply", type=value, required=True)
 cli.add_argument("--motion_correction.preset", type=value, required=True)
@@ -130,9 +112,9 @@ def run() -> None:
     args = vars(cli_args)
     preprocessing_params = {
         "job_kwargs": {
-            "chunk_duration": args["job_kwargs.chunk_duration"],
-            "progress_bar": args["job_kwargs.progress_bar"],
-            "mp_context": args["job_kwargs.mp_context"],
+            "chunk_duration": "1s",
+            "progress_bar": False,
+            "mp_context": "spawn",
         },
         "filter_type": args["filter_type"],
         "remove_out_channels": args["remove_out_channels"],
@@ -144,35 +126,17 @@ def run() -> None:
             "phase_shift": {
                 "margin_ms": args["default_preprocessing_pipeline.phase_shift.margin_ms"],
             },
-            "highpass_filter": {
-                "freq_min": args["default_preprocessing_pipeline.highpass_filter.freq_min"],
-            },
-            "bandpass_filter": {
-                "freq_min": args["default_preprocessing_pipeline.bandpass_filter.freq_min"],
-                "freq_max": args["default_preprocessing_pipeline.bandpass_filter.freq_max"],
-            },
+            "highpass_filter": {},
+            "bandpass_filter": {},
             "detect_and_remove_bad_channels": {
-                "method": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.method"],
-                "dead_channel_threshold": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.dead_channel_threshold"],
-                "noisy_channel_threshold": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.noisy_channel_threshold"],
                 "outside_channel_threshold": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channel_threshold"],
-                "outside_channels_location": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channels_location"],
-                "n_neighbors": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.n_neighbors"],
                 "channel_filters": listval(args["default_preprocessing_pipeline.detect_and_remove_bad_channels.channel_filters"]),
                 "seed": args["default_preprocessing_pipeline.detect_and_remove_bad_channels.seed"],
             },
-            "common_reference": {
-                "reference": args["default_preprocessing_pipeline.common_reference.reference"],
-                "operator": args["default_preprocessing_pipeline.common_reference.operator"],
-            },
+            "common_reference": {},
             "highpass_spatial_filter": {
-                "n_channel_pad": args["default_preprocessing_pipeline.highpass_spatial_filter.n_channel_pad"],
                 "n_channel_taper": args["default_preprocessing_pipeline.highpass_spatial_filter.n_channel_taper"],
-                "direction": args["default_preprocessing_pipeline.highpass_spatial_filter.direction"],
-                "apply_agc": args["default_preprocessing_pipeline.highpass_spatial_filter.apply_agc"],
                 "agc_window_length_s": args["default_preprocessing_pipeline.highpass_spatial_filter.agc_window_length_s"],
-                "highpass_butter_order": args["default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_order"],
-                "highpass_butter_wn": args["default_preprocessing_pipeline.highpass_spatial_filter.highpass_butter_wn"],
             },
         },
         "motion_correction": {

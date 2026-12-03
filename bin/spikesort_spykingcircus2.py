@@ -57,42 +57,10 @@ cli = argparse.ArgumentParser(description="spikesort_spykingcircus2 step of the 
 cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True)
 cli.add_argument("--binary", dest="binary", nargs="*", default=[])
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
-cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
-cli.add_argument("--sorter.general.ms_before", type=value, required=True)
-cli.add_argument("--sorter.general.ms_after", type=value, required=True)
 cli.add_argument("--sorter.general.radius_um", type=value, required=True)
-cli.add_argument("--sorter.filtering.freq_min", type=value, required=True)
-cli.add_argument("--sorter.filtering.freq_max", type=value, required=True)
-cli.add_argument("--sorter.filtering.ftype", type=value, required=True)
-cli.add_argument("--sorter.filtering.filter_order", type=value, required=True)
-cli.add_argument("--sorter.whitening.mode", type=value, required=True)
-cli.add_argument("--sorter.whitening.regularize", type=value, required=True)
-cli.add_argument("--sorter.detection.method", type=value, required=True)
-cli.add_argument("--sorter.detection.method_kwargs.peak_sign", type=value, required=True)
 cli.add_argument("--sorter.detection.method_kwargs.detect_threshold", type=value, required=True)
-cli.add_argument("--sorter.selection.method", type=value, required=True)
-cli.add_argument("--sorter.selection.method_kwargs.n_peaks_per_channel", type=value, required=True)
-cli.add_argument("--sorter.selection.method_kwargs.min_n_peaks", type=value, required=True)
-cli.add_argument("--sorter.selection.method_kwargs.select_per_channel", type=value, required=True)
-cli.add_argument("--sorter.apply_motion_correction", type=value, required=True)
-cli.add_argument("--sorter.motion_correction.preset", type=value, required=True)
-cli.add_argument("--sorter.merging.max_distance_um", type=value, required=True)
-cli.add_argument("--sorter.clustering.method", type=value, required=True)
-cli.add_argument("--sorter.cleaning.min_snr", type=value, required=True)
-cli.add_argument("--sorter.cleaning.max_jitter_ms", type=value, required=True)
-cli.add_argument("--sorter.cleaning.sparsify_threshold", type=value, required=True)
-cli.add_argument("--sorter.cleaning.mean_sd_ratio_threshold", type=value, required=True)
-cli.add_argument("--sorter.min_firing_rate", type=value, required=True)
-cli.add_argument("--sorter.matching.method", type=value, required=True)
 cli.add_argument("--sorter.apply_preprocessing", type=value, required=True)
-cli.add_argument("--sorter.apply_whitening", type=value, required=True)
 cli.add_argument("--sorter.cache_preprocessing.mode", type=value, required=True)
-cli.add_argument("--sorter.chunk_preprocessing.memory_limit", type=value, required=True)
-cli.add_argument("--sorter.multi_units_only", type=value, required=True)
-cli.add_argument("--sorter.seed", type=value, required=True)
-cli.add_argument("--sorter.deterministic_peaks_detection", type=value, required=True)
-cli.add_argument("--sorter.debug", type=value, required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
@@ -108,83 +76,32 @@ def run() -> None:
     args = vars(cli_args)
     spikesorting_params = {
         "job_kwargs": {
-            "chunk_duration": args["job_kwargs.chunk_duration"],
-            "progress_bar": args["job_kwargs.progress_bar"],
+            "chunk_duration": "1s",
+            "progress_bar": False,
         },
         "sorter": {
             "general": {
-                "ms_before": args["sorter.general.ms_before"],
-                "ms_after": args["sorter.general.ms_after"],
                 "radius_um": args["sorter.general.radius_um"],
             },
-            "filtering": {
-                "freq_min": args["sorter.filtering.freq_min"],
-                "freq_max": args["sorter.filtering.freq_max"],
-                "ftype": args["sorter.filtering.ftype"],
-                "filter_order": args["sorter.filtering.filter_order"],
-            },
-            "whitening": {
-                "mode": args["sorter.whitening.mode"],
-                "regularize": args["sorter.whitening.regularize"],
-            },
             "detection": {
-                "method": args["sorter.detection.method"],
                 "method_kwargs": {
-                    "peak_sign": args["sorter.detection.method_kwargs.peak_sign"],
                     "detect_threshold": args["sorter.detection.method_kwargs.detect_threshold"],
                 },
-                "pipeline_kwargs": {},
-            },
-            "selection": {
-                "method": args["sorter.selection.method"],
-                "method_kwargs": {
-                    "n_peaks_per_channel": args["sorter.selection.method_kwargs.n_peaks_per_channel"],
-                    "min_n_peaks": args["sorter.selection.method_kwargs.min_n_peaks"],
-                    "select_per_channel": args["sorter.selection.method_kwargs.select_per_channel"],
-                },
-            },
-            "apply_motion_correction": args["sorter.apply_motion_correction"],
-            "motion_correction": {
-                "preset": args["sorter.motion_correction.preset"],
-            },
-            "merging": {
-                "max_distance_um": args["sorter.merging.max_distance_um"],
-            },
-            "clustering": {
-                "method": args["sorter.clustering.method"],
-                "method_kwargs": {},
-            },
-            "cleaning": {
-                "min_snr": args["sorter.cleaning.min_snr"],
-                "max_jitter_ms": args["sorter.cleaning.max_jitter_ms"],
-                "sparsify_threshold": args["sorter.cleaning.sparsify_threshold"],
-                "mean_sd_ratio_threshold": args["sorter.cleaning.mean_sd_ratio_threshold"],
-            },
-            "min_firing_rate": args["sorter.min_firing_rate"],
-            "matching": {
-                "method": args["sorter.matching.method"],
-                "method_kwargs": {},
-                "pipeline_kwargs": {},
             },
             "apply_preprocessing": args["sorter.apply_preprocessing"],
-            "apply_whitening": args["sorter.apply_whitening"],
             "cache_preprocessing": {
                 "mode": args["sorter.cache_preprocessing.mode"],
             },
-            "chunk_preprocessing": {
-                "memory_limit": args["sorter.chunk_preprocessing.memory_limit"],
-            },
-            "multi_units_only": args["sorter.multi_units_only"],
-            "job_kwargs": {},
-            "seed": args["sorter.seed"],
-            "deterministic_peaks_detection": args["sorter.deterministic_peaks_detection"],
-            "debug": args["sorter.debug"],
         },
     }
+    # run_sorter replaces a whole nested section it is given: merge the given values into the sorter's defaults
+    sorter_defaults = ss.Spykingcircus2Sorter.default_params()
+    sorter_defaults["general"].update(spikesorting_params["sorter"]["general"])
+    sorter_defaults["detection"]["method_kwargs"].update(spikesorting_params["sorter"]["detection"]["method_kwargs"])
+    spikesorting_params["sorter"].update(general=sorter_defaults["general"], detection=sorter_defaults["detection"])
 
     SKIP_MOTION_CORRECTION = spikesorting_params.get("skip_motion_correction", False)
     MIN_DRIFT_CHANNELS = int(spikesorting_params.get("min_drift_channels", 96))
-    RAISE_IF_FAILS = spikesorting_params.get("raise_if_fails", True)
     N_JOBS = spikesorting_params.get("n_jobs", -1)
     N_JOBS = float(N_JOBS) if isinstance(N_JOBS, str) and N_JOBS.startswith("0.") else int(N_JOBS)
 
@@ -206,8 +123,6 @@ def run() -> None:
 
     ####### SPIKESORTING ########
     logging.info(f"\n\nSPIKE SORTING WITH {SORTER_NAME.upper()}\n")
-
-    logging.info(f"\tRAISE_IF_FAILS: {RAISE_IF_FAILS}")
     logging.info(f"\tSKIP_MOTION_CORRECTION: {SKIP_MOTION_CORRECTION}")
     logging.info(f"\tMIN_DRIFT_CHANNELS: {MIN_DRIFT_CHANNELS}")
     logging.info(f"\tN_JOBS: {N_JOBS}")
@@ -326,14 +241,7 @@ def run() -> None:
                 spike_sorter_log = json.load(f)
             logging.info("\n\tSPIKE SORTING FAILED!\nError log:\n")
             pprint(spike_sorter_log)
-            if RAISE_IF_FAILS:
-                raise Exception(e)
-            else:
-                # save log to results
-                (sorting_output_folder).mkdir(parents=True, exist_ok=True)
-                shutil.copy(log_file, sorting_output_folder)
-                sorting_outputs = dict()
-                sorting_params = dict()
+            raise   # a failed sorting fails the task; bin/exit_codes.py gives its exit code
 
         t_sorting_end = time.perf_counter()
         elapsed_time_sorting = np.round(t_sorting_end - t_sorting_start, 2)

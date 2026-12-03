@@ -57,34 +57,11 @@ cli = argparse.ArgumentParser(description="spikesort_kilosort25 step of the AIND
 cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True)
 cli.add_argument("--binary", dest="binary", nargs="*", default=[])
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
-cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
 cli.add_argument("--skip_motion_correction", type=value, required=True)
 cli.add_argument("--min_drift_channels", type=value, required=True)
-cli.add_argument("--raise_if_fails", type=value, required=True)
 cli.add_argument("--sorter.detect_threshold", type=value, required=True)
 cli.add_argument("--sorter.projection_threshold", type=value, nargs="+", required=True)
-cli.add_argument("--sorter.preclust_threshold", type=value, required=True)
-cli.add_argument("--sorter.car", type=value, required=True)
 cli.add_argument("--sorter.minFR", type=value, required=True)
-cli.add_argument("--sorter.minfr_goodchannels", type=value, required=True)
-cli.add_argument("--sorter.nblocks", type=value, required=True)
-cli.add_argument("--sorter.sig", type=value, required=True)
-cli.add_argument("--sorter.freq_min", type=value, required=True)
-cli.add_argument("--sorter.sigmaMask", type=value, required=True)
-cli.add_argument("--sorter.nPCs", type=value, required=True)
-cli.add_argument("--sorter.ntbuff", type=value, required=True)
-cli.add_argument("--sorter.nfilt_factor", type=value, required=True)
-cli.add_argument("--sorter.NT", type=value, required=True)
-cli.add_argument("--sorter.AUCsplit", type=value, required=True)
-cli.add_argument("--sorter.do_correction", type=value, required=True)
-cli.add_argument("--sorter.wave_length", type=value, required=True)
-cli.add_argument("--sorter.keep_good_only", type=value, required=True)
-cli.add_argument("--sorter.skip_kilosort_preprocessing", type=value, required=True)
-cli.add_argument("--sorter.scaleproc", type=value, required=True)
-cli.add_argument("--sorter.save_rez_to_mat", type=value, required=True)
-cli.add_argument("--sorter.delete_tmp_files", type=value, nargs="+", required=True)
-cli.add_argument("--sorter.delete_recording_dat", type=value, required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
@@ -100,42 +77,20 @@ def run() -> None:
     args = vars(cli_args)
     spikesorting_params = {
         "job_kwargs": {
-            "chunk_duration": args["job_kwargs.chunk_duration"],
-            "progress_bar": args["job_kwargs.progress_bar"],
+            "chunk_duration": "1s",
+            "progress_bar": False,
         },
         "skip_motion_correction": args["skip_motion_correction"],
         "min_drift_channels": args["min_drift_channels"],
-        "raise_if_fails": args["raise_if_fails"],
         "sorter": {
             "detect_threshold": args["sorter.detect_threshold"],
             "projection_threshold": listval(args["sorter.projection_threshold"]),
-            "preclust_threshold": args["sorter.preclust_threshold"],
-            "car": args["sorter.car"],
             "minFR": args["sorter.minFR"],
-            "minfr_goodchannels": args["sorter.minfr_goodchannels"],
-            "nblocks": args["sorter.nblocks"],
-            "sig": args["sorter.sig"],
-            "freq_min": args["sorter.freq_min"],
-            "sigmaMask": args["sorter.sigmaMask"],
-            "nPCs": args["sorter.nPCs"],
-            "ntbuff": args["sorter.ntbuff"],
-            "nfilt_factor": args["sorter.nfilt_factor"],
-            "NT": args["sorter.NT"],
-            "AUCsplit": args["sorter.AUCsplit"],
-            "do_correction": args["sorter.do_correction"],
-            "wave_length": args["sorter.wave_length"],
-            "keep_good_only": args["sorter.keep_good_only"],
-            "skip_kilosort_preprocessing": args["sorter.skip_kilosort_preprocessing"],
-            "scaleproc": args["sorter.scaleproc"],
-            "save_rez_to_mat": args["sorter.save_rez_to_mat"],
-            "delete_tmp_files": listval(args["sorter.delete_tmp_files"]),
-            "delete_recording_dat": args["sorter.delete_recording_dat"],
         },
     }
 
     SKIP_MOTION_CORRECTION = spikesorting_params.get("skip_motion_correction", False)
     MIN_DRIFT_CHANNELS = int(spikesorting_params.get("min_drift_channels", 96))
-    RAISE_IF_FAILS = spikesorting_params.get("raise_if_fails", True)
     N_JOBS = spikesorting_params.get("n_jobs", -1)
     N_JOBS = float(N_JOBS) if isinstance(N_JOBS, str) and N_JOBS.startswith("0.") else int(N_JOBS)
 
@@ -157,8 +112,6 @@ def run() -> None:
 
     ####### SPIKESORTING ########
     logging.info(f"\n\nSPIKE SORTING WITH {SORTER_NAME.upper()}\n")
-
-    logging.info(f"\tRAISE_IF_FAILS: {RAISE_IF_FAILS}")
     logging.info(f"\tSKIP_MOTION_CORRECTION: {SKIP_MOTION_CORRECTION}")
     logging.info(f"\tMIN_DRIFT_CHANNELS: {MIN_DRIFT_CHANNELS}")
     logging.info(f"\tN_JOBS: {N_JOBS}")
@@ -273,14 +226,7 @@ def run() -> None:
                 spike_sorter_log = json.load(f)
             logging.info("\n\tSPIKE SORTING FAILED!\nError log:\n")
             pprint(spike_sorter_log)
-            if RAISE_IF_FAILS:
-                raise Exception(e)
-            else:
-                # save log to results
-                (sorting_output_folder).mkdir(parents=True, exist_ok=True)
-                shutil.copy(log_file, sorting_output_folder)
-                sorting_outputs = dict()
-                sorting_params = dict()
+            raise   # a failed sorting fails the task; bin/exit_codes.py gives its exit code
 
         t_sorting_end = time.perf_counter()
         elapsed_time_sorting = np.round(t_sorting_end - t_sorting_start, 2)

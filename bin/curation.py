@@ -77,54 +77,13 @@ def listval(values):
 cli = argparse.ArgumentParser(description="curation step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--postprocessed", dest="postprocessed", nargs="+", required=True)
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--job_kwargs.chunk_duration", type=value, required=True)
-cli.add_argument("--job_kwargs.progress_bar", type=value, required=True)
 cli.add_argument("--qc_thresholds.rp_contamination.less", type=value, required=True)
 cli.add_argument("--qc_thresholds.presence_ratio.greater", type=value, required=True)
 cli.add_argument("--qc_thresholds.amplitude_cutoff.less", type=value, required=True)
 cli.add_argument("--unitrefine.noise_neural_classifier", type=value, required=True)
 cli.add_argument("--unitrefine.sua_mua_classifier", type=value, required=True)
-cli.add_argument("--bombcell.noise.num_positive_peaks.greater", type=value, required=True)
-cli.add_argument("--bombcell.noise.num_positive_peaks.less", type=value, required=True)
-cli.add_argument("--bombcell.noise.num_negative_peaks.greater", type=value, required=True)
-cli.add_argument("--bombcell.noise.num_negative_peaks.less", type=value, required=True)
-cli.add_argument("--bombcell.noise.peak_to_trough_duration.greater", type=value, required=True)
-cli.add_argument("--bombcell.noise.peak_to_trough_duration.less", type=value, required=True)
-cli.add_argument("--bombcell.noise.waveform_baseline_flatness.greater", type=value, required=True)
-cli.add_argument("--bombcell.noise.waveform_baseline_flatness.less", type=value, required=True)
-cli.add_argument("--bombcell.noise.peak_after_to_trough_ratio.greater", type=value, required=True)
-cli.add_argument("--bombcell.noise.peak_after_to_trough_ratio.less", type=value, required=True)
-cli.add_argument("--bombcell.noise.exp_decay.greater", type=value, required=True)
-cli.add_argument("--bombcell.noise.exp_decay.less", type=value, required=True)
-cli.add_argument("--bombcell.mua.amplitude_median.greater", type=value, required=True)
-cli.add_argument("--bombcell.mua.amplitude_median.less", type=value, required=True)
-cli.add_argument("--bombcell.mua.amplitude_median.abs", type=value, required=True)
-cli.add_argument("--bombcell.mua.snr.greater", type=value, required=True)
-cli.add_argument("--bombcell.mua.snr.less", type=value, required=True)
-cli.add_argument("--bombcell.mua.amplitude_cutoff.greater", type=value, required=True)
-cli.add_argument("--bombcell.mua.amplitude_cutoff.less", type=value, required=True)
-cli.add_argument("--bombcell.mua.num_spikes.greater", type=value, required=True)
-cli.add_argument("--bombcell.mua.num_spikes.less", type=value, required=True)
-cli.add_argument("--bombcell.mua.rp_contamination.greater", type=value, required=True)
-cli.add_argument("--bombcell.mua.rp_contamination.less", type=value, required=True)
-cli.add_argument("--bombcell.mua.presence_ratio.greater", type=value, required=True)
-cli.add_argument("--bombcell.mua.presence_ratio.less", type=value, required=True)
-cli.add_argument("--bombcell.mua.drift_ptp.greater", type=value, required=True)
-cli.add_argument("--bombcell.mua.drift_ptp.less", type=value, required=True)
-cli.add_argument("--bombcell.non-somatic.peak_before_to_trough_ratio.greater", dest="bombcell.non-somatic.peak_before_to_trough_ratio.greater", type=value, required=True)
-cli.add_argument("--bombcell.non-somatic.peak_before_to_trough_ratio.less", dest="bombcell.non-somatic.peak_before_to_trough_ratio.less", type=value, required=True)
-cli.add_argument("--bombcell.non-somatic.peak_before_width.greater", dest="bombcell.non-somatic.peak_before_width.greater", type=value, required=True)
-cli.add_argument("--bombcell.non-somatic.peak_before_width.less", dest="bombcell.non-somatic.peak_before_width.less", type=value, required=True)
-cli.add_argument("--bombcell.non-somatic.trough_width.greater", dest="bombcell.non-somatic.trough_width.greater", type=value, required=True)
-cli.add_argument("--bombcell.non-somatic.trough_width.less", dest="bombcell.non-somatic.trough_width.less", type=value, required=True)
-cli.add_argument("--bombcell.non-somatic.peak_before_to_peak_after_ratio.greater", dest="bombcell.non-somatic.peak_before_to_peak_after_ratio.greater", type=value, required=True)
-cli.add_argument("--bombcell.non-somatic.peak_before_to_peak_after_ratio.less", dest="bombcell.non-somatic.peak_before_to_peak_after_ratio.less", type=value, required=True)
-cli.add_argument("--bombcell.non-somatic.main_peak_to_trough_ratio.greater", dest="bombcell.non-somatic.main_peak_to_trough_ratio.greater", type=value, required=True)
-cli.add_argument("--bombcell.non-somatic.main_peak_to_trough_ratio.less", dest="bombcell.non-somatic.main_peak_to_trough_ratio.less", type=value, required=True)
 cli.add_argument("--noise_strategy", type=value, required=True)
 cli.add_argument("--slay.template_similarity.templates_diff", type=value, required=True)
-cli.add_argument("--slay.slay.k1", type=value, required=True)
-cli.add_argument("--slay.slay.k2", type=value, required=True)
 cli.add_argument("--slay.slay.slay_threshold", type=value, required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
@@ -219,8 +178,8 @@ def run() -> None:
     args = vars(cli_args)
     curation_params = {
         "job_kwargs": {
-            "chunk_duration": args["job_kwargs.chunk_duration"],
-            "progress_bar": args["job_kwargs.progress_bar"],
+            "chunk_duration": "1s",
+            "progress_bar": False,
         },
         "qc_thresholds": {
             "rp_contamination": {
@@ -237,84 +196,85 @@ def run() -> None:
             "noise_neural_classifier": args["unitrefine.noise_neural_classifier"],
             "sua_mua_classifier": args["unitrefine.sua_mua_classifier"],
         },
+        # Bombcell thresholds: a fixed set of criteria (bombcell_label_units uses exactly the ones given)
         "bombcell": {
             "noise": {
                 "num_positive_peaks": {
-                    "greater": args["bombcell.noise.num_positive_peaks.greater"],
-                    "less": args["bombcell.noise.num_positive_peaks.less"],
+                    "greater": None,
+                    "less": 2,
                 },
                 "num_negative_peaks": {
-                    "greater": args["bombcell.noise.num_negative_peaks.greater"],
-                    "less": args["bombcell.noise.num_negative_peaks.less"],
+                    "greater": None,
+                    "less": 1,
                 },
                 "peak_to_trough_duration": {
-                    "greater": args["bombcell.noise.peak_to_trough_duration.greater"],
-                    "less": args["bombcell.noise.peak_to_trough_duration.less"],
+                    "greater": 0.0001,
+                    "less": 0.00115,
                 },
                 "waveform_baseline_flatness": {
-                    "greater": args["bombcell.noise.waveform_baseline_flatness.greater"],
-                    "less": args["bombcell.noise.waveform_baseline_flatness.less"],
+                    "greater": None,
+                    "less": 0.5,
                 },
                 "peak_after_to_trough_ratio": {
-                    "greater": args["bombcell.noise.peak_after_to_trough_ratio.greater"],
-                    "less": args["bombcell.noise.peak_after_to_trough_ratio.less"],
+                    "greater": None,
+                    "less": 0.8,
                 },
                 "exp_decay": {
-                    "greater": args["bombcell.noise.exp_decay.greater"],
-                    "less": args["bombcell.noise.exp_decay.less"],
+                    "greater": 0.01,
+                    "less": 0.1,
                 },
             },
             "mua": {
                 "amplitude_median": {
-                    "greater": args["bombcell.mua.amplitude_median.greater"],
-                    "less": args["bombcell.mua.amplitude_median.less"],
-                    "abs": args["bombcell.mua.amplitude_median.abs"],
+                    "greater": 30,
+                    "less": None,
+                    "abs": True,
                 },
                 "snr": {
-                    "greater": args["bombcell.mua.snr.greater"],
-                    "less": args["bombcell.mua.snr.less"],
+                    "greater": 5,
+                    "less": None,
                 },
                 "amplitude_cutoff": {
-                    "greater": args["bombcell.mua.amplitude_cutoff.greater"],
-                    "less": args["bombcell.mua.amplitude_cutoff.less"],
+                    "greater": None,
+                    "less": 0.2,
                 },
                 "num_spikes": {
-                    "greater": args["bombcell.mua.num_spikes.greater"],
-                    "less": args["bombcell.mua.num_spikes.less"],
+                    "greater": 300,
+                    "less": None,
                 },
                 "rp_contamination": {
-                    "greater": args["bombcell.mua.rp_contamination.greater"],
-                    "less": args["bombcell.mua.rp_contamination.less"],
+                    "greater": None,
+                    "less": 0.1,
                 },
                 "presence_ratio": {
-                    "greater": args["bombcell.mua.presence_ratio.greater"],
-                    "less": args["bombcell.mua.presence_ratio.less"],
+                    "greater": 0.7,
+                    "less": None,
                 },
                 "drift_ptp": {
-                    "greater": args["bombcell.mua.drift_ptp.greater"],
-                    "less": args["bombcell.mua.drift_ptp.less"],
+                    "greater": None,
+                    "less": 100,
                 },
             },
             "non-somatic": {
                 "peak_before_to_trough_ratio": {
-                    "greater": args["bombcell.non-somatic.peak_before_to_trough_ratio.greater"],
-                    "less": args["bombcell.non-somatic.peak_before_to_trough_ratio.less"],
+                    "greater": None,
+                    "less": 3,
                 },
                 "peak_before_width": {
-                    "greater": args["bombcell.non-somatic.peak_before_width.greater"],
-                    "less": args["bombcell.non-somatic.peak_before_width.less"],
+                    "greater": 0.00015,
+                    "less": None,
                 },
                 "trough_width": {
-                    "greater": args["bombcell.non-somatic.trough_width.greater"],
-                    "less": args["bombcell.non-somatic.trough_width.less"],
+                    "greater": 0.0002,
+                    "less": None,
                 },
                 "peak_before_to_peak_after_ratio": {
-                    "greater": args["bombcell.non-somatic.peak_before_to_peak_after_ratio.greater"],
-                    "less": args["bombcell.non-somatic.peak_before_to_peak_after_ratio.less"],
+                    "greater": None,
+                    "less": 3,
                 },
                 "main_peak_to_trough_ratio": {
-                    "greater": args["bombcell.non-somatic.main_peak_to_trough_ratio.greater"],
-                    "less": args["bombcell.non-somatic.main_peak_to_trough_ratio.less"],
+                    "greater": None,
+                    "less": 0.8,
                 },
             },
         },
@@ -324,8 +284,6 @@ def run() -> None:
                 "templates_diff": args["slay.template_similarity.templates_diff"],
             },
             "slay": {
-                "k1": args["slay.slay.k1"],
-                "k2": args["slay.slay.k2"],
                 "slay_threshold": args["slay.slay.slay_threshold"],
             },
         },

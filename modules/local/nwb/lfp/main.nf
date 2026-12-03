@@ -19,12 +19,12 @@ process NWB_LFP {
     nwb_lfp.py \\
         --job ${[jobs].flatten().collect { f -> "'${f}'" }.join(' ')} \\
         --n-jobs ${task.cpus} \\
-        --stub '${params.nwb_ecephys.stub}' \\
-        --stub_seconds '${params.nwb_ecephys.stub_seconds}' \\
-        --lfp_temporal_factor '${params.nwb_ecephys.lfp_temporal_factor}' \\
-        --lfp_spatial_factor '${params.nwb_ecephys.lfp_spatial_factor}' \\
-        --lfp_highpass_freq_min '${params.nwb_ecephys.lfp_highpass_freq_min}' \\
-        --surface_channel_agar_probes_indices '${params.nwb_ecephys.surface_channel_agar_probes_indices}'
+        --stub '${params.nwb_ecephys_stub}' \\
+        --stub_seconds '${params.nwb_ecephys_stub_seconds}' \\
+        --lfp_temporal_factor '${params.nwb_ecephys_lfp_temporal_factor}' \\
+        --lfp_spatial_factor '${params.nwb_ecephys_lfp_spatial_factor}' \\
+        --lfp_highpass_freq_min '${params.nwb_ecephys_lfp_highpass_freq_min}' \\
+        --surface_channel_agar_probes_indices '${params.nwb_ecephys_surface_channel_agar_probes_indices}'
 
     echo "[${task.tag}] completed!"
     """

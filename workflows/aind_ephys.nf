@@ -26,9 +26,9 @@ workflow AIND_EPHYS {
     samplesheet     // list: [ meta [id], format, path, stream, start, end ], one per sample sheet row
 
     main:
-    // results: outputDir (RESULTS_PATH, or -output-dir); unset RESULTS_PATH makes it a folder named "null"
-    if( !System.getenv('RESULTS_PATH') && workflow.outputDir.name == 'null' ) {
-        error "No results directory: set the RESULTS_PATH environment variable or pass -output-dir <dir>"
+    // results: outputDir (nextflow.config); when nothing sets it, it is a folder named "null"
+    if( workflow.outputDir.name == 'null' ) {
+        error "No results directory: pass --outdir <dir>"
     }
     // the rows: one format and one session per run, each stream once; empty start/end = whole recording
     def rows = samplesheet.collect { meta, format, path, stream, start, end ->
@@ -183,7 +183,7 @@ workflow AIND_EPHYS {
     // NWB: the LFP per row in parallel (alongside sorting), one NWB file per block/segment, then the units added from
     // each job's analyzer (read in place) and curation labels
     def ch_lfp = channel.value([])
-    if( params.nwb_ecephys.write_lfp ) {
+    if( params.nwb_ecephys_write_lfp ) {
         NWB_LFP ( pre.jobs )
         ch_lfp = NWB_LFP.out.lfp.flatMap { _meta, zarrs -> [zarrs].flatten() }.map { zarr -> zarr.toUriString() }.collect()
     }

@@ -29,8 +29,8 @@ process NWB_UNITS {
         ${unit_labels_arg} \\
         --sorter '${params.sorter}' \\
         --nwb ${[nwb].flatten().collect { f -> "'${f}'" }.join(' ')} \\
-        --stub '${params.nwb_units.stub}' \\
-        --stub_units '${params.nwb_units.stub_units}'
+        --stub '${params.nwb_units_stub}' \\
+        --stub_units '${params.nwb_units_stub_units}'
 
     echo "[${task.tag}] completed!"
     """
