@@ -4,7 +4,7 @@
 
 This document describes the output produced by the pipeline. The steps run in the Nextflow work directory, and the
 workflow outputs (the `output {}` block of `main.nf`) publish their results to the results directory: the
-pipeline's `outputDir`, the `--outdir` given to the run (`nextflow.config`). Each job's results are
+pipeline's `outputDir`: `RESULTS_PATH`, or `-output-dir` when given (`nextflow.config`). Each job's results are
 published as soon as its task finishes, renamed into the layout below; the session-level files (AIND metadata, the
 quality control report, NWB files, provenance) when their step finishes. Converted SpikeGLX, Open Ephys and NWB
 streams are written to `raw/` directly by the conversion step.

@@ -26,7 +26,7 @@ process KILOSORT25_SPIKESORT {
         --skip_motion_correction '${params.kilosort25_skip_motion_correction}' \\
         --min_drift_channels '${params.kilosort25_min_drift_channels}' \\
         --sorter.detect_threshold '${params.kilosort25_detect_threshold}' \\
-        --sorter.projection_threshold ${params.kilosort25_projection_threshold?.join(' ') ?: 'null'} \\
+        --sorter.projection_threshold ${params.kilosort25_projection_threshold?.tokenize(', ')?.join(' ') ?: 'null'} \\
         --sorter.minFR '${params.kilosort25_minFR}' \\
 
     echo "[${task.tag}] completed!"

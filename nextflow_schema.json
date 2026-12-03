@@ -119,21 +119,11 @@
                     "default": -0.3
                 },
                 "preprocessing_bad_channels_channel_filters": {
-                    "type": "array",
-                    "items": {
-                        "type": "string",
-                        "enum": [
-                            "noise",
-                            "dead",
-                            "out"
-                        ]
-                    },
-                    "description": "List of channel types to filter out.",
-                    "default": [
-                        "noise",
-                        "dead",
-                        "out"
-                    ]
+                    "type": "string",
+                    "default": "noise,dead,out",
+                    "pattern": "^\\s*(?:noise|dead|out)(?:\\s*,\\s*(?:noise|dead|out))*\\s*$",
+                    "description": "List of channel types to filter out. Comma-separated (noise, dead, out).",
+                    "errorMessage": "preprocessing_bad_channels_channel_filters: comma-separated, each one of: noise, dead, out"
                 },
                 "preprocessing_bad_channels_seed": {
                     "type": "integer",
@@ -141,12 +131,8 @@
                     "default": 0
                 },
                 "preprocessing_highpass_spatial_filter_n_channel_taper": {
-                    "type": [
-                        "integer",
-                        "null"
-                    ],
-                    "description": "Number of channels for tapering. If null, defaults to n_channel_pad.",
-                    "default": null
+                    "type": "integer",
+                    "description": "Number of channels for tapering. If null, defaults to n_channel_pad."
                 },
                 "preprocessing_highpass_spatial_filter_agc_window_length_s": {
                     "type": "number",
@@ -229,20 +215,12 @@
                     "default": 8
                 },
                 "kilosort4_artifact_threshold": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Threshold for artifact removal. If null, no artifact removal.",
-                    "default": null
+                    "type": "number",
+                    "description": "Threshold for artifact removal. If null, no artifact removal."
                 },
                 "kilosort4_max_channel_distance": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Maximum channel distance. If null, no limit.",
-                    "default": null
+                    "type": "number",
+                    "description": "Maximum channel distance. If null, no limit."
                 },
                 "kilosort4_clear_cache": {
                     "type": "boolean",
@@ -250,12 +228,8 @@
                     "default": false
                 },
                 "kilosort4_use_binary_file": {
-                    "type": [
-                        "boolean",
-                        "null"
-                    ],
-                    "description": "Whether to use a binary file. If null, auto-determined.",
-                    "default": null
+                    "type": "boolean",
+                    "description": "Whether to use a binary file. If null, auto-determined."
                 }
             }
         },
@@ -282,15 +256,11 @@
                     "default": 6
                 },
                 "kilosort25_projection_threshold": {
-                    "type": "array",
-                    "items": {
-                        "type": "number"
-                    },
-                    "description": "Projection thresholds [initial, final].",
-                    "default": [
-                        10,
-                        4
-                    ]
+                    "type": "string",
+                    "default": "10,4",
+                    "pattern": "^\\s*-?[0-9]+(?:\\.[0-9]+)?(?:\\s*,\\s*-?[0-9]+(?:\\.[0-9]+)?)*\\s*$",
+                    "description": "Projection thresholds [initial, final]. Comma-separated (numbers).",
+                    "errorMessage": "kilosort25_projection_threshold: comma-separated, each one of: numbers"
                 },
                 "kilosort25_minFR": {
                     "type": "number",
@@ -414,41 +384,11 @@
             "description": "Duplicate removal, sparsity and the SpikeInterface extensions and quality metrics.",
             "properties": {
                 "postprocessing_extensions": {
-                    "type": "array",
-                    "items": {
-                        "type": "string",
-                        "enum": [
-                            "random_spikes",
-                            "noise_levels",
-                            "waveforms",
-                            "template_similarity",
-                            "correlograms",
-                            "isi_histograms",
-                            "unit_locations",
-                            "spike_locations",
-                            "template_metrics",
-                            "principal_components",
-                            "quality_metrics"
-                        ]
-                    },
-                    "default": [
-                        "random_spikes",
-                        "noise_levels",
-                        "waveforms",
-                        "template_similarity",
-                        "correlograms",
-                        "isi_histograms",
-                        "unit_locations",
-                        "spike_locations",
-                        "template_metrics",
-                        "principal_components",
-                        "quality_metrics"
-                    ],
-                    "description": "Extensions to compute; their parameters are below. random_spikes is required (templates, spike_amplitudes, amplitude_scalings and valid_unit_periods are always computed).",
-                    "contains": {
-                        "const": "random_spikes"
-                    },
-                    "errorMessage": "postprocessing_extensions must include random_spikes"
+                    "type": "string",
+                    "default": "random_spikes,noise_levels,waveforms,template_similarity,correlograms,isi_histograms,unit_locations,spike_locations,template_metrics,principal_components,quality_metrics",
+                    "pattern": "^(?=.*\\brandom_spikes\\b)\\s*(?:random_spikes|noise_levels|waveforms|template_similarity|correlograms|isi_histograms|unit_locations|spike_locations|template_metrics|principal_components|quality_metrics)(?:\\s*,\\s*(?:random_spikes|noise_levels|waveforms|template_similarity|correlograms|isi_histograms|unit_locations|spike_locations|template_metrics|principal_components|quality_metrics))*\\s*$",
+                    "description": "Extensions to compute; their parameters are below. random_spikes is required (templates, spike_amplitudes, amplitude_scalings and valid_unit_periods are always computed). Comma-separated (random_spikes, noise_levels, waveforms, template_similarity, correlograms, isi_histograms, unit_locations, spike_locations, template_metrics, principal_components, quality_metrics).",
+                    "errorMessage": "postprocessing_extensions: comma-separated, each one of: random_spikes, noise_levels, waveforms, template_similarity, correlograms, isi_histograms, unit_locations, spike_locations, template_metrics, principal_components, quality_metrics (random_spikes is required)"
                 },
                 "postprocessing_use_motion_corrected": {
                     "type": "boolean",
@@ -533,71 +473,18 @@
                     "default": true
                 },
                 "postprocessing_qm_metric_names": {
-                    "type": "array",
-                    "description": "List of quality metric names to compute.",
-                    "items": {
-                        "type": "string",
-                        "enum": [
-                            "num_spikes",
-                            "firing_rate",
-                            "presence_ratio",
-                            "snr",
-                            "isi_violation",
-                            "rp_violation",
-                            "sliding_rp_violation",
-                            "amplitude_cutoff",
-                            "amplitude_median",
-                            "amplitude_cv",
-                            "synchrony",
-                            "firing_range",
-                            "drift",
-                            "sd_ratio",
-                            "noise_cutoff",
-                            "mahalanobis",
-                            "l_ratio",
-                            "d_prime",
-                            "nearest_neighbor",
-                            "silhouette",
-                            "nn_isolation",
-                            "nn_noise_overlap"
-                        ]
-                    },
-                    "default": [
-                        "num_spikes",
-                        "firing_rate",
-                        "presence_ratio",
-                        "snr",
-                        "isi_violation",
-                        "rp_violation",
-                        "sliding_rp_violation",
-                        "amplitude_cutoff",
-                        "amplitude_median",
-                        "amplitude_cv",
-                        "noise_cutoff",
-                        "synchrony",
-                        "firing_range",
-                        "drift",
-                        "sd_ratio",
-                        "mahalanobis",
-                        "d_prime",
-                        "nearest_neighbor",
-                        "silhouette"
-                    ]
+                    "type": "string",
+                    "default": "num_spikes,firing_rate,presence_ratio,snr,isi_violation,rp_violation,sliding_rp_violation,amplitude_cutoff,amplitude_median,amplitude_cv,noise_cutoff,synchrony,firing_range,drift,sd_ratio,mahalanobis,d_prime,nearest_neighbor,silhouette",
+                    "pattern": "^\\s*(?:num_spikes|firing_rate|presence_ratio|snr|isi_violation|rp_violation|sliding_rp_violation|amplitude_cutoff|amplitude_median|amplitude_cv|synchrony|firing_range|drift|sd_ratio|noise_cutoff|mahalanobis|l_ratio|d_prime|nearest_neighbor|silhouette|nn_isolation|nn_noise_overlap)(?:\\s*,\\s*(?:num_spikes|firing_rate|presence_ratio|snr|isi_violation|rp_violation|sliding_rp_violation|amplitude_cutoff|amplitude_median|amplitude_cv|synchrony|firing_range|drift|sd_ratio|noise_cutoff|mahalanobis|l_ratio|d_prime|nearest_neighbor|silhouette|nn_isolation|nn_noise_overlap))*\\s*$",
+                    "description": "List of quality metric names to compute. Comma-separated (num_spikes, firing_rate, presence_ratio, snr, isi_violation, rp_violation, sliding_rp_violation, amplitude_cutoff, amplitude_median, amplitude_cv, synchrony, firing_range, drift, sd_ratio, noise_cutoff, mahalanobis, l_ratio, d_prime, nearest_neighbor, silhouette, nn_isolation, nn_noise_overlap).",
+                    "errorMessage": "postprocessing_qm_metric_names: comma-separated, each one of: num_spikes, firing_rate, presence_ratio, snr, isi_violation, rp_violation, sliding_rp_violation, amplitude_cutoff, amplitude_median, amplitude_cv, synchrony, firing_range, drift, sd_ratio, noise_cutoff, mahalanobis, l_ratio, d_prime, nearest_neighbor, silhouette, nn_isolation, nn_noise_overlap"
                 },
                 "postprocessing_qm_silhouette_method": {
-                    "type": "array",
-                    "items": {
-                        "type": "string",
-                        "enum": [
-                            "simplified",
-                            "full",
-                            "battery"
-                        ]
-                    },
-                    "description": "Silhouette scoring methods to compute.",
-                    "default": [
-                        "simplified"
-                    ]
+                    "type": "string",
+                    "default": "simplified",
+                    "pattern": "^\\s*(?:simplified|full|battery)(?:\\s*,\\s*(?:simplified|full|battery))*\\s*$",
+                    "description": "Silhouette scoring methods to compute. Comma-separated (simplified, full, battery).",
+                    "errorMessage": "postprocessing_qm_silhouette_method: comma-separated, each one of: simplified, full, battery"
                 }
             }
         },
@@ -608,26 +495,17 @@
             "description": "Quality-metric thresholds, UnitRefine and Bombcell unit classification, SLAy merge suggestions.",
             "properties": {
                 "curation_qc_thresholds_rp_contamination_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
+                    "type": "number",
                     "description": "rp_contamination: less bound",
                     "default": 0.5
                 },
                 "curation_qc_thresholds_presence_ratio_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
+                    "type": "number",
                     "description": "presence_ratio: greater bound",
                     "default": 0.8
                 },
                 "curation_qc_thresholds_amplitude_cutoff_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
+                    "type": "number",
                     "description": "amplitude_cutoff: less bound",
                     "default": 0.1
                 },

@@ -47,7 +47,7 @@ process EPHYS_PREPROCESSING {
         --denoising_strategy '${params.preprocessing_denoising_strategy}' \\
         --default_preprocessing_pipeline.phase_shift.margin_ms '${params.preprocessing_phase_shift_margin_ms}' \\
         --default_preprocessing_pipeline.detect_and_remove_bad_channels.outside_channel_threshold '${params.preprocessing_bad_channels_outside_channel_threshold}' \\
-        --default_preprocessing_pipeline.detect_and_remove_bad_channels.channel_filters ${params.preprocessing_bad_channels_channel_filters?.join(' ') ?: 'null'} \\
+        --default_preprocessing_pipeline.detect_and_remove_bad_channels.channel_filters ${params.preprocessing_bad_channels_channel_filters?.tokenize(', ')?.join(' ') ?: 'null'} \\
         --default_preprocessing_pipeline.detect_and_remove_bad_channels.seed '${params.preprocessing_bad_channels_seed}' \\
         --default_preprocessing_pipeline.highpass_spatial_filter.n_channel_taper '${params.preprocessing_highpass_spatial_filter_n_channel_taper}' \\
         --default_preprocessing_pipeline.highpass_spatial_filter.agc_window_length_s '${params.preprocessing_highpass_spatial_filter_agc_window_length_s}' \\
