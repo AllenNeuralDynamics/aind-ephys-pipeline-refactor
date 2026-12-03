@@ -21,7 +21,7 @@ process NWB_ECEPHYS {
     echo "[${task.tag}] running nwb_ecephys.py..."
     nwb_ecephys.py \\
         --session ecephys_session \\
-        --job ${[jobs].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --job ${jobs} \\
         ${lfp_arg} \\
         --n-jobs ${task.cpus} \\
         --backend '${params.nwb_ecephys_backend}' \\

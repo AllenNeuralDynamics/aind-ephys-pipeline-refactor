@@ -17,7 +17,7 @@ process NWB_LFP {
 
     echo "[${task.tag}] running nwb_lfp.py..."
     nwb_lfp.py \\
-        --job ${[jobs].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --job ${jobs} \\
         --n-jobs ${task.cpus} \\
         --stub '${params.nwb_ecephys_stub}' \\
         --stub_seconds '${params.nwb_ecephys_stub_seconds}' \\

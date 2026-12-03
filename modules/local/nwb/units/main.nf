@@ -16,7 +16,7 @@ process NWB_UNITS {
 
     script:
     def postprocessed_arg = postprocessed ? "--postprocessed ${[postprocessed].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def unit_labels_arg = unit_labels ? "--unit-labels ${[unit_labels].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def unit_labels_arg = unit_labels ? "--unit-labels ${unit_labels}" : ''
     """
     #!/usr/bin/env bash
     set -e
@@ -24,11 +24,11 @@ process NWB_UNITS {
     echo "[${task.tag}] running nwb_units.py..."
     nwb_units.py \\
         --session ecephys_session \\
-        --job ${[jobs].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --job ${jobs} \\
         ${postprocessed_arg} \\
         ${unit_labels_arg} \\
         --sorter '${params.sorter}' \\
-        --nwb ${[nwb].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --nwb ${nwb} \\
         --stub '${params.nwb_units_stub}' \\
         --stub_units '${params.nwb_units_stub_units}'
 

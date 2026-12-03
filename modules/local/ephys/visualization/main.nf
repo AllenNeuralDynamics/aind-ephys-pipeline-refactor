@@ -12,12 +12,12 @@ process EPHYS_VISUALIZATION {
     tuple val(meta), path('data_process_visualization_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA
 
     script:
-    def job_arg = job ? "--job ${[job].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def motion_arg = motion ? "--motion ${[motion].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def job_arg = job ? "--job ${job}" : ''
+    def motion_arg = motion ? "--motion ${motion}" : ''
     // the analyzer's location (read in place, not staged)
     def postprocessed_arg = postprocessed ? "--postprocessed '${postprocessed}'" : ''
-    def unit_labels_arg = unit_labels ? "--unit-labels ${[unit_labels].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def sorting_data_process_arg = sorting_data_process ? "--data-process-spikesorting ${[sorting_data_process].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def unit_labels_arg = unit_labels ? "--unit-labels ${unit_labels}" : ''
+    def sorting_data_process_arg = sorting_data_process ? "--data-process-spikesorting ${sorting_data_process}" : ''
     """
     #!/usr/bin/env bash
     set -e
@@ -26,8 +26,8 @@ process EPHYS_VISUALIZATION {
     visualization.py \\
         --session ecephys_session \\
         ${job_arg} \\
-        --preprocessed ${[preprocessed].flatten().collect { f -> "'${f}'" }.join(' ')} \\
-        --preprocessedviz ${[viz].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --preprocessed ${preprocessed} \\
+        --preprocessedviz ${viz} \\
         ${motion_arg} \\
         ${postprocessed_arg} \\
         ${unit_labels_arg} \\

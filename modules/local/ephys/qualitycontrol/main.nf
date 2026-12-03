@@ -14,15 +14,15 @@ process EPHYS_QUALITYCONTROL {
     path 'quality_control_*', type: 'dir', emit: figures
 
     script:
-    def preprocessed_arg = preprocessed ? "--preprocessed ${[preprocessed].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def motion_arg = motion ? "--motion ${[motion].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def preprocessed_arg = preprocessed ? "--preprocessed ${preprocessed}" : ''
+    def motion_arg = motion ? "--motion ${motion}" : ''
     // the analyzer's location (read in place, not staged)
     def postprocessed_arg = postprocessed ? "--postprocessed '${postprocessed}'" : ''
-    def spikesorted_motion_arg = spikesorted_motion ? "--spikesorted-motion ${[spikesorted_motion].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def curation_arg = curation ? "--curation ${[curation].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def unit_labels_arg = unit_labels ? "--unit-labels ${[unit_labels].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def visualization_arg = visualization ? "--visualization ${[visualization].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def data_process_arg = data_process ? "--data-process ${[data_process].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def spikesorted_motion_arg = spikesorted_motion ? "--spikesorted-motion ${spikesorted_motion}" : ''
+    def curation_arg = curation ? "--curation ${curation}" : ''
+    def unit_labels_arg = unit_labels ? "--unit-labels ${unit_labels}" : ''
+    def visualization_arg = visualization ? "--visualization ${visualization}" : ''
+    def data_process_arg = data_process ? "--data-process ${data_process}" : ''
     """
     #!/usr/bin/env bash
     set -e
@@ -30,7 +30,7 @@ process EPHYS_QUALITYCONTROL {
     echo "[${task.tag}] running quality_control.py..."
     quality_control.py \\
         --session ecephys_session \\
-        --job ${[job].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --job ${job} \\
         ${preprocessed_arg} \\
         ${motion_arg} \\
         ${postprocessed_arg} \\

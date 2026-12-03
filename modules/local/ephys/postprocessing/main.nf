@@ -13,8 +13,8 @@ process EPHYS_POSTPROCESSING {
     tuple val(meta), path('postprocessing_*', arity: '0..*'), emit: metadata
 
     script:
-    def binary_arg = binary ? "--binary ${[binary].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def motion_arg = motion ? "--motion ${[motion].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def binary_arg = binary ? "--binary ${binary}" : ''
+    def motion_arg = motion ? "--motion ${motion}" : ''
     """
     #!/usr/bin/env bash
     set -e
@@ -22,11 +22,11 @@ process EPHYS_POSTPROCESSING {
     echo "[${task.tag}] running postprocessing.py..."
     postprocessing.py \\
         --session ecephys_session \\
-        --job ${[job].flatten().collect { f -> "'${f}'" }.join(' ')} \\
-        --preprocessed ${[preprocessed].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --job ${job} \\
+        --preprocessed ${preprocessed} \\
         ${binary_arg} \\
         ${motion_arg} \\
-        --spikesorted ${[spikesorted].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --spikesorted ${spikesorted} \\
         --n-jobs ${task.cpus} \\
         --pipeline-url ${workflow.manifest.homePage} \\
         --use_motion_corrected '${params.postprocessing_use_motion_corrected}' \\
