@@ -209,6 +209,7 @@ workflow AIND_EPHYS {
     curated           = EPHYS_CURATION.out.curated.flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
     results           = EPHYS_PROVENANCE.out.provenance
         .mix( EPHYS_METADATA.out.metadata, EPHYS_QCCOLLECTOR.out.json, EPHYS_QCCOLLECTOR.out.figures )
+        .flatten()   // one file (or the quality_control folder) per item, each published to its own name
     nwb               = NWB_UNITS.out.nwb.mix( NWB_UNITS.out.error )
 }
 

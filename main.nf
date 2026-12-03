@@ -54,7 +54,10 @@ output {
         path { meta, folder -> folder >> "curated/${meta.id}" }
     }
     results {               // provenance.json, processing.json, data_description.json, visualization_output.json,
-        path '.'            // the session metadata files, quality_control.json and quality_control/
+                            // the session metadata files, quality_control.json and quality_control/, at the top level.
+                            // Each to its own name, not `path '.'`: a static path is resolved without normalizing, so
+                            // on S3 '.' stayed in the keys (results/./provenance.json, shown as a folder named ".")
+        path { file -> file >> file.name }
     }
     nwb {                   // NWB files
         path 'nwb'
