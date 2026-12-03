@@ -12,14 +12,14 @@ process LUPIN_SPIKESORT {
     tuple val(meta), path('data_process_spikesorting_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA
 
     script:
-    def binary_arg = binary ? "--binary ${[binary].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def binary_arg = binary ? "--binary ${binary}" : ''
     """
     #!/usr/bin/env bash
     set -e
 
     echo "[${task.tag}] running spikesort_lupin.py..."
     spikesort_lupin.py \\
-        --preprocessed ${[preprocessed].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --preprocessed ${preprocessed} \\
         ${binary_arg} \\
         --n-jobs ${task.cpus} \\
         --pipeline-url ${workflow.manifest.homePage} \\

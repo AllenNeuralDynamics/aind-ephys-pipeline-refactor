@@ -15,9 +15,9 @@ process EPHYS_METADATA {
     path '*.json', emit: metadata
 
     script:
-    def job_arg = jobs ? "--job ${[jobs].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def data_process_arg = data_process ? "--data-process ${[data_process].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def visualization_arg = visualization ? "--visualization ${[visualization].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def job_arg = jobs ? "--job ${jobs}" : ''
+    def data_process_arg = data_process ? "--data-process ${data_process}" : ''
+    def visualization_arg = visualization ? "--visualization ${visualization}" : ''
     """
     #!/usr/bin/env bash
     set -e

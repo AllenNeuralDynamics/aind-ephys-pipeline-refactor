@@ -12,15 +12,15 @@ process DARTSORT_SPIKESORT {
     tuple val(meta), path('data_process_spikesorting_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA
 
     script:
-    def binary_arg = binary ? "--binary ${[binary].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
-    def motion_arg = motion ? "--motion ${[motion].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''
+    def binary_arg = binary ? "--binary ${binary}" : ''
+    def motion_arg = motion ? "--motion ${motion}" : ''
     """
     #!/usr/bin/env bash
     set -e
 
     echo "[${task.tag}] running spikesort_dartsort.py..."
     spikesort_dartsort.py \\
-        --preprocessed ${[preprocessed].flatten().collect { f -> "'${f}'" }.join(' ')} \\
+        --preprocessed ${preprocessed} \\
         ${binary_arg} \\
         ${motion_arg} \\
         --n-jobs ${task.cpus} \\
