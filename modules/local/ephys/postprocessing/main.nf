@@ -34,7 +34,7 @@ process EPHYS_POSTPROCESSING {
         --sparsity.radius_um '${params.postprocessing_sparsity_radius_um}' \\
         --duplicate_threshold '${params.postprocessing_duplicate_threshold}' \\
         --return_in_uV '${params.postprocessing_return_in_uV}' \\
-        --extensions ${params.postprocessing_extensions.join(' ')} \\
+        --extensions ${params.postprocessing_extensions.tokenize(', ').join(' ')} \\
         --extensions.noise_levels.random_slices_kwargs.chunk_size '${params.postprocessing_noise_levels_chunk_size}' \\
         --extensions.waveforms.ms_before '${params.postprocessing_waveforms_ms_before}' \\
         --extensions.waveforms.ms_after '${params.postprocessing_waveforms_ms_after}' \\
@@ -43,8 +43,8 @@ process EPHYS_POSTPROCESSING {
         --extensions.isi_histograms.bin_ms '${params.postprocessing_isi_histograms_bin_ms}' \\
         --extensions.spike_locations.method '${params.postprocessing_spike_locations_method}' \\
         --extensions.template_metrics.include_multi_channel_metrics '${params.postprocessing_template_metrics_include_multi_channel_metrics}' \\
-        --extensions.quality_metrics.metric_names ${params.postprocessing_qm_metric_names?.join(' ') ?: 'null'} \\
-        --extensions.quality_metrics.metric_params.silhouette.method ${params.postprocessing_qm_silhouette_method?.join(' ') ?: 'null'}
+        --extensions.quality_metrics.metric_names ${params.postprocessing_qm_metric_names?.tokenize(', ')?.join(' ') ?: 'null'} \\
+        --extensions.quality_metrics.metric_params.silhouette.method ${params.postprocessing_qm_silhouette_method?.tokenize(', ')?.join(' ') ?: 'null'}
 
     echo "[${task.tag}] completed!"
     """

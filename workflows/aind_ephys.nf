@@ -28,7 +28,7 @@ workflow AIND_EPHYS {
     main:
     // results: outputDir (nextflow.config); when nothing sets it, it is a folder named "null"
     if( workflow.outputDir.name == 'null' ) {
-        error "No results directory: pass --outdir <dir>"
+        error "No results directory: set RESULTS_PATH or pass -output-dir <dir>"
     }
     // the rows: one format and one session per run, each stream once; empty start/end = whole recording
     def rows = samplesheet.collect { meta, format, path, stream, start, end ->

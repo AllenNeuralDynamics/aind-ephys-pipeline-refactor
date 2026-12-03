@@ -42,6 +42,11 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
 - `-params-file` is merged over the defaults: a parameter file only needs the values to change. The postprocessing
   extensions to compute are listed in `postprocessing_extensions` (default: all; `random_spikes` is required),
   replacing "set an extension to `null`".
+- Every parameter is a single value, so launchers that pass parameters on the command line can set all of them:
+  lists are comma-separated text (`postprocessing_extensions`, `postprocessing_qm_metric_names`,
+  `postprocessing_qm_silhouette_method`, `preprocessing_bad_channels_channel_filters`,
+  `kilosort25_projection_threshold`), and "number or null" parameters have a single type (a launcher sent `0.1` as
+  text, which nf-schema converts only for single-type parameters).
 - Step parameters are flat, prefixed parameters (`preprocessing_*`, `kilosort4_*`, `kilosort25_*`,
   `spykingcircus2_*`, `lupin_*`, `dartsort_*`, `postprocessing_*`, `curation_*`, `nwb_ecephys_*`, `nwb_units_*`)
   instead of nested sections, set like any Nextflow
@@ -108,10 +113,9 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   errors through. `conf/base.config` retries 130-145 (not 135), 75, 104, 175-177 and a killed container (no exit
   code) up to 3 times with more memory and time, stops at once when the container image cannot be pulled, and
   otherwise lets running tasks finish and stops.
-- `outputDir = params.outdir ?: "${System.getenv('RESULTS_PATH')}"`: the results directory a launcher passes as
-  `--outdir` is used, else `RESULTS_PATH` (`-output-dir` still overrides). `outdir` is not a pipeline parameter: it is
-  not in `nextflow_schema.json`, and `validation.ignoreParams` keeps the unknown-parameter check from rejecting it.
-  Always pass `--outdir`: without it, Nextflow 25.10's default config parser stops at `params.outdir`.
+- `outputDir = "${System.getenv('RESULTS_PATH')}"`: results go to `RESULTS_PATH`, or to `-output-dir <dir>` when
+  given; with neither, the pipeline stops before running a task. `--outdir` is not used; `validation.ignoreParams`
+  keeps a launcher that still passes it from being stopped by the unknown-parameter check.
 - `nextflow_schema.json` declares only parameter groups under `$defs`: launchers that read the schema treat every
   `$defs` entry as a parameter group and passed the properties of the former shared sub-schemas (`--chunk_duration`,
   `--progress_bar`, `--skip_motion_correction`, ...) as unknown top-level parameters, which stopped the run.

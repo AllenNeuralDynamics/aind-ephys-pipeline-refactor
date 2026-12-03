@@ -92,7 +92,7 @@ e.g. the four shanks of an NP2.0 probe). Every step after preprocessing runs onc
 The typical command for running the pipeline is:
 
 ```bash
-nextflow run main.nf -profile docker --input samplesheet.csv --outdir ./results
+nextflow run main.nf -profile docker --input samplesheet.csv -output-dir ./results
 ```
 
 This launches the pipeline with the `docker` profile (see [Profiles](#profiles)). The following are created in the
@@ -104,13 +104,11 @@ results/             # Pipeline results (outputDir, see below)
 .nextflow.log        # Nextflow log file
 ```
 
-**Always pass `--outdir <dir>`** (a local path or an `s3://` URI); launchers such as Code Ocean pass it. It sets the
-pipeline's `outputDir` in `nextflow.config` (`outputDir = params.outdir ?: "${System.getenv('RESULTS_PATH')}"`), where
-every published output (see [output.md](output.md)) is copied, as declared in the `output {}` block of `main.nf`.
-`outdir` is not a pipeline parameter: it is not in `nextflow_schema.json`, and `validation.ignoreParams` keeps the
-unknown-parameter check from rejecting it. Without `--outdir`, Nextflow 25.10's default config parser stops with
-"Unknown config attribute `params.outdir`" before `RESULTS_PATH` or `-output-dir` can apply (with
-`NXF_SYNTAX_PARSER=v2` it falls back to `RESULTS_PATH`).
+The results directory is the pipeline's `outputDir` in `nextflow.config`: the `RESULTS_PATH` environment variable
+(set by launchers such as Code Ocean), or `-output-dir <dir>` (a local path or an `s3://` URI), which overrides it.
+Every published output (see [output.md](output.md)) is copied there, as declared in the `output {}` block of
+`main.nf`. With neither, the pipeline stops before running a task. `--outdir` is not used; a launcher that still
+passes it is not stopped (`validation.ignoreParams`).
 
 Since `main.nf` is at the repository root, the pipeline can also be run straight from GitHub. Pin a release with
 `-r` so that the same code and containers are used every time:
@@ -154,7 +152,7 @@ Select the container runtime with `-profile`. It is not detected automatically: 
 nextflow -log ./results/nextflow/nextflow.log \
     run main.nf -profile docker \
     --input samplesheet.csv \
-    --outdir ./results \
+    -output-dir ./results \
     -resume
 ```
 
@@ -208,7 +206,7 @@ Set them like any Nextflow parameter; later ones win:
    ```
 
    ```bash
-   nextflow run main.nf -profile docker --input samplesheet.csv --outdir results -params-file my_params.json
+   nextflow run main.nf -profile docker --input samplesheet.csv -output-dir results -params-file my_params.json
    ```
 
 3. the command line:
@@ -218,8 +216,10 @@ Set them like any Nextflow parameter; later ones win:
    --kilosort4_batch_size 30000
    ```
 
-   Command-line values are single values (text, numbers, booleans); lists (e.g. `postprocessing_extensions`) and
-   `null` are set in a parameter file.
+   Every value is a single value (text, a number or a boolean), so it can be given on the command line or in a
+   launcher. Lists are comma-separated text, e.g. `--postprocessing_extensions random_spikes,waveforms,quality_metrics`
+   (also `postprocessing_qm_metric_names`, `postprocessing_qm_silhouette_method`,
+   `preprocessing_bad_channels_channel_filters`, `kilosort25_projection_threshold`); each item is checked.
 
 ### Postprocessing extensions
 
@@ -232,7 +232,7 @@ only `random_spikes`, `templates`, `spike_amplitudes`, `amplitude_scalings`, `va
 
 ```json
 {
-    "postprocessing_extensions": ["random_spikes", "correlograms", "unit_locations"]
+    "postprocessing_extensions": "random_spikes,correlograms,unit_locations"
 }
 ```
 
@@ -248,9 +248,7 @@ the principal components and spike locations, in a parameter file:
 {
     "preprocessing_motion_compute": false,
     "nwb_ecephys_write_lfp": false,
-    "postprocessing_extensions": ["random_spikes", "noise_levels", "waveforms", "template_similarity",
-                                  "correlograms", "isi_histograms", "unit_locations", "template_metrics",
-                                  "quality_metrics"]
+    "postprocessing_extensions": "random_spikes,noise_levels,waveforms,template_similarity,correlograms,isi_histograms,unit_locations,template_metrics,quality_metrics"
 }
 ```
 
@@ -298,7 +296,7 @@ A full example:
 ```bash
 nextflow run main.nf -profile docker \
     --input samplesheet.csv \
-    --outdir results \
+    -output-dir results \
     --sorter kilosort4 \
     --preprocessing_split_groups false \
     --preprocessing_motion_preset nonrigid_fast_and_accurate \

@@ -76,7 +76,7 @@ cd aind-ephys-pipeline-refactor
 nextflow run main.nf \
     -profile docker \
     --input samplesheet.csv \
-    --outdir /path/to/results
+    -output-dir /path/to/results
 ```
 
 or without cloning, from GitHub:
@@ -85,10 +85,10 @@ or without cloning, from GitHub:
 nextflow run AllenNeuralDynamics/aind-ephys-pipeline-refactor -r <version> \
     -profile docker \
     --input samplesheet.csv \
-    --outdir /path/to/results
+    -output-dir /path/to/results
 ```
 
-The results go to `--outdir` (always pass it; see [docs/usage.md](docs/usage.md#running-the-pipeline)).
+The results go to `RESULTS_PATH`, or to `-output-dir` when given (see [docs/usage.md](docs/usage.md#running-the-pipeline)).
 Choose the sorter with `--sorter` (`kilosort4` by default). Every parameter
 and its default is in [`nextflow.config`](nextflow.config) and described in
 [`nextflow_schema.json`](nextflow_schema.json); override them on the command line
