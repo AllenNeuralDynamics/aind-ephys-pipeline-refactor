@@ -3,7 +3,7 @@
 // place like an AIND stream
 process EPHYS_CONVERT {
     tag "${meta.id}"
-    label 'process_cpu'
+    label 'process_medium'
     // written once where it is kept, so every step and every published analyzer refer to its final location; the
     // folder is named after the row and its interval, and a re-run finds it there and skips the conversion
     storeDir { "${workflow.outputDir}/raw/${meta.id}_${start ?: 0}s-${end != null ? end + 's' : 'end'}" }

@@ -1,7 +1,7 @@
 // Merge the QC results (aind-ephys-qc-collector)
 process EPHYS_QCCOLLECTOR {
     tag 'qc-collector'
-    label 'process_cpu'
+    label 'process_single'
 
     input:
     path qc_json

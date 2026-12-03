@@ -1,7 +1,7 @@
 // Provenance: record the pipeline version, run settings and effective parameters
 process EPHYS_PROVENANCE {
     tag 'provenance'
-    label 'process_cpu'
+    label 'process_single'
 
     input:
     val provenance_json

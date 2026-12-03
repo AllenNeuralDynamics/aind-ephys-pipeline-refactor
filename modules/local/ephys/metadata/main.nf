@@ -3,7 +3,7 @@
 // Only small JSON files are staged; every other result is published per job by the workflow.
 process EPHYS_METADATA {
     tag 'metadata'
-    label 'process_cpu'
+    label 'process_single'
 
     input:
     path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)

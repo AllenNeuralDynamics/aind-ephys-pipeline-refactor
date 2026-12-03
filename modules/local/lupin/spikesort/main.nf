@@ -1,7 +1,7 @@
 // Spike sorting with Lupin (aind-ephys-spikesort-lupin)
 process LUPIN_SPIKESORT {
     tag 'spikesort-lupin'
-    label 'process_cpu'
+    label 'process_high'
 
     input:
     tuple val(meta), path(preprocessed), path(binary), path(motion)

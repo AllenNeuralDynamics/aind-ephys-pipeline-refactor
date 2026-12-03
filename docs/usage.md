@@ -305,39 +305,25 @@ nextflow run main.nf -profile docker \
 
 ## Compute resources
 
-Each process has exactly one label, defined in [`conf/base.config`](../conf/base.config):
+Each process has exactly one label, defined in [`conf/base.config`](../conf/base.config), which sets all of
+its compute. Memory and time grow with the attempt number:
 
-| Label | Time | GPU | Processes |
-| --- | --- | --- | --- |
-| `process_cpu` | 12 h x attempt | no | all steps except the GPU sorters, including the SpykingCircus2 and Lupin sorters |
-| `process_gpu` | 24 h x attempt | 1 | `KILOSORT25_SPIKESORT`, `KILOSORT4_SPIKESORT`, `DARTSORT_SPIKESORT` |
-
-CPUs are fixed per step and memory grows with the attempt number:
-
-| Process | CPUs | Memory (x attempt) |
-| --- | --- | --- |
-| `EPHYS_PROVENANCE` | 1 | 2 GB |
-| `EPHYS_CONVERT` (SpikeGLX, Open Ephys, NWB) | 8 | 32 GB |
-| `EPHYS_PREPROCESSING` | 16 | 64 GB |
-| `KILOSORT25_SPIKESORT`, `KILOSORT4_SPIKESORT`, `DARTSORT_SPIKESORT` | 16 | 60 GB |
-| `SPYKINGCIRCUS2_SPIKESORT`, `LUPIN_SPIKESORT` | 16 | 64 GB |
-| `EPHYS_POSTPROCESSING` | 16 | 64 GB |
-| `EPHYS_CURATION`, `EPHYS_VISUALIZATION` | 4 | 32 GB |
-| `EPHYS_METADATA` | 1 | 4 GB |
-| `EPHYS_QUALITYCONTROL` | 8 | 64 GB |
-| `EPHYS_QCCOLLECTOR` | 1 | 8 GB |
-| `NWB_LFP` (one per row) | 8 | 32 GB |
-| `NWB_ECEPHYS` | 8 | 64 GB |
-| `NWB_UNITS` | 4 | 32 GB |
+| Label | CPUs | Memory (x attempt) | Time (x attempt) | GPU | Processes |
+| --- | --- | --- | --- | --- | --- |
+| `process_single` | 1 | 8 GB | 12 h | no | `EPHYS_PROVENANCE`, `EPHYS_METADATA`, `EPHYS_QCCOLLECTOR` |
+| `process_low` | 4 | 32 GB | 12 h | no | `EPHYS_CURATION`, `EPHYS_VISUALIZATION`, `NWB_UNITS` |
+| `process_medium` | 8 | 64 GB | 12 h | no | `EPHYS_CONVERT` (SpikeGLX, Open Ephys, NWB), `EPHYS_QUALITYCONTROL`, `NWB_LFP` (one per row), `NWB_ECEPHYS` |
+| `process_high` | 16 | 64 GB | 12 h | no | `EPHYS_PREPROCESSING`, `SPYKINGCIRCUS2_SPIKESORT`, `LUPIN_SPIKESORT`, `EPHYS_POSTPROCESSING` |
+| `process_gpu` | 16 | 60 GB | 24 h | 1 | `KILOSORT25_SPIKESORT`, `KILOSORT4_SPIKESORT`, `DARTSORT_SPIKESORT` |
 
 - **GPU isolation**: only `process_gpu` tasks get access to a GPU (`--gpus` with Docker, `--nv` with
   Apptainer/Singularity, and `accelerator = 1`, which makes AWS Batch attach one GPU to the job). Before the task
   runs, an `nvidia-smi` check stops it if no GPU is visible (on the host locally, inside the container on AWS
   Batch; skipped where `nvidia-smi` is not installed).
-  `process_cpu` tasks start without GPU access.
-- **Shared memory**: with Docker (including AWS Batch, where `docker.runOptions` is not used) every task gets a
-  16 GB `/dev/shm` and `--memory-swappiness 20` (`containerOptions` in `conf/base.config`); SpikeInterface's
-  multiprocessing needs more than Docker's 64 MB default.
+  Tasks with the other labels start without GPU access.
+- **Shared memory**: with Docker and on AWS Batch every task gets a 16 GB `/dev/shm` and `--memory-swappiness 20`
+  (`containerOptions` in `conf/base.config`); SpikeInterface's multiprocessing needs more than Docker's 64 MB
+  default. AWS Batch reads them from `containerOptions`, not `docker.runOptions`.
 - **Retries**: every step turns its failure into an exit code (`bin/exit_codes.py`) that tells Nextflow whether a
   retry can help; retried tasks get more memory and time, up to 3 retries (`conf/base.config`):
 
@@ -386,8 +372,11 @@ and pass it with `-c`. It is applied on top of the pipeline configuration, so it
 ```groovy
 // site.config
 process {
-    withName: 'EPHYS_POSTPROCESSING' {
+    withName: 'EPHYS_POSTPROCESSING' {      // one process
         memory = { 128.GB * task.attempt }
+    }
+    withLabel: 'process_gpu' {              // every process of a size
+        memory = { 96.GB * task.attempt }
     }
 }
 ```
@@ -472,12 +461,12 @@ A template repository for new sorters is available at
    inputs and parameters as arguments like the other sorter scripts (see above).
 2. If the sorter needs packages that are not in an existing image, build and publish an image for it.
 3. Add a module `modules/local/newsorter/spikesort/main.nf`, using an existing sorter module as a template
-   (`process_gpu` label if it needs a GPU, `process_cpu` otherwise).
+   (`process_gpu` label if it needs a GPU, otherwise the CPU label of its size, e.g. `process_high`).
 4. Add a branch for it to the `SPIKESORT` subworkflow (`subworkflows/local/spikesort/main.nf`).
 5. Register it: add `newsorter` to the allowed values of `sorter` in `nextflow_schema.json` and describe its
    parameters (`newsorter_*`) in a group of their own, added to `allOf`; add their defaults to `nextflow.config`
-   and pass each of them in the module as a flag; and add its CPUs and memory in
-   `conf/base.config` (`withName: 'NEWSORTER_SPIKESORT' { cpus = 16; memory = { 64.GB * task.attempt } }`).
+   and pass each of them in the module as a flag. Its label sets its CPUs and memory
+   (`conf/base.config`); a size no label has needs a new label there.
 6. Run it with `--sorter newsorter`.
 
 ## Troubleshooting

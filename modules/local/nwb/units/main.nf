@@ -1,7 +1,7 @@
 // Add the sorted units to the NWB files (aind-units-nwb), from each job's analyzer (read in place) and curation labels
 process NWB_UNITS {
     tag 'nwb-units'
-    label 'process_cpu'
+    label 'process_low'
 
     input:
     path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)

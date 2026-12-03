@@ -61,8 +61,9 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
 - The pipeline version is `manifest.version` in `nextflow.config`, and the container images are tagged with it. The
   image of every process is set in one place, the `CONTAINERS`
   section of `nextflow.config`, instead of in each module.
-- Exactly one compute label per process (`process_cpu`, `process_gpu`) in `conf/base.config`, with CPUs and memory
-  sized per step. Each step that runs parallel jobs is given its task's CPUs as an argument (`--n-jobs ${task.cpus}`)
+- Exactly one compute label per process in `conf/base.config`, which sets its CPUs, memory, time and GPU:
+  `process_single` (1 CPU, 8 GB), `process_low` (4, 32 GB), `process_medium` (8, 64 GB), `process_high` (16, 64 GB),
+  `process_gpu` (16, 60 GB, 1 GPU). Each step that runs parallel jobs is given its task's CPUs as an argument (`--n-jobs ${task.cpus}`)
   instead of the `N_JOBS_EXT` environment variable; the results collector gets the pipeline URL and version as
   `--pipeline-url` / `--pipeline-version` instead of `PIPELINE_URL` / `PIPELINE_VERSION`. The modules no longer
   export `CODE_REPO` / `CODE_VERSION`; the steps record this pipeline's repository (`--pipeline-url`) as the code of

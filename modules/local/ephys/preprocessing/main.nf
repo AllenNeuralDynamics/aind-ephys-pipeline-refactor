@@ -3,7 +3,7 @@
 // per part (named after the recording); the workflow fans them out so the following steps run per shank in parallel.
 process EPHYS_PREPROCESSING {
     tag "${meta.id}"
-    label 'process_cpu'
+    label 'process_high'
 
     input:
     tuple val(meta), val(format), val(zarr), val(lfp), val(session_name), val(start), val(end)   // the row (zarr / lfp: read in place)

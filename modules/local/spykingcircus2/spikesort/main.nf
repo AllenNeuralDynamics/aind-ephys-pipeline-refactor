@@ -1,7 +1,7 @@
 // Spike sorting with SpyKING CIRCUS 2 (aind-ephys-spikesort-spykingcircus2)
 process SPYKINGCIRCUS2_SPIKESORT {
     tag 'spikesort-spykingcircus2'
-    label 'process_cpu'
+    label 'process_high'
 
     input:
     tuple val(meta), path(preprocessed), path(binary), path(motion)

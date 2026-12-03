@@ -1,7 +1,7 @@
 // Remove duplicates, compute extensions and quality metrics (aind-ephys-postprocessing)
 process EPHYS_POSTPROCESSING {
     tag 'postprocessing'
-    label 'process_cpu'
+    label 'process_high'
 
     input:
     tuple val(meta), path(job), path(preprocessed), path(binary), path(motion), path(spikesorted)
