@@ -113,59 +113,10 @@
                     "description": "Margin in milliseconds for edge effects.",
                     "default": 100.0
                 },
-                "preprocessing_highpass_filter_freq_min": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum frequency cutoff in Hz.",
-                    "default": 300.0
-                },
-                "preprocessing_bandpass_filter_freq_min": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum frequency cutoff in Hz.",
-                    "default": 300.0
-                },
-                "preprocessing_bandpass_filter_freq_max": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Maximum frequency cutoff in Hz.",
-                    "default": 6000.0
-                },
-                "preprocessing_bad_channels_method": {
-                    "type": "string",
-                    "description": "Method used for bad channel detection.",
-                    "default": "coherence+psd"
-                },
-                "preprocessing_bad_channels_dead_channel_threshold": {
-                    "type": "number",
-                    "description": "Threshold for dead channel detection.",
-                    "default": -0.5
-                },
-                "preprocessing_bad_channels_noisy_channel_threshold": {
-                    "type": "number",
-                    "description": "Threshold for noisy channel detection.",
-                    "default": 1.0
-                },
                 "preprocessing_bad_channels_outside_channel_threshold": {
                     "type": "number",
                     "description": "Threshold for outside-brain channel detection.",
                     "default": -0.3
-                },
-                "preprocessing_bad_channels_outside_channels_location": {
-                    "type": "string",
-                    "enum": [
-                        "top",
-                        "bottom",
-                        "both"
-                    ],
-                    "description": "Expected location of outside-brain channels on the probe.",
-                    "default": "top"
-                },
-                "preprocessing_bad_channels_n_neighbors": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of neighbor channels to use for detection.",
-                    "default": 11
                 },
                 "preprocessing_bad_channels_channel_filters": {
                     "type": "array",
@@ -189,30 +140,6 @@
                     "description": "Random seed for reproducibility.",
                     "default": 0
                 },
-                "preprocessing_common_reference_reference": {
-                    "type": "string",
-                    "enum": [
-                        "global",
-                        "local"
-                    ],
-                    "description": "Type of reference: global or local.",
-                    "default": "global"
-                },
-                "preprocessing_common_reference_operator": {
-                    "type": "string",
-                    "enum": [
-                        "median",
-                        "average"
-                    ],
-                    "description": "Operator used for computing the reference.",
-                    "default": "median"
-                },
-                "preprocessing_highpass_spatial_filter_n_channel_pad": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Number of channels to pad.",
-                    "default": 60
-                },
                 "preprocessing_highpass_spatial_filter_n_channel_taper": {
                     "type": [
                         "integer",
@@ -221,32 +148,10 @@
                     "description": "Number of channels for tapering. If null, defaults to n_channel_pad.",
                     "default": null
                 },
-                "preprocessing_highpass_spatial_filter_direction": {
-                    "type": "string",
-                    "description": "Direction of the spatial filter.",
-                    "default": "y"
-                },
-                "preprocessing_highpass_spatial_filter_apply_agc": {
-                    "type": "boolean",
-                    "description": "Whether to apply automatic gain control.",
-                    "default": true
-                },
                 "preprocessing_highpass_spatial_filter_agc_window_length_s": {
                     "type": "number",
                     "minimum": 0,
                     "description": "Window length in seconds for AGC.",
-                    "default": 0.01
-                },
-                "preprocessing_highpass_spatial_filter_highpass_butter_order": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Order of the Butterworth highpass filter.",
-                    "default": 3
-                },
-                "preprocessing_highpass_spatial_filter_highpass_butter_wn": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Normalized cutoff frequency for the Butterworth filter.",
                     "default": 0.01
                 },
                 "preprocessing_motion_compute": {
@@ -323,38 +228,6 @@
                     "description": "Spike detection threshold (learned templates).",
                     "default": 8
                 },
-                "kilosort4_do_CAR": {
-                    "type": "boolean",
-                    "description": "Whether to apply common average reference.",
-                    "default": true
-                },
-                "kilosort4_invert_sign": {
-                    "type": "boolean",
-                    "description": "Whether to invert the sign of the data.",
-                    "default": false
-                },
-                "kilosort4_nt": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of temporal samples per waveform.",
-                    "default": 61
-                },
-                "kilosort4_shift": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Scalar shift to apply to data. If null, computed automatically.",
-                    "default": null
-                },
-                "kilosort4_scale": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Scalar scale to apply to data. If null, computed automatically.",
-                    "default": null
-                },
                 "kilosort4_artifact_threshold": {
                     "type": [
                         "number",
@@ -362,92 +235,6 @@
                     ],
                     "description": "Threshold for artifact removal. If null, no artifact removal.",
                     "default": null
-                },
-                "kilosort4_nskip": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of batches to skip for drift estimation.",
-                    "default": 25
-                },
-                "kilosort4_whitening_range": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of channels for whitening.",
-                    "default": 32
-                },
-                "kilosort4_highpass_cutoff": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Highpass filter cutoff frequency in Hz.",
-                    "default": 300
-                },
-                "kilosort4_binning_depth": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Bin size in micrometers for drift estimation.",
-                    "default": 5
-                },
-                "kilosort4_sig_interp": {
-                    "type": "number",
-                    "description": "Sigma for interpolation.",
-                    "default": 20
-                },
-                "kilosort4_drift_smoothing": {
-                    "type": "array",
-                    "items": {
-                        "type": "number"
-                    },
-                    "description": "Drift smoothing parameters.",
-                    "default": [
-                        0.5,
-                        0.5,
-                        0.5
-                    ]
-                },
-                "kilosort4_nt0min": {
-                    "type": [
-                        "integer",
-                        "null"
-                    ],
-                    "description": "Minimum time index for template. If null, computed automatically.",
-                    "default": null
-                },
-                "kilosort4_dmin": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Minimum vertical spacing between channels. If null, computed automatically.",
-                    "default": null
-                },
-                "kilosort4_dminx": {
-                    "type": "number",
-                    "description": "Minimum horizontal spacing between channels in micrometers.",
-                    "default": 32
-                },
-                "kilosort4_min_template_size": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum template size.",
-                    "default": 10
-                },
-                "kilosort4_template_sizes": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of template sizes.",
-                    "default": 5
-                },
-                "kilosort4_nearest_chans": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of nearest channels for template matching.",
-                    "default": 10
-                },
-                "kilosort4_nearest_templates": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of nearest templates to consider.",
-                    "default": 100
                 },
                 "kilosort4_max_channel_distance": {
                     "type": [
@@ -457,109 +244,9 @@
                     "description": "Maximum channel distance. If null, no limit.",
                     "default": null
                 },
-                "kilosort4_templates_from_data": {
-                    "type": "boolean",
-                    "description": "Whether to derive templates from data.",
-                    "default": true
-                },
-                "kilosort4_n_templates": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of universal templates.",
-                    "default": 6
-                },
-                "kilosort4_n_pcs": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of principal components for template features.",
-                    "default": 6
-                },
-                "kilosort4_Th_single_ch": {
-                    "type": "number",
-                    "description": "Threshold for single-channel detection.",
-                    "default": 6
-                },
-                "kilosort4_acg_threshold": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Auto-correlogram threshold for merging.",
-                    "default": 0.2
-                },
-                "kilosort4_ccg_threshold": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Cross-correlogram threshold for merging.",
-                    "default": 0.25
-                },
-                "kilosort4_cluster_downsampling": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Downsampling factor for clustering.",
-                    "default": 20
-                },
-                "kilosort4_x_centers": {
-                    "type": [
-                        "array",
-                        "null"
-                    ],
-                    "items": {
-                        "type": "number"
-                    },
-                    "description": "X-centers for non-rigid drift correction. If null, computed automatically.",
-                    "default": null
-                },
-                "kilosort4_duplicate_spike_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Time window in milliseconds for duplicate spike removal.",
-                    "default": 0.25
-                },
-                "kilosort4_save_preprocessed_copy": {
-                    "type": "boolean",
-                    "description": "Whether to save a copy of the preprocessed data.",
-                    "default": false
-                },
-                "kilosort4_torch_device": {
-                    "type": "string",
-                    "description": "PyTorch device to use ('auto', 'cuda', 'cpu').",
-                    "default": "auto"
-                },
-                "kilosort4_bad_channels": {
-                    "type": [
-                        "array",
-                        "null"
-                    ],
-                    "items": {
-                        "type": "integer"
-                    },
-                    "description": "List of bad channel indices. If null, auto-detected.",
-                    "default": null
-                },
                 "kilosort4_clear_cache": {
                     "type": "boolean",
                     "description": "Whether to clear GPU cache.",
-                    "default": false
-                },
-                "kilosort4_save_extra_vars": {
-                    "type": "boolean",
-                    "description": "Whether to save extra variables for debugging.",
-                    "default": false
-                },
-                "kilosort4_do_correction": {
-                    "type": "boolean",
-                    "description": "Whether to apply drift correction.",
-                    "default": true
-                },
-                "kilosort4_keep_good_only": {
-                    "type": "boolean",
-                    "description": "Whether to keep only 'good' labeled units.",
-                    "default": false
-                },
-                "kilosort4_skip_kilosort_preprocessing": {
-                    "type": "boolean",
-                    "description": "Whether to skip Kilosort's internal preprocessing.",
                     "default": false
                 },
                 "kilosort4_use_binary_file": {
@@ -569,11 +256,6 @@
                     ],
                     "description": "Whether to use a binary file. If null, auto-determined.",
                     "default": null
-                },
-                "kilosort4_delete_recording_dat": {
-                    "type": "boolean",
-                    "description": "Whether to delete the recording .dat file after sorting.",
-                    "default": true
                 }
             }
         },
@@ -610,131 +292,11 @@
                         4
                     ]
                 },
-                "kilosort25_preclust_threshold": {
-                    "type": "number",
-                    "description": "Pre-clustering threshold.",
-                    "default": 8
-                },
-                "kilosort25_car": {
-                    "type": "boolean",
-                    "description": "Whether to apply common average reference.",
-                    "default": true
-                },
                 "kilosort25_minFR": {
                     "type": "number",
                     "minimum": 0,
                     "description": "Minimum firing rate for a unit.",
                     "default": 0.1
-                },
-                "kilosort25_minfr_goodchannels": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum firing rate for good channels.",
-                    "default": 0.1
-                },
-                "kilosort25_nblocks": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Number of non-rigid blocks for drift correction.",
-                    "default": 5
-                },
-                "kilosort25_sig": {
-                    "type": "number",
-                    "description": "Sigma for drift smoothing.",
-                    "default": 20
-                },
-                "kilosort25_freq_min": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Highpass filter frequency in Hz.",
-                    "default": 150
-                },
-                "kilosort25_sigmaMask": {
-                    "type": "number",
-                    "description": "Sigma for channel masking.",
-                    "default": 30
-                },
-                "kilosort25_nPCs": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of principal components for features.",
-                    "default": 3
-                },
-                "kilosort25_ntbuff": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Buffer size in time samples.",
-                    "default": 64
-                },
-                "kilosort25_nfilt_factor": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Factor for number of filters (nfilt = nchannels * nfilt_factor).",
-                    "default": 4
-                },
-                "kilosort25_NT": {
-                    "type": [
-                        "integer",
-                        "null"
-                    ],
-                    "description": "Batch size in samples. If null, auto-determined.",
-                    "default": null
-                },
-                "kilosort25_AUCsplit": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "AUC threshold for splitting clusters.",
-                    "default": 0.9
-                },
-                "kilosort25_do_correction": {
-                    "type": "boolean",
-                    "description": "Whether to apply drift correction.",
-                    "default": true
-                },
-                "kilosort25_wave_length": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Waveform length in samples.",
-                    "default": 61
-                },
-                "kilosort25_keep_good_only": {
-                    "type": "boolean",
-                    "description": "Whether to keep only 'good' labeled units.",
-                    "default": false
-                },
-                "kilosort25_skip_kilosort_preprocessing": {
-                    "type": "boolean",
-                    "description": "Whether to skip Kilosort's internal preprocessing.",
-                    "default": false
-                },
-                "kilosort25_scaleproc": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Scaling factor for whitened data. If null, auto-determined.",
-                    "default": null
-                },
-                "kilosort25_save_rez_to_mat": {
-                    "type": "boolean",
-                    "description": "Whether to save rez structure to .mat file.",
-                    "default": false
-                },
-                "kilosort25_delete_tmp_files": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "description": "List of temporary file types to delete after sorting.",
-                    "default": [
-                        "matlab_files"
-                    ]
-                },
-                "kilosort25_delete_recording_dat": {
-                    "type": "boolean",
-                    "description": "Whether to delete the recording .dat file after sorting.",
-                    "default": false
                 }
             }
         },
@@ -744,170 +306,21 @@
             "fa_icon": "fas fa-sort-amount-down",
             "description": "Used only when --sorter spykingcircus2: the spike sorter's parameters and the pipeline's options for it.",
             "properties": {
-                "spykingcircus2_general_ms_before": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Time in ms before spike peak.",
-                    "default": 0.5
-                },
-                "spykingcircus2_general_ms_after": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Time in ms after spike peak.",
-                    "default": 1.5
-                },
                 "spykingcircus2_general_radius_um": {
                     "type": "number",
                     "minimum": 0,
                     "description": "Radius in micrometers.",
                     "default": 100.0
                 },
-                "spykingcircus2_filtering_freq_min": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum frequency in Hz.",
-                    "default": 150
-                },
-                "spykingcircus2_filtering_freq_max": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Maximum frequency in Hz.",
-                    "default": 7000
-                },
-                "spykingcircus2_filtering_ftype": {
-                    "type": "string",
-                    "description": "Filter type.",
-                    "default": "bessel"
-                },
-                "spykingcircus2_filtering_filter_order": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Filter order.",
-                    "default": 2
-                },
-                "spykingcircus2_whitening_mode": {
-                    "type": "string",
-                    "enum": [
-                        "local",
-                        "global"
-                    ],
-                    "description": "Whitening mode.",
-                    "default": "local"
-                },
-                "spykingcircus2_whitening_regularize": {
-                    "type": "boolean",
-                    "description": "Whether to regularize the whitening matrix.",
-                    "default": false
-                },
-                "spykingcircus2_detection_method": {
-                    "type": "string",
-                    "description": "Detection method.",
-                    "default": "matched_filtering"
-                },
-                "spykingcircus2_detection_method_kwargs_peak_sign": {
-                    "type": "string",
-                    "enum": [
-                        "neg",
-                        "pos",
-                        "both"
-                    ],
-                    "description": "Sign of the peak to detect.",
-                    "default": "neg"
-                },
                 "spykingcircus2_detection_method_kwargs_detect_threshold": {
                     "type": "number",
                     "description": "Detection threshold.",
                     "default": 5
                 },
-                "spykingcircus2_selection_method": {
-                    "type": "string",
-                    "description": "Selection method.",
-                    "default": "uniform"
-                },
-                "spykingcircus2_selection_method_kwargs_n_peaks_per_channel": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of peaks per channel.",
-                    "default": 5000
-                },
-                "spykingcircus2_selection_method_kwargs_min_n_peaks": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Minimum total number of peaks.",
-                    "default": 100000
-                },
-                "spykingcircus2_selection_method_kwargs_select_per_channel": {
-                    "type": "boolean",
-                    "description": "Whether to select per channel.",
-                    "default": false
-                },
-                "spykingcircus2_apply_motion_correction": {
-                    "type": "boolean",
-                    "description": "Whether to apply internal motion correction.",
-                    "default": true
-                },
-                "spykingcircus2_motion_correction_preset": {
-                    "type": "string",
-                    "description": "Motion correction preset.",
-                    "default": "dredge_fast"
-                },
-                "spykingcircus2_merging_max_distance_um": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Maximum distance in micrometers for merging.",
-                    "default": 50
-                },
-                "spykingcircus2_clustering_method": {
-                    "type": "string",
-                    "description": "Clustering method.",
-                    "default": "iterative-hdbscan"
-                },
-                "spykingcircus2_cleaning_min_snr": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum SNR for a cluster.",
-                    "default": 5
-                },
-                "spykingcircus2_cleaning_max_jitter_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Maximum jitter in milliseconds.",
-                    "default": 0.2
-                },
-                "spykingcircus2_cleaning_sparsify_threshold": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Threshold for sparsification. If null, no sparsification.",
-                    "default": 1
-                },
-                "spykingcircus2_cleaning_mean_sd_ratio_threshold": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Threshold on the mean-to-standard-deviation ratio for a cluster.",
-                    "default": 3
-                },
-                "spykingcircus2_min_firing_rate": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum firing rate in Hz to keep a unit.",
-                    "default": 0.1
-                },
-                "spykingcircus2_matching_method": {
-                    "type": "string",
-                    "description": "Matching method.",
-                    "default": "circus-omp"
-                },
                 "spykingcircus2_apply_preprocessing": {
                     "type": "boolean",
                     "description": "Whether to apply internal preprocessing.",
                     "default": false
-                },
-                "spykingcircus2_apply_whitening": {
-                    "type": "boolean",
-                    "description": "Whether to apply whitening.",
-                    "default": true
                 },
                 "spykingcircus2_cache_preprocessing_mode": {
                     "type": "string",
@@ -918,34 +331,6 @@
                     ],
                     "description": "Caching mode.",
                     "default": "no-cache"
-                },
-                "spykingcircus2_chunk_preprocessing_memory_limit": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Memory limit. If null, auto-determined.",
-                    "default": null
-                },
-                "spykingcircus2_multi_units_only": {
-                    "type": "boolean",
-                    "description": "Whether to only detect multi-unit activity.",
-                    "default": false
-                },
-                "spykingcircus2_seed": {
-                    "type": "integer",
-                    "description": "Random seed for reproducibility.",
-                    "default": 42
-                },
-                "spykingcircus2_deterministic_peaks_detection": {
-                    "type": "boolean",
-                    "description": "Whether to use deterministic peak detection.",
-                    "default": false
-                },
-                "spykingcircus2_debug": {
-                    "type": "boolean",
-                    "description": "Whether to enable debug mode.",
-                    "default": false
                 }
             }
         },
@@ -955,74 +340,10 @@
             "fa_icon": "fas fa-sort-amount-down",
             "description": "Used only when --sorter lupin: the spike sorter's parameters and the pipeline's options for it.",
             "properties": {
-                "lupin_apply_preprocessing": {
-                    "type": "boolean",
-                    "description": "Whether to apply internal preprocessing.",
-                    "default": true
-                },
                 "lupin_apply_motion_correction": {
                     "type": "boolean",
                     "description": "Whether to apply motion correction.",
                     "default": true
-                },
-                "lupin_motion_correction_preset": {
-                    "type": "string",
-                    "description": "Motion correction preset.",
-                    "default": "dredge_fast"
-                },
-                "lupin_clustering_ms_before": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Time in ms before spike peak for clustering.",
-                    "default": 0.3
-                },
-                "lupin_clustering_ms_after": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Time in ms after spike peak for clustering.",
-                    "default": 1.3
-                },
-                "lupin_whitening_radius_um": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Radius in micrometers for whitening.",
-                    "default": 100.0
-                },
-                "lupin_detection_radius_um": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Radius in micrometers for spike detection.",
-                    "default": 50.0
-                },
-                "lupin_features_radius_um": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Radius in micrometers for feature extraction.",
-                    "default": 120.0
-                },
-                "lupin_split_radius_um": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Radius in micrometers for cluster splitting.",
-                    "default": 60.0
-                },
-                "lupin_template_radius_um": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Radius in micrometers for template computation.",
-                    "default": 100.0
-                },
-                "lupin_freq_min": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum frequency in Hz for bandpass filter.",
-                    "default": 150.0
-                },
-                "lupin_freq_max": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Maximum frequency in Hz for bandpass filter.",
-                    "default": 7000.0
                 },
                 "lupin_cache_preprocessing_mode": {
                     "type": "string",
@@ -1034,57 +355,11 @@
                     "description": "Caching mode for preprocessing.",
                     "default": "no-cache"
                 },
-                "lupin_peak_sign": {
-                    "type": "string",
-                    "enum": [
-                        "neg",
-                        "pos",
-                        "both"
-                    ],
-                    "description": "Sign of the peak to detect.",
-                    "default": "neg"
-                },
                 "lupin_detect_threshold": {
                     "type": "number",
                     "minimum": 0,
                     "description": "Spike detection threshold.",
                     "default": 5.0
-                },
-                "lupin_n_peaks_per_channel": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of peaks per channel for spike selection.",
-                    "default": 5000
-                },
-                "lupin_n_svd_components_per_channel": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of SVD components per channel.",
-                    "default": 5
-                },
-                "lupin_n_pca_features": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of PCA features for clustering.",
-                    "default": 4
-                },
-                "lupin_clustering_recursive_depth": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Recursive depth for clustering.",
-                    "default": 3
-                },
-                "lupin_ms_before": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Time in ms before spike peak for template extraction.",
-                    "default": 1.0
-                },
-                "lupin_ms_after": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Time in ms after spike peak for template extraction.",
-                    "default": 2.5
                 },
                 "lupin_template_sparsify_threshold": {
                     "type": "number",
@@ -1092,55 +367,10 @@
                     "description": "Threshold for template sparsification.",
                     "default": 1.5
                 },
-                "lupin_template_min_snr_ptp": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum peak-to-peak SNR for template acceptance.",
-                    "default": 4.0
-                },
-                "lupin_template_max_jitter_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Maximum jitter in milliseconds for template acceptance.",
-                    "default": 0.2
-                },
                 "lupin_template_matching_engine": {
                     "type": "string",
                     "description": "Template matching engine.",
                     "default": "circus-omp"
-                },
-                "lupin_min_firing_rate": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum firing rate in Hz to keep a unit.",
-                    "default": 0.1
-                },
-                "lupin_gather_mode": {
-                    "type": "string",
-                    "enum": [
-                        "memory",
-                        "disk"
-                    ],
-                    "description": "Mode for gathering results.",
-                    "default": "memory"
-                },
-                "lupin_seed": {
-                    "type": [
-                        "integer",
-                        "null"
-                    ],
-                    "description": "Random seed for reproducibility. If null, no seed is set.",
-                    "default": null
-                },
-                "lupin_save_array": {
-                    "type": "boolean",
-                    "description": "Whether to save intermediate arrays.",
-                    "default": true
-                },
-                "lupin_debug": {
-                    "type": "boolean",
-                    "description": "Whether to enable debug mode.",
-                    "default": false
                 }
             }
         },
@@ -1150,78 +380,10 @@
             "fa_icon": "fas fa-sort-amount-down",
             "description": "Used only when --sorter dartsort: the spike sorter's parameters and the pipeline's options for it.",
             "properties": {
-                "dartsort_do_motion_estimation": {
-                    "type": "boolean",
-                    "description": "Whether to estimate motion (drift) before sorting.",
-                    "default": true
-                },
-                "dartsort_already_preprocessed": {
-                    "type": "string",
-                    "description": "Whether the recording is already preprocessed (e.g. \"assume_yes_if_float\").",
-                    "default": "assume_yes_if_float"
-                },
                 "dartsort_preprocessing": {
                     "type": "string",
                     "description": "Preprocessing applied by DARTsort (e.g. \"standardize\").",
                     "default": "standardize"
-                },
-                "dartsort_preprocessing_dtype": {
-                    "type": "string",
-                    "description": "Data type used for preprocessed data.",
-                    "default": "float32"
-                },
-                "dartsort_subsampling_spikes_per_channel": {
-                    "type": "integer",
-                    "description": "Maximum number of spikes per channel used for subsampling.",
-                    "default": 5000
-                },
-                "dartsort_matching_iterations": {
-                    "type": "integer",
-                    "description": "Number of template matching iterations.",
-                    "default": 1
-                },
-                "dartsort_dredge_only": {
-                    "type": "boolean",
-                    "description": "Whether to only run motion estimation (DREDge) and skip sorting.",
-                    "default": false
-                },
-                "dartsort_n_jobs_cpu": {
-                    "type": "integer",
-                    "description": "Number of CPU jobs. 0 uses the default.",
-                    "default": 0
-                },
-                "dartsort_n_jobs_gpu": {
-                    "type": "integer",
-                    "description": "Number of GPU jobs. 0 uses the default.",
-                    "default": 0
-                },
-                "dartsort_motion_n_jobs_gpu": {
-                    "type": "integer",
-                    "description": "Number of GPU jobs for motion estimation.",
-                    "default": 2
-                },
-                "dartsort_n_jobs_small_gpu": {
-                    "type": "integer",
-                    "description": "Number of jobs for small GPU tasks.",
-                    "default": 4
-                },
-                "dartsort_device": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Torch device (e.g. \"cuda\"). If null, auto-selected.",
-                    "default": null
-                },
-                "dartsort_executor": {
-                    "type": "string",
-                    "description": "Executor type used for parallelism.",
-                    "default": "threading_unless_multigpu"
-                },
-                "dartsort_chunk_length_samples": {
-                    "type": "integer",
-                    "description": "Chunk length in samples.",
-                    "default": 30000
                 },
                 "dartsort_work_in_tmpdir": {
                     "type": "boolean",
@@ -1233,250 +395,15 @@
                     "description": "Whether to copy the recording to the temporary directory (e.g. \"no\").",
                     "default": "no"
                 },
-                "dartsort_workdir_copier": {
-                    "type": "string",
-                    "description": "Method used to copy files to the working directory.",
-                    "default": "shutil"
-                },
-                "dartsort_workdir_follow_symlinks": {
-                    "type": "boolean",
-                    "description": "Whether to follow symlinks when copying to the working directory.",
-                    "default": false
-                },
                 "dartsort_tmpdir_parent": {
                     "type": "string",
                     "description": "Parent directory for temporary files.",
                     "default": "scratch"
                 },
-                "dartsort_save_intermediates": {
-                    "type": "boolean",
-                    "description": "Whether to save intermediate results.",
-                    "default": false
-                },
-                "dartsort_save_final_features": {
-                    "type": "boolean",
-                    "description": "Whether to save final features.",
-                    "default": true
-                },
-                "dartsort_ms_before": {
-                    "type": "number",
-                    "description": "Waveform window before the peak (ms).",
-                    "default": 1.4
-                },
-                "dartsort_ms_after": {
-                    "type": "number",
-                    "description": "Waveform window after the peak (ms).",
-                    "default": 2.6333333333333333
-                },
-                "dartsort_alignment_ms": {
-                    "type": "number",
-                    "description": "Alignment window (ms).",
-                    "default": 1.5
-                },
-                "dartsort_deduplication_ms": {
-                    "type": "number",
-                    "description": "Deduplication window (ms).",
-                    "default": 0.25
-                },
-                "dartsort_peak_sign": {
-                    "type": "string",
-                    "description": "Sign of the peaks to detect.",
-                    "enum": [
-                        "neg",
-                        "pos",
-                        "both"
-                    ],
-                    "default": "both"
-                },
                 "dartsort_voltage_threshold": {
                     "type": "number",
                     "description": "Detection threshold for subtraction.",
                     "default": 3.0
-                },
-                "dartsort_motion_voltage_threshold": {
-                    "type": "number",
-                    "description": "Detection threshold used for motion estimation.",
-                    "default": 4.0
-                },
-                "dartsort_temporal_pca_rank": {
-                    "type": "integer",
-                    "description": "Rank of the temporal PCA.",
-                    "default": 8
-                },
-                "dartsort_feature_ms_before": {
-                    "type": "number",
-                    "description": "Feature window before the peak (ms).",
-                    "default": 0.75
-                },
-                "dartsort_feature_ms_after": {
-                    "type": "number",
-                    "description": "Feature window after the peak (ms).",
-                    "default": 1.25
-                },
-                "dartsort_subtraction_radius_um": {
-                    "type": "number",
-                    "description": "Channel neighborhood radius for subtraction (um).",
-                    "default": 200.0
-                },
-                "dartsort_deduplication_radius_um": {
-                    "type": "number",
-                    "description": "Channel neighborhood radius for deduplication (um).",
-                    "default": 50.0
-                },
-                "dartsort_featurization_radius_um": {
-                    "type": "number",
-                    "description": "Channel neighborhood radius for featurization (um).",
-                    "default": 150.0
-                },
-                "dartsort_fit_radius_um": {
-                    "type": "number",
-                    "description": "Channel neighborhood radius for fitting (um).",
-                    "default": 75.0
-                },
-                "dartsort_localization_radius_um": {
-                    "type": "number",
-                    "description": "Channel neighborhood radius for localization (um).",
-                    "default": 100.0
-                },
-                "dartsort_nn_denoiser_class_name": {
-                    "type": "string",
-                    "description": "Class name of the neural network denoiser.",
-                    "default": "Decollider"
-                },
-                "dartsort_nn_denoiser_pretrained_path": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Path to pretrained denoiser weights. If null, uses the default.",
-                    "default": null
-                },
-                "dartsort_amplitude_scaling_stddev": {
-                    "type": "number",
-                    "description": "Standard deviation of the amplitude scaling prior.",
-                    "default": 0.01
-                },
-                "dartsort_amplitude_scaling_boundary": {
-                    "type": "number",
-                    "description": "Boundary of the amplitude scaling.",
-                    "default": 0.3333333333333333
-                },
-                "dartsort_temporal_upsamples": {
-                    "type": "integer",
-                    "description": "Temporal upsampling factor for templates.",
-                    "default": 4
-                },
-                "dartsort_rigid": {
-                    "type": "boolean",
-                    "description": "Whether to use rigid motion correction.",
-                    "default": false
-                },
-                "dartsort_probe_boundary_padding_um": {
-                    "type": "number",
-                    "description": "Padding beyond the probe boundary (um).",
-                    "default": 100.0
-                },
-                "dartsort_spatial_bin_length_um": {
-                    "type": "number",
-                    "description": "Spatial bin length for motion estimation (um).",
-                    "default": 1.0
-                },
-                "dartsort_temporal_bin_length_s": {
-                    "type": "number",
-                    "description": "Temporal bin length for motion estimation (s).",
-                    "default": 1.0
-                },
-                "dartsort_smoothing_um": {
-                    "type": "number",
-                    "description": "Spatial smoothing (um).",
-                    "default": 3.0
-                },
-                "dartsort_smoothing_s": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Temporal smoothing (s). If null, disabled.",
-                    "default": null
-                },
-                "dartsort_window_step_um": {
-                    "type": "number",
-                    "description": "Step between non-rigid windows (um).",
-                    "default": 400.0
-                },
-                "dartsort_window_scale_um": {
-                    "type": "number",
-                    "description": "Scale of non-rigid windows (um).",
-                    "default": 600.0
-                },
-                "dartsort_window_margin_um": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Margin of non-rigid windows (um). If null, auto-determined.",
-                    "default": null
-                },
-                "dartsort_max_dt_s": {
-                    "type": "number",
-                    "description": "Maximum time difference for pairwise motion comparison (s).",
-                    "default": 500.0
-                },
-                "dartsort_max_disp_um": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Maximum displacement (um). If null, auto-determined.",
-                    "default": null
-                },
-                "dartsort_correlation_threshold": {
-                    "type": "number",
-                    "description": "Correlation threshold for motion estimation.",
-                    "default": 0.1
-                },
-                "dartsort_min_amplitude": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "Minimum amplitude of spikes used for motion estimation. If null, no minimum.",
-                    "default": null
-                },
-                "dartsort_speed_limit_um_per_s": {
-                    "type": "number",
-                    "description": "Maximum drift speed (um/s).",
-                    "default": 500.0
-                },
-                "dartsort_max_dist_from_median_um": {
-                    "type": "number",
-                    "description": "Maximum distance from the median displacement (um).",
-                    "default": 250.0
-                },
-                "dartsort_median_neighborhood_bins": {
-                    "type": "integer",
-                    "description": "Number of bins in the median neighborhood.",
-                    "default": 51
-                },
-                "dartsort_motion_batching_mode": {
-                    "type": "string",
-                    "description": "Batching mode for motion estimation (e.g. \"full\").",
-                    "default": "full"
-                },
-                "dartsort_motion_chunk_len_s": {
-                    "type": "number",
-                    "description": "Chunk length for motion estimation (s).",
-                    "default": 3000.0
-                },
-                "dartsort_fit_matching_models_only": {
-                    "type": "boolean",
-                    "description": "Whether to only fit the matching models.",
-                    "default": false
-                },
-                "dartsort_save_full_final_residual": {
-                    "type": "boolean",
-                    "description": "Whether to save the full final residual.",
-                    "default": false
                 }
             }
         },
@@ -1560,56 +487,11 @@
                     "description": "Whether to return traces scaled in microvolts.",
                     "default": true
                 },
-                "postprocessing_random_spikes_max_spikes_per_unit": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Maximum number of spikes per unit to use.",
-                    "default": 500
-                },
-                "postprocessing_random_spikes_method": {
-                    "type": "string",
-                    "enum": [
-                        "uniform",
-                        "all"
-                    ],
-                    "description": "Method for selecting random spikes.",
-                    "default": "uniform"
-                },
-                "postprocessing_random_spikes_margin_size": {
-                    "type": [
-                        "integer",
-                        "null"
-                    ],
-                    "description": "Margin size for spike selection. If null, no margin is applied.",
-                    "default": null
-                },
-                "postprocessing_random_spikes_seed": {
-                    "type": [
-                        "integer",
-                        "null"
-                    ],
-                    "description": "Random seed for reproducibility. If null, no seed is set.",
-                    "default": null
-                },
-                "postprocessing_noise_levels_num_chunks_per_segment": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of chunks per segment to use for noise estimation.",
-                    "default": 20
-                },
                 "postprocessing_noise_levels_chunk_size": {
                     "type": "integer",
                     "minimum": 1,
                     "description": "Size of each chunk in samples.",
                     "default": 10000
-                },
-                "postprocessing_noise_levels_seed": {
-                    "type": [
-                        "integer",
-                        "null"
-                    ],
-                    "description": "Random seed for reproducibility.",
-                    "default": null
                 },
                 "postprocessing_waveforms_ms_before": {
                     "type": "number",
@@ -1623,30 +505,10 @@
                     "description": "Time in milliseconds to extract after spike peak.",
                     "default": 3.0
                 },
-                "postprocessing_waveforms_dtype": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "description": "Data type for waveforms. If null, uses the recording's dtype.",
-                    "default": null
-                },
                 "postprocessing_template_similarity_method": {
                     "type": "string",
                     "description": "Method used to compute template similarity.",
                     "default": "l1"
-                },
-                "postprocessing_correlograms_window_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Window size in milliseconds.",
-                    "default": 50.0
-                },
-                "postprocessing_correlograms_bin_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Bin size in milliseconds.",
-                    "default": 1.0
                 },
                 "postprocessing_isi_histograms_window_ms": {
                     "type": "number",
@@ -1660,46 +522,14 @@
                     "description": "Bin size in milliseconds.",
                     "default": 5.0
                 },
-                "postprocessing_unit_locations_method": {
-                    "type": "string",
-                    "description": "Method for estimating unit locations.",
-                    "default": "monopolar_triangulation"
-                },
                 "postprocessing_spike_locations_method": {
                     "type": "string",
                     "description": "Method for estimating spike locations.",
                     "default": "grid_convolution"
                 },
-                "postprocessing_template_metrics_upsampling_factor": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Factor for upsampling templates before computing metrics.",
-                    "default": 10
-                },
                 "postprocessing_template_metrics_include_multi_channel_metrics": {
                     "type": "boolean",
                     "description": "Whether to include multi-channel template metrics.",
-                    "default": true
-                },
-                "postprocessing_principal_components_n_components": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of principal components to compute.",
-                    "default": 5
-                },
-                "postprocessing_principal_components_mode": {
-                    "type": "string",
-                    "enum": [
-                        "by_channel_local",
-                        "by_channel_global",
-                        "concatenated"
-                    ],
-                    "description": "Mode for PCA computation.",
-                    "default": "by_channel_local"
-                },
-                "postprocessing_principal_components_whiten": {
-                    "type": "boolean",
-                    "description": "Whether to whiten the principal components.",
                     "default": true
                 },
                 "postprocessing_qm_metric_names": {
@@ -1753,195 +583,6 @@
                         "nearest_neighbor",
                         "silhouette"
                     ]
-                },
-                "postprocessing_qm_presence_ratio_bin_duration_s": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Bin duration in seconds for presence ratio computation.",
-                    "default": 60
-                },
-                "postprocessing_qm_snr_method": {
-                    "type": "string",
-                    "enum": [
-                        "extremum",
-                        "at_index"
-                    ],
-                    "description": "Mode for peak detection in SNR computation.",
-                    "default": "extremum"
-                },
-                "postprocessing_qm_isi_violation_isi_threshold_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "ISI threshold in milliseconds for violation detection.",
-                    "default": 1.5
-                },
-                "postprocessing_qm_isi_violation_min_isi_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum ISI in milliseconds.",
-                    "default": 0
-                },
-                "postprocessing_qm_rp_violation_refractory_period_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Refractory period in milliseconds.",
-                    "default": 1
-                },
-                "postprocessing_qm_rp_violation_censored_period_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Censored period in milliseconds.",
-                    "default": 0.0
-                },
-                "postprocessing_qm_sliding_rp_violation_bin_size_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Bin size in milliseconds.",
-                    "default": 0.25
-                },
-                "postprocessing_qm_sliding_rp_violation_window_size_s": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Window size in seconds.",
-                    "default": 1
-                },
-                "postprocessing_qm_sliding_rp_violation_exclude_ref_period_below_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Exclude refractory periods below this value in milliseconds.",
-                    "default": 0.5
-                },
-                "postprocessing_qm_sliding_rp_violation_max_ref_period_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Maximum refractory period in milliseconds.",
-                    "default": 10
-                },
-                "postprocessing_qm_sliding_rp_violation_contamination_values": {
-                    "type": [
-                        "array",
-                        "null"
-                    ],
-                    "items": {
-                        "type": "number"
-                    },
-                    "description": "Contamination values to test. If null, uses defaults.",
-                    "default": null
-                },
-                "postprocessing_qm_amplitude_cutoff_num_histogram_bins": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of bins for the amplitude histogram.",
-                    "default": 100
-                },
-                "postprocessing_qm_amplitude_cutoff_histogram_smoothing_value": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Smoothing value for the amplitude histogram.",
-                    "default": 3
-                },
-                "postprocessing_qm_amplitude_cutoff_amplitudes_bins_min_ratio": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Minimum ratio of amplitudes to bins.",
-                    "default": 5
-                },
-                "postprocessing_qm_amplitude_cv_average_num_spikes_per_bin": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Average number of spikes per bin.",
-                    "default": 50
-                },
-                "postprocessing_qm_amplitude_cv_percentiles": {
-                    "type": "array",
-                    "items": {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 100
-                    },
-                    "description": "Percentiles for amplitude CV computation.",
-                    "default": [
-                        5,
-                        95
-                    ]
-                },
-                "postprocessing_qm_amplitude_cv_min_num_bins": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Minimum number of bins required.",
-                    "default": 10
-                },
-                "postprocessing_qm_amplitude_cv_amplitude_extension": {
-                    "type": "string",
-                    "description": "Name of the amplitude extension to use.",
-                    "default": "spike_amplitudes"
-                },
-                "postprocessing_qm_noise_cutoff_high_quantile": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Upper quantile for noise cutoff estimation.",
-                    "default": 0.25
-                },
-                "postprocessing_qm_noise_cutoff_low_quantile": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Lower quantile for noise cutoff estimation.",
-                    "default": 0.1
-                },
-                "postprocessing_qm_noise_cutoff_n_bins": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of bins for noise cutoff histogram.",
-                    "default": 100
-                },
-                "postprocessing_qm_sd_ratio_censored_period_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Censored period in milliseconds around each spike.",
-                    "default": 4.0
-                },
-                "postprocessing_qm_sd_ratio_correct_for_drift": {
-                    "type": "boolean",
-                    "description": "Whether to correct for drift when computing SD ratio.",
-                    "default": true
-                },
-                "postprocessing_qm_sd_ratio_correct_for_template_itself": {
-                    "type": "boolean",
-                    "description": "Whether to correct for the template signal when computing SD ratio.",
-                    "default": true
-                },
-                "postprocessing_qm_firing_range_bin_size_s": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Bin size in seconds for firing range computation.",
-                    "default": 5
-                },
-                "postprocessing_qm_firing_range_percentiles": {
-                    "type": "array",
-                    "items": {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 100
-                    },
-                    "description": "Percentiles for firing range computation.",
-                    "default": [
-                        5,
-                        95
-                    ]
-                },
-                "postprocessing_qm_nearest_neighbor_max_spikes": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Maximum number of spikes to use.",
-                    "default": 10000
-                },
-                "postprocessing_qm_nearest_neighbor_n_neighbors": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of nearest neighbors.",
-                    "default": 5
                 },
                 "postprocessing_qm_silhouette_method": {
                     "type": "array",
@@ -2000,299 +641,6 @@
                     "description": "Hugging Face model path for classifying neural units as single-unit (SUA) vs multi-unit (MUA).",
                     "default": "SpikeInterface/UnitRefine_sua_mua_classifier"
                 },
-                "curation_bombcell_noise_num_positive_peaks_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "num_positive_peaks: greater bound",
-                    "default": null
-                },
-                "curation_bombcell_noise_num_positive_peaks_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "num_positive_peaks: less bound",
-                    "default": 2
-                },
-                "curation_bombcell_noise_num_negative_peaks_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "num_negative_peaks: greater bound",
-                    "default": null
-                },
-                "curation_bombcell_noise_num_negative_peaks_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "num_negative_peaks: less bound",
-                    "default": 1
-                },
-                "curation_bombcell_noise_peak_to_trough_duration_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "peak_to_trough_duration: greater bound",
-                    "default": 0.0001
-                },
-                "curation_bombcell_noise_peak_to_trough_duration_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "peak_to_trough_duration: less bound",
-                    "default": 0.00115
-                },
-                "curation_bombcell_noise_waveform_baseline_flatness_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "waveform_baseline_flatness: greater bound",
-                    "default": null
-                },
-                "curation_bombcell_noise_waveform_baseline_flatness_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "waveform_baseline_flatness: less bound",
-                    "default": 0.5
-                },
-                "curation_bombcell_noise_peak_after_to_trough_ratio_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "peak_after_to_trough_ratio: greater bound",
-                    "default": null
-                },
-                "curation_bombcell_noise_peak_after_to_trough_ratio_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "peak_after_to_trough_ratio: less bound",
-                    "default": 0.8
-                },
-                "curation_bombcell_noise_exp_decay_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "exp_decay: greater bound",
-                    "default": 0.01
-                },
-                "curation_bombcell_noise_exp_decay_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "exp_decay: less bound",
-                    "default": 0.1
-                },
-                "curation_bombcell_mua_amplitude_median_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "amplitude_median: greater bound",
-                    "default": 30
-                },
-                "curation_bombcell_mua_amplitude_median_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "amplitude_median: less bound",
-                    "default": null
-                },
-                "curation_bombcell_mua_amplitude_median_abs": {
-                    "type": "boolean",
-                    "description": "amplitude_median: abs",
-                    "default": true
-                },
-                "curation_bombcell_mua_snr_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "snr: greater bound",
-                    "default": 5
-                },
-                "curation_bombcell_mua_snr_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "snr: less bound",
-                    "default": null
-                },
-                "curation_bombcell_mua_amplitude_cutoff_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "amplitude_cutoff: greater bound",
-                    "default": null
-                },
-                "curation_bombcell_mua_amplitude_cutoff_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "amplitude_cutoff: less bound",
-                    "default": 0.2
-                },
-                "curation_bombcell_mua_num_spikes_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "num_spikes: greater bound",
-                    "default": 300
-                },
-                "curation_bombcell_mua_num_spikes_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "num_spikes: less bound",
-                    "default": null
-                },
-                "curation_bombcell_mua_rp_contamination_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "rp_contamination: greater bound",
-                    "default": null
-                },
-                "curation_bombcell_mua_rp_contamination_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "rp_contamination: less bound",
-                    "default": 0.1
-                },
-                "curation_bombcell_mua_presence_ratio_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "presence_ratio: greater bound",
-                    "default": 0.7
-                },
-                "curation_bombcell_mua_presence_ratio_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "presence_ratio: less bound",
-                    "default": null
-                },
-                "curation_bombcell_mua_drift_ptp_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "drift_ptp: greater bound",
-                    "default": null
-                },
-                "curation_bombcell_mua_drift_ptp_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "drift_ptp: less bound",
-                    "default": 100
-                },
-                "curation_bombcell_non_somatic_peak_before_to_trough_ratio_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "peak_before_to_trough_ratio: greater bound",
-                    "default": null
-                },
-                "curation_bombcell_non_somatic_peak_before_to_trough_ratio_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "peak_before_to_trough_ratio: less bound",
-                    "default": 3
-                },
-                "curation_bombcell_non_somatic_peak_before_width_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "peak_before_width: greater bound",
-                    "default": 0.00015
-                },
-                "curation_bombcell_non_somatic_peak_before_width_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "peak_before_width: less bound",
-                    "default": null
-                },
-                "curation_bombcell_non_somatic_trough_width_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "trough_width: greater bound",
-                    "default": 0.0002
-                },
-                "curation_bombcell_non_somatic_trough_width_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "trough_width: less bound",
-                    "default": null
-                },
-                "curation_bombcell_non_somatic_peak_before_to_peak_after_ratio_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "peak_before_to_peak_after_ratio: greater bound",
-                    "default": null
-                },
-                "curation_bombcell_non_somatic_peak_before_to_peak_after_ratio_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "peak_before_to_peak_after_ratio: less bound",
-                    "default": 3
-                },
-                "curation_bombcell_non_somatic_main_peak_to_trough_ratio_greater": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "main_peak_to_trough_ratio: greater bound",
-                    "default": null
-                },
-                "curation_bombcell_non_somatic_main_peak_to_trough_ratio_less": {
-                    "type": [
-                        "number",
-                        "null"
-                    ],
-                    "description": "main_peak_to_trough_ratio: less bound",
-                    "default": 0.8
-                },
                 "curation_noise_strategy": {
                     "type": "string",
                     "enum": [
@@ -2310,149 +658,12 @@
                     "description": "Maximum template difference for merge candidates.",
                     "default": 0.35
                 },
-                "curation_slay_slay_k1": {
-                    "type": "number",
-                    "description": "SLAY k1 parameter.",
-                    "default": 0.25
-                },
-                "curation_slay_slay_k2": {
-                    "type": "number",
-                    "description": "SLAY k2 parameter.",
-                    "default": 1
-                },
                 "curation_slay_slay_slay_threshold": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1,
                     "description": "SLAY score threshold for merge suggestions.",
                     "default": 0.4
-                }
-            }
-        },
-        "visualization": {
-            "title": "Visualization",
-            "type": "object",
-            "fa_icon": "fas fa-eye",
-            "description": "Timeseries snippets, drift maps and motion plots.",
-            "properties": {
-                "visualization_timeseries_n_snippets_per_segment": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of timeseries snippets per segment.",
-                    "default": 2
-                },
-                "visualization_timeseries_snippet_duration_s": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Duration of each snippet in seconds.",
-                    "default": 0.5
-                },
-                "visualization_drift_detection_peak_sign": {
-                    "type": "string",
-                    "enum": [
-                        "neg",
-                        "pos",
-                        "both"
-                    ],
-                    "description": "Sign of the peak to detect.",
-                    "default": "neg"
-                },
-                "visualization_drift_detection_detect_threshold": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Detection threshold in MAD units.",
-                    "default": 5
-                },
-                "visualization_drift_detection_exclude_sweep_ms": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Exclusion sweep window in milliseconds.",
-                    "default": 0.1
-                },
-                "visualization_drift_localization_ms_before": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Time before peak in milliseconds.",
-                    "default": 0.1
-                },
-                "visualization_drift_localization_ms_after": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Time after peak in milliseconds.",
-                    "default": 0.3
-                },
-                "visualization_drift_localization_radius_um": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Localization radius in micrometers.",
-                    "default": 100.0
-                },
-                "visualization_drift_n_skip": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Number of spikes to skip for plotting (subsampling factor).",
-                    "default": 30
-                },
-                "visualization_drift_alpha": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Transparency (alpha) for scatter plot points.",
-                    "default": 0.15
-                },
-                "visualization_drift_vmin": {
-                    "type": "number",
-                    "description": "Minimum value for colormap.",
-                    "default": -200
-                },
-                "visualization_drift_vmax": {
-                    "type": "number",
-                    "description": "Maximum value for colormap.",
-                    "default": 0
-                },
-                "visualization_drift_cmap": {
-                    "type": "string",
-                    "description": "Matplotlib colormap name.",
-                    "default": "Greys_r"
-                },
-                "visualization_drift_figsize": {
-                    "type": "array",
-                    "items": {
-                        "type": "number",
-                        "minimum": 0
-                    },
-                    "minItems": 2,
-                    "maxItems": 2,
-                    "description": "Figure size as [width, height] in inches.",
-                    "default": [
-                        10,
-                        10
-                    ]
-                },
-                "visualization_motion_cmap": {
-                    "type": "string",
-                    "description": "Matplotlib colormap name.",
-                    "default": "Greys_r"
-                },
-                "visualization_motion_scatter_decimate": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Decimation factor for scatter plot.",
-                    "default": 15
-                },
-                "visualization_motion_figsize": {
-                    "type": "array",
-                    "items": {
-                        "type": "number",
-                        "minimum": 0
-                    },
-                    "minItems": 2,
-                    "maxItems": 2,
-                    "description": "Figure size as [width, height] in inches.",
-                    "default": [
-                        15,
-                        10
-                    ]
                 }
             }
         },
@@ -2559,9 +770,6 @@
         },
         {
             "$ref": "#/$defs/curation"
-        },
-        {
-            "$ref": "#/$defs/visualization"
         },
         {
             "$ref": "#/$defs/nwb"

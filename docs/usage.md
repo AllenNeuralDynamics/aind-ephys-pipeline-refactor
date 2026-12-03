@@ -168,15 +168,22 @@ schema (types, allowed values); an unknown parameter, e.g. a typo, stops the pip
 
 - **pipeline options**: `--input` and `--sorter`;
 - **step parameters**: flat parameters named after their step or sorter: `preprocessing_*`, `kilosort4_*`,
-  `kilosort25_*`, `spykingcircus2_*`, `lupin_*`, `dartsort_*`, `postprocessing_*`, `curation_*`, `visualization_*`,
-  `nwb_ecephys_*` and `nwb_units_*`. Only the chosen sorter's parameters are used; the other sorters' keep their
-  defaults and are ignored. Each module passes its parameters to its script as flags:
+  `kilosort25_*`, `spykingcircus2_*`, `lupin_*`, `dartsort_*`, `postprocessing_*`, `curation_*`, `nwb_ecephys_*` and
+  `nwb_units_*`. Only the chosen sorter's parameters are used; the other sorters' keep their defaults and are
+  ignored. Each module passes its parameters to its script as flags:
   `params.preprocessing_filter_type` becomes `preprocessing.py --filter_type highpass`,
   `params.kilosort4_batch_size` becomes `spikesort_kilosort4.py --sorter.batch_size 60000`.
   The task's `.command.sh` shows every value a step received.
 
 In `nextflow_schema.json` (and so in launchers that read it) the parameters are grouped by step, with one group per
 sorter titled e.g. "Kilosort4 (used when sorter = kilosort4)".
+
+A value is a parameter only when the pipeline sets it to something other than the library default, when it is
+commonly tuned (e.g. `kilosort4_batch_size`, the detection thresholds), or when the pipeline needs it (e.g.
+`preprocessing_split_groups`). Every other setting uses the default of the library the step calls (SpikeInterface,
+Kilosort, DARTsort, ...), for the versions pinned in the images. Two fixed sets live in their scripts as constants:
+the Bombcell curation thresholds (`bin/curation.py`) and the plot settings (`bin/visualization.py`). To change a value
+that is not a parameter, add it as one (see [Updating or customizing a step](#updating-or-customizing-a-step)).
 
 ### Pipeline options
 
@@ -217,8 +224,8 @@ Set them like any Nextflow parameter; later ones win:
 ### Postprocessing extensions
 
 `postprocessing_extensions` lists the SpikeInterface extensions to compute (default: all of them); each listed
-extension uses its `postprocessing_<extension>_*` parameters (quality metrics: `postprocessing_qm_*`), and an
-extension left out of the list is not computed. `random_spikes` is required. `templates`, `spike_amplitudes`,
+extension is computed with its `postprocessing_<extension>_*` parameters where it has any and with SpikeInterface's
+defaults otherwise, and an extension left out of the list is not computed. `random_spikes` is required. `templates`, `spike_amplitudes`,
 `amplitude_scalings` and `valid_unit_periods` have no parameters and are always computed. For example, this computes
 only `random_spikes`, `templates`, `spike_amplitudes`, `amplitude_scalings`, `valid_unit_periods`, `correlograms` and
 `unit_locations`:
@@ -274,7 +281,7 @@ python tests/export_default_params.py -o defaults.json
 | `preprocessing_motion_compute` / `preprocessing_motion_apply` | `true` / `false` | Estimate motion (always saved) / interpolate the traces with it. |
 | `preprocessing_motion_preset` | `dredge_fast` | Motion preset: `dredge`, `dredge_fast`, `nonrigid_accurate`, `nonrigid_fast_and_accurate`, `rigid_fast`, `kilosort_like`. |
 | `kilosort4_skip_motion_correction` / `kilosort25_skip_motion_correction` | `false` | Turn off the sorter's own motion correction. |
-| `<sorter>_*` | sorter defaults | Parameters passed to the SpikeInterface sorter (e.g. `kilosort4_batch_size`). |
+| `<sorter>_*` | see `nextflow.config` | The sorter's settings that differ from its defaults or are commonly tuned (e.g. `kilosort4_batch_size`, `kilosort25_detect_threshold`, `dartsort_voltage_threshold`). |
 | `postprocessing_use_motion_corrected` | `false` | Apply the estimated motion before computing the extensions. |
 | `postprocessing_duplicate_threshold` | `0.9` | Template similarity above which units are duplicates (the unit with fewer spikes is removed). |
 | `postprocessing_sparsity_radius_um` | `100` | Radius of the channels kept for each unit. |

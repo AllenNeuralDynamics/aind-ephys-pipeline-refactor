@@ -61,27 +61,7 @@ cli.add_argument("--skip_motion_correction", type=value, required=True)
 cli.add_argument("--min_drift_channels", type=value, required=True)
 cli.add_argument("--sorter.detect_threshold", type=value, required=True)
 cli.add_argument("--sorter.projection_threshold", type=value, nargs="+", required=True)
-cli.add_argument("--sorter.preclust_threshold", type=value, required=True)
-cli.add_argument("--sorter.car", type=value, required=True)
 cli.add_argument("--sorter.minFR", type=value, required=True)
-cli.add_argument("--sorter.minfr_goodchannels", type=value, required=True)
-cli.add_argument("--sorter.nblocks", type=value, required=True)
-cli.add_argument("--sorter.sig", type=value, required=True)
-cli.add_argument("--sorter.freq_min", type=value, required=True)
-cli.add_argument("--sorter.sigmaMask", type=value, required=True)
-cli.add_argument("--sorter.nPCs", type=value, required=True)
-cli.add_argument("--sorter.ntbuff", type=value, required=True)
-cli.add_argument("--sorter.nfilt_factor", type=value, required=True)
-cli.add_argument("--sorter.NT", type=value, required=True)
-cli.add_argument("--sorter.AUCsplit", type=value, required=True)
-cli.add_argument("--sorter.do_correction", type=value, required=True)
-cli.add_argument("--sorter.wave_length", type=value, required=True)
-cli.add_argument("--sorter.keep_good_only", type=value, required=True)
-cli.add_argument("--sorter.skip_kilosort_preprocessing", type=value, required=True)
-cli.add_argument("--sorter.scaleproc", type=value, required=True)
-cli.add_argument("--sorter.save_rez_to_mat", type=value, required=True)
-cli.add_argument("--sorter.delete_tmp_files", type=value, nargs="+", required=True)
-cli.add_argument("--sorter.delete_recording_dat", type=value, required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
@@ -105,27 +85,7 @@ def run() -> None:
         "sorter": {
             "detect_threshold": args["sorter.detect_threshold"],
             "projection_threshold": listval(args["sorter.projection_threshold"]),
-            "preclust_threshold": args["sorter.preclust_threshold"],
-            "car": args["sorter.car"],
             "minFR": args["sorter.minFR"],
-            "minfr_goodchannels": args["sorter.minfr_goodchannels"],
-            "nblocks": args["sorter.nblocks"],
-            "sig": args["sorter.sig"],
-            "freq_min": args["sorter.freq_min"],
-            "sigmaMask": args["sorter.sigmaMask"],
-            "nPCs": args["sorter.nPCs"],
-            "ntbuff": args["sorter.ntbuff"],
-            "nfilt_factor": args["sorter.nfilt_factor"],
-            "NT": args["sorter.NT"],
-            "AUCsplit": args["sorter.AUCsplit"],
-            "do_correction": args["sorter.do_correction"],
-            "wave_length": args["sorter.wave_length"],
-            "keep_good_only": args["sorter.keep_good_only"],
-            "skip_kilosort_preprocessing": args["sorter.skip_kilosort_preprocessing"],
-            "scaleproc": args["sorter.scaleproc"],
-            "save_rez_to_mat": args["sorter.save_rez_to_mat"],
-            "delete_tmp_files": listval(args["sorter.delete_tmp_files"]),
-            "delete_recording_dat": args["sorter.delete_recording_dat"],
         },
     }
 

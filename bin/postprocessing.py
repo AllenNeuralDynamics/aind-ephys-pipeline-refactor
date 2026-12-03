@@ -57,9 +57,8 @@ def listval(values):
     return None if values == [None] else values
 
 
-def all_null(values):
-    """True when every value of a (nested) parameter dict is null."""
-    return all(all_null(v) if isinstance(v, dict) else v is None for v in values.values())
+# extensions without parameters, always computed (postprocessing_extensions lists the others)
+ALWAYS_COMPUTED = ("templates", "spike_amplitudes", "amplitude_scalings", "valid_unit_periods")
 
 
 cli = argparse.ArgumentParser(description="postprocessing step of the AIND ephys pipeline", allow_abbrev=False)
@@ -75,57 +74,16 @@ cli.add_argument("--sparsity.method", type=value, required=True)
 cli.add_argument("--sparsity.radius_um", type=value, required=True)
 cli.add_argument("--duplicate_threshold", type=value, required=True)
 cli.add_argument("--return_in_uV", type=value, required=True)
-cli.add_argument("--extensions.random_spikes.max_spikes_per_unit", type=value, required=True)
-cli.add_argument("--extensions.random_spikes.method", type=value, required=True)
-cli.add_argument("--extensions.random_spikes.margin_size", type=value, required=True)
-cli.add_argument("--extensions.random_spikes.seed", type=value, required=True)
-cli.add_argument("--extensions.noise_levels.random_slices_kwargs.num_chunks_per_segment", type=value, required=True)
+cli.add_argument("--extensions", dest="extensions", nargs="+", required=True)   # postprocessing_extensions
 cli.add_argument("--extensions.noise_levels.random_slices_kwargs.chunk_size", type=value, required=True)
-cli.add_argument("--extensions.noise_levels.random_slices_kwargs.seed", type=value, required=True)
 cli.add_argument("--extensions.waveforms.ms_before", type=value, required=True)
 cli.add_argument("--extensions.waveforms.ms_after", type=value, required=True)
-cli.add_argument("--extensions.waveforms.dtype", type=value, required=True)
 cli.add_argument("--extensions.template_similarity.method", type=value, required=True)
-cli.add_argument("--extensions.correlograms.window_ms", type=value, required=True)
-cli.add_argument("--extensions.correlograms.bin_ms", type=value, required=True)
 cli.add_argument("--extensions.isi_histograms.window_ms", type=value, required=True)
 cli.add_argument("--extensions.isi_histograms.bin_ms", type=value, required=True)
-cli.add_argument("--extensions.unit_locations.method", type=value, required=True)
 cli.add_argument("--extensions.spike_locations.method", type=value, required=True)
-cli.add_argument("--extensions.template_metrics.upsampling_factor", type=value, required=True)
 cli.add_argument("--extensions.template_metrics.include_multi_channel_metrics", type=value, required=True)
-cli.add_argument("--extensions.principal_components.n_components", type=value, required=True)
-cli.add_argument("--extensions.principal_components.mode", type=value, required=True)
-cli.add_argument("--extensions.principal_components.whiten", type=value, required=True)
 cli.add_argument("--extensions.quality_metrics.metric_names", type=value, nargs="+", required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.presence_ratio.bin_duration_s", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.snr.method", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.isi_violation.isi_threshold_ms", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.isi_violation.min_isi_ms", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.rp_violation.refractory_period_ms", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.rp_violation.censored_period_ms", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.sliding_rp_violation.bin_size_ms", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.sliding_rp_violation.window_size_s", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.sliding_rp_violation.exclude_ref_period_below_ms", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.sliding_rp_violation.max_ref_period_ms", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.sliding_rp_violation.contamination_values", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cutoff.num_histogram_bins", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cutoff.histogram_smoothing_value", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cutoff.amplitudes_bins_min_ratio", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cv.average_num_spikes_per_bin", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cv.percentiles", type=value, nargs="+", required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cv.min_num_bins", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.amplitude_cv.amplitude_extension", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.noise_cutoff.high_quantile", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.noise_cutoff.low_quantile", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.noise_cutoff.n_bins", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.sd_ratio.censored_period_ms", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.sd_ratio.correct_for_drift", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.sd_ratio.correct_for_template_itself", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.firing_range.bin_size_s", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.firing_range.percentiles", type=value, nargs="+", required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.nearest_neighbor.max_spikes", type=value, required=True)
-cli.add_argument("--extensions.quality_metrics.metric_params.nearest_neighbor.n_neighbors", type=value, required=True)
 cli.add_argument("--extensions.quality_metrics.metric_params.silhouette.method", type=value, nargs="+", required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
@@ -153,107 +111,39 @@ def run() -> None:
         "duplicate_threshold": args["duplicate_threshold"],
         "return_in_uV": args["return_in_uV"],
         "extensions": {
-            "random_spikes": {
-                "max_spikes_per_unit": args["extensions.random_spikes.max_spikes_per_unit"],
-                "method": args["extensions.random_spikes.method"],
-                "margin_size": args["extensions.random_spikes.margin_size"],
-                "seed": args["extensions.random_spikes.seed"],
-            },
+            "random_spikes": {},
             "noise_levels": {
                 "random_slices_kwargs": {
-                    "num_chunks_per_segment": args["extensions.noise_levels.random_slices_kwargs.num_chunks_per_segment"],
                     "chunk_size": args["extensions.noise_levels.random_slices_kwargs.chunk_size"],
-                    "seed": args["extensions.noise_levels.random_slices_kwargs.seed"],
                 },
             },
             "waveforms": {
                 "ms_before": args["extensions.waveforms.ms_before"],
                 "ms_after": args["extensions.waveforms.ms_after"],
-                "dtype": args["extensions.waveforms.dtype"],
             },
             "templates": {},
             "spike_amplitudes": {},
             "template_similarity": {
                 "method": args["extensions.template_similarity.method"],
             },
-            "correlograms": {
-                "window_ms": args["extensions.correlograms.window_ms"],
-                "bin_ms": args["extensions.correlograms.bin_ms"],
-            },
+            "correlograms": {},
             "isi_histograms": {
                 "window_ms": args["extensions.isi_histograms.window_ms"],
                 "bin_ms": args["extensions.isi_histograms.bin_ms"],
             },
-            "unit_locations": {
-                "method": args["extensions.unit_locations.method"],
-            },
+            "unit_locations": {},
             "spike_locations": {
                 "method": args["extensions.spike_locations.method"],
             },
             "template_metrics": {
-                "upsampling_factor": args["extensions.template_metrics.upsampling_factor"],
                 "include_multi_channel_metrics": args["extensions.template_metrics.include_multi_channel_metrics"],
             },
-            "principal_components": {
-                "n_components": args["extensions.principal_components.n_components"],
-                "mode": args["extensions.principal_components.mode"],
-                "whiten": args["extensions.principal_components.whiten"],
-            },
+            "principal_components": {},
             "amplitude_scalings": {},
             "valid_unit_periods": {},
             "quality_metrics": {
                 "metric_names": listval(args["extensions.quality_metrics.metric_names"]),
                 "metric_params": {
-                    "presence_ratio": {
-                        "bin_duration_s": args["extensions.quality_metrics.metric_params.presence_ratio.bin_duration_s"],
-                    },
-                    "snr": {
-                        "method": args["extensions.quality_metrics.metric_params.snr.method"],
-                    },
-                    "isi_violation": {
-                        "isi_threshold_ms": args["extensions.quality_metrics.metric_params.isi_violation.isi_threshold_ms"],
-                        "min_isi_ms": args["extensions.quality_metrics.metric_params.isi_violation.min_isi_ms"],
-                    },
-                    "rp_violation": {
-                        "refractory_period_ms": args["extensions.quality_metrics.metric_params.rp_violation.refractory_period_ms"],
-                        "censored_period_ms": args["extensions.quality_metrics.metric_params.rp_violation.censored_period_ms"],
-                    },
-                    "sliding_rp_violation": {
-                        "bin_size_ms": args["extensions.quality_metrics.metric_params.sliding_rp_violation.bin_size_ms"],
-                        "window_size_s": args["extensions.quality_metrics.metric_params.sliding_rp_violation.window_size_s"],
-                        "exclude_ref_period_below_ms": args["extensions.quality_metrics.metric_params.sliding_rp_violation.exclude_ref_period_below_ms"],
-                        "max_ref_period_ms": args["extensions.quality_metrics.metric_params.sliding_rp_violation.max_ref_period_ms"],
-                        "contamination_values": args["extensions.quality_metrics.metric_params.sliding_rp_violation.contamination_values"],
-                    },
-                    "amplitude_cutoff": {
-                        "num_histogram_bins": args["extensions.quality_metrics.metric_params.amplitude_cutoff.num_histogram_bins"],
-                        "histogram_smoothing_value": args["extensions.quality_metrics.metric_params.amplitude_cutoff.histogram_smoothing_value"],
-                        "amplitudes_bins_min_ratio": args["extensions.quality_metrics.metric_params.amplitude_cutoff.amplitudes_bins_min_ratio"],
-                    },
-                    "amplitude_cv": {
-                        "average_num_spikes_per_bin": args["extensions.quality_metrics.metric_params.amplitude_cv.average_num_spikes_per_bin"],
-                        "percentiles": listval(args["extensions.quality_metrics.metric_params.amplitude_cv.percentiles"]),
-                        "min_num_bins": args["extensions.quality_metrics.metric_params.amplitude_cv.min_num_bins"],
-                        "amplitude_extension": args["extensions.quality_metrics.metric_params.amplitude_cv.amplitude_extension"],
-                    },
-                    "noise_cutoff": {
-                        "high_quantile": args["extensions.quality_metrics.metric_params.noise_cutoff.high_quantile"],
-                        "low_quantile": args["extensions.quality_metrics.metric_params.noise_cutoff.low_quantile"],
-                        "n_bins": args["extensions.quality_metrics.metric_params.noise_cutoff.n_bins"],
-                    },
-                    "sd_ratio": {
-                        "censored_period_ms": args["extensions.quality_metrics.metric_params.sd_ratio.censored_period_ms"],
-                        "correct_for_drift": args["extensions.quality_metrics.metric_params.sd_ratio.correct_for_drift"],
-                        "correct_for_template_itself": args["extensions.quality_metrics.metric_params.sd_ratio.correct_for_template_itself"],
-                    },
-                    "firing_range": {
-                        "bin_size_s": args["extensions.quality_metrics.metric_params.firing_range.bin_size_s"],
-                        "percentiles": listval(args["extensions.quality_metrics.metric_params.firing_range.percentiles"]),
-                    },
-                    "nearest_neighbor": {
-                        "max_spikes": args["extensions.quality_metrics.metric_params.nearest_neighbor.max_spikes"],
-                        "n_neighbors": args["extensions.quality_metrics.metric_params.nearest_neighbor.n_neighbors"],
-                    },
                     "silhouette": {
                         "method": listval(args["extensions.quality_metrics.metric_params.silhouette.method"]),
                     },
@@ -261,9 +151,10 @@ def run() -> None:
             },
         },
     }
-    # an extension left out of postprocessing_extensions arrives with all its values null: it is not computed
+    # only the extensions listed in postprocessing_extensions are computed, plus those without parameters
     postprocessing_params["extensions"] = {
-        name: ext for name, ext in postprocessing_params["extensions"].items() if ext == {} or not all_null(ext)
+        name: ext for name, ext in postprocessing_params["extensions"].items()
+        if name in cli_args.extensions or name in ALWAYS_COMPUTED
     }
 
     USE_MOTION_CORRECTED = postprocessing_params.pop("use_motion_corrected", False)

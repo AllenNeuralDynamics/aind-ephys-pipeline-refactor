@@ -34,23 +34,6 @@ process EPHYS_VISUALIZATION {
         ${sorting_data_process_arg} \\
         --n-jobs ${task.cpus} \\
         --pipeline-url ${workflow.manifest.homePage} \\
-        --timeseries.n_snippets_per_segment '${params.visualization_timeseries_n_snippets_per_segment}' \\
-        --timeseries.snippet_duration_s '${params.visualization_timeseries_snippet_duration_s}' \\
-        --drift.detection.peak_sign '${params.visualization_drift_detection_peak_sign}' \\
-        --drift.detection.detect_threshold '${params.visualization_drift_detection_detect_threshold}' \\
-        --drift.detection.exclude_sweep_ms '${params.visualization_drift_detection_exclude_sweep_ms}' \\
-        --drift.localization.ms_before '${params.visualization_drift_localization_ms_before}' \\
-        --drift.localization.ms_after '${params.visualization_drift_localization_ms_after}' \\
-        --drift.localization.radius_um '${params.visualization_drift_localization_radius_um}' \\
-        --drift.n_skip '${params.visualization_drift_n_skip}' \\
-        --drift.alpha '${params.visualization_drift_alpha}' \\
-        --drift.vmin '${params.visualization_drift_vmin}' \\
-        --drift.vmax '${params.visualization_drift_vmax}' \\
-        --drift.cmap '${params.visualization_drift_cmap}' \\
-        --drift.figsize ${params.visualization_drift_figsize?.join(' ') ?: 'null'} \\
-        --motion.cmap '${params.visualization_motion_cmap}' \\
-        --motion.scatter_decimate '${params.visualization_motion_scatter_decimate}' \\
-        --motion.figsize ${params.visualization_motion_figsize?.join(' ') ?: 'null'}
 
     echo "[${task.tag}] completed!"
     """

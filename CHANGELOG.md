@@ -43,12 +43,16 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   extensions to compute are listed in `postprocessing_extensions` (default: all; `random_spikes` is required),
   replacing "set an extension to `null`".
 - Step parameters are flat, prefixed parameters (`preprocessing_*`, `kilosort4_*`, `kilosort25_*`,
-  `spykingcircus2_*`, `lupin_*`, `dartsort_*`, `postprocessing_*` with `postprocessing_qm_*` for quality metrics,
-  `curation_*`, `visualization_*`, `nwb_ecephys_*`, `nwb_units_*`) instead of nested sections, set like any Nextflow
+  `spykingcircus2_*`, `lupin_*`, `dartsort_*`, `postprocessing_*`, `curation_*`, `nwb_ecephys_*`, `nwb_units_*`)
+  instead of nested sections, set like any Nextflow
   parameter (`--kilosort4_batch_size 30000`, `--preprocessing_filter_type bandpass`) or in `-params-file`.
   `nextflow_schema.json` groups them by step, with one group per sorter ("Kilosort4 (used when sorter =
   kilosort4)"), so a launcher shows them by step and sorter instead of as one `step_parameters` object. Only the
   chosen sorter's parameters are used.
+- Only settings that differ from the library defaults, are commonly tuned or that the pipeline needs are parameters
+  (86 instead of 363); every other setting uses the default of SpikeInterface, Kilosort or DARTsort (the versions
+  pinned in the images), so the computed results are unchanged. SpykingCircus2's nested settings are merged into the
+  sorter's defaults by its script, since `run_sorter` replaces a whole nested section it is given.
 - The pipeline version is `manifest.version` in `nextflow.config`, and the container images are tagged with it. The
   image of every process is set in one place, the `CONTAINERS`
   section of `nextflow.config`, instead of in each module.
@@ -125,6 +129,10 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   `--<step>_args` / `--visualization_kwargs` strings; `--runmode` (set its few parameters instead, see
   docs/usage.md); `spikesorting.sorter` (use `--sorter`); the `logging` section and the log-schema option (every
   step logs to stdout).
+- Parameters equal to the library defaults (225): 35 Kilosort4, 20 Kilosort2.5, 30 SpykingCircus2, 25 Lupin, 56 DARTsort,
+  15 preprocessing, 42 postprocessing (28 quality-metric settings, 12 extension settings, 2 noise-level slicing values)
+  and 2 SLAy values. The Bombcell thresholds (37) and the visualization settings (17) are now constants in
+  `bin/curation.py` and `bin/visualization.py`, with today's values; the Visualization parameter group is gone.
 - `progress_bar`, every `job_kwargs` (the steps use `chunk_duration` 1 s, no progress bar, and `--n-jobs`), the
   sorters' `raise_if_fails` (handled by the exit codes) and the Kilosort4 wrapper `clear_cache` (the sorter's own
   `kilosort4_clear_cache` remains).

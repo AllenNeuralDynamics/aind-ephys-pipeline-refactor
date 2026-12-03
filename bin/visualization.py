@@ -69,23 +69,6 @@ cli.add_argument("--postprocessed", dest="postprocessed", nargs="*", default=[])
 cli.add_argument("--unit-labels", dest="unit_labels", nargs="*", default=[])
 cli.add_argument("--data-process-spikesorting", dest="data_process_spikesorting", nargs="*", default=[])
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--timeseries.n_snippets_per_segment", type=value, required=True)
-cli.add_argument("--timeseries.snippet_duration_s", type=value, required=True)
-cli.add_argument("--drift.detection.peak_sign", type=value, required=True)
-cli.add_argument("--drift.detection.detect_threshold", type=value, required=True)
-cli.add_argument("--drift.detection.exclude_sweep_ms", type=value, required=True)
-cli.add_argument("--drift.localization.ms_before", type=value, required=True)
-cli.add_argument("--drift.localization.ms_after", type=value, required=True)
-cli.add_argument("--drift.localization.radius_um", type=value, required=True)
-cli.add_argument("--drift.n_skip", type=value, required=True)
-cli.add_argument("--drift.alpha", type=value, required=True)
-cli.add_argument("--drift.vmin", type=value, required=True)
-cli.add_argument("--drift.vmax", type=value, required=True)
-cli.add_argument("--drift.cmap", type=value, required=True)
-cli.add_argument("--drift.figsize", type=value, nargs="+", required=True)
-cli.add_argument("--motion.cmap", type=value, required=True)
-cli.add_argument("--motion.scatter_decimate", type=value, required=True)
-cli.add_argument("--motion.figsize", type=value, nargs="+", required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
@@ -100,37 +83,38 @@ scratch_folder.mkdir(exist_ok=True)
 def run() -> None:
     """Entrypoint for the visualization step."""
     args = vars(cli_args)
+    # plot settings (constants)
     visualization_params = {
         "job_kwargs": {
             "chunk_duration": "1s",
             "progress_bar": False,
         },
         "timeseries": {
-            "n_snippets_per_segment": args["timeseries.n_snippets_per_segment"],
-            "snippet_duration_s": args["timeseries.snippet_duration_s"],
+            "n_snippets_per_segment": 2,
+            "snippet_duration_s": 0.5,
         },
         "drift": {
             "detection": {
-                "peak_sign": args["drift.detection.peak_sign"],
-                "detect_threshold": args["drift.detection.detect_threshold"],
-                "exclude_sweep_ms": args["drift.detection.exclude_sweep_ms"],
+                "peak_sign": "neg",
+                "detect_threshold": 5,
+                "exclude_sweep_ms": 0.1,
             },
             "localization": {
-                "ms_before": args["drift.localization.ms_before"],
-                "ms_after": args["drift.localization.ms_after"],
-                "radius_um": args["drift.localization.radius_um"],
+                "ms_before": 0.1,
+                "ms_after": 0.3,
+                "radius_um": 100.0,
             },
-            "n_skip": args["drift.n_skip"],
-            "alpha": args["drift.alpha"],
-            "vmin": args["drift.vmin"],
-            "vmax": args["drift.vmax"],
-            "cmap": args["drift.cmap"],
-            "figsize": listval(args["drift.figsize"]),
+            "n_skip": 30,
+            "alpha": 0.15,
+            "vmin": -200,
+            "vmax": 0,
+            "cmap": "Greys_r",
+            "figsize": [10, 10],
         },
         "motion": {
-            "cmap": args["motion.cmap"],
-            "scatter_decimate": args["motion.scatter_decimate"],
-            "figsize": listval(args["motion.figsize"]),
+            "cmap": "Greys_r",
+            "scatter_decimate": 15,
+            "figsize": [15, 10],
         },
     }
 

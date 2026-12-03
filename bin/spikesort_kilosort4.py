@@ -63,45 +63,10 @@ cli.add_argument("--sorter.batch_size", type=value, required=True)
 cli.add_argument("--sorter.nblocks", type=value, required=True)
 cli.add_argument("--sorter.Th_universal", type=value, required=True)
 cli.add_argument("--sorter.Th_learned", type=value, required=True)
-cli.add_argument("--sorter.do_CAR", type=value, required=True)
-cli.add_argument("--sorter.invert_sign", type=value, required=True)
-cli.add_argument("--sorter.nt", type=value, required=True)
-cli.add_argument("--sorter.shift", type=value, required=True)
-cli.add_argument("--sorter.scale", type=value, required=True)
 cli.add_argument("--sorter.artifact_threshold", type=value, required=True)
-cli.add_argument("--sorter.nskip", type=value, required=True)
-cli.add_argument("--sorter.whitening_range", type=value, required=True)
-cli.add_argument("--sorter.highpass_cutoff", type=value, required=True)
-cli.add_argument("--sorter.binning_depth", type=value, required=True)
-cli.add_argument("--sorter.sig_interp", type=value, required=True)
-cli.add_argument("--sorter.drift_smoothing", type=value, nargs="+", required=True)
-cli.add_argument("--sorter.nt0min", type=value, required=True)
-cli.add_argument("--sorter.dmin", type=value, required=True)
-cli.add_argument("--sorter.dminx", type=value, required=True)
-cli.add_argument("--sorter.min_template_size", type=value, required=True)
-cli.add_argument("--sorter.template_sizes", type=value, required=True)
-cli.add_argument("--sorter.nearest_chans", type=value, required=True)
-cli.add_argument("--sorter.nearest_templates", type=value, required=True)
 cli.add_argument("--sorter.max_channel_distance", type=value, required=True)
-cli.add_argument("--sorter.templates_from_data", type=value, required=True)
-cli.add_argument("--sorter.n_templates", type=value, required=True)
-cli.add_argument("--sorter.n_pcs", type=value, required=True)
-cli.add_argument("--sorter.Th_single_ch", type=value, required=True)
-cli.add_argument("--sorter.acg_threshold", type=value, required=True)
-cli.add_argument("--sorter.ccg_threshold", type=value, required=True)
-cli.add_argument("--sorter.cluster_downsampling", type=value, required=True)
-cli.add_argument("--sorter.x_centers", type=value, required=True)
-cli.add_argument("--sorter.duplicate_spike_ms", type=value, required=True)
-cli.add_argument("--sorter.save_preprocessed_copy", type=value, required=True)
-cli.add_argument("--sorter.torch_device", type=value, required=True)
-cli.add_argument("--sorter.bad_channels", type=value, required=True)
 cli.add_argument("--sorter.clear_cache", type=value, required=True)
-cli.add_argument("--sorter.save_extra_vars", type=value, required=True)
-cli.add_argument("--sorter.do_correction", type=value, required=True)
-cli.add_argument("--sorter.keep_good_only", type=value, required=True)
-cli.add_argument("--sorter.skip_kilosort_preprocessing", type=value, required=True)
 cli.add_argument("--sorter.use_binary_file", type=value, required=True)
-cli.add_argument("--sorter.delete_recording_dat", type=value, required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
@@ -173,45 +138,10 @@ def run() -> None:
             "nblocks": args["sorter.nblocks"],
             "Th_universal": args["sorter.Th_universal"],
             "Th_learned": args["sorter.Th_learned"],
-            "do_CAR": args["sorter.do_CAR"],
-            "invert_sign": args["sorter.invert_sign"],
-            "nt": args["sorter.nt"],
-            "shift": args["sorter.shift"],
-            "scale": args["sorter.scale"],
             "artifact_threshold": args["sorter.artifact_threshold"],
-            "nskip": args["sorter.nskip"],
-            "whitening_range": args["sorter.whitening_range"],
-            "highpass_cutoff": args["sorter.highpass_cutoff"],
-            "binning_depth": args["sorter.binning_depth"],
-            "sig_interp": args["sorter.sig_interp"],
-            "drift_smoothing": listval(args["sorter.drift_smoothing"]),
-            "nt0min": args["sorter.nt0min"],
-            "dmin": args["sorter.dmin"],
-            "dminx": args["sorter.dminx"],
-            "min_template_size": args["sorter.min_template_size"],
-            "template_sizes": args["sorter.template_sizes"],
-            "nearest_chans": args["sorter.nearest_chans"],
-            "nearest_templates": args["sorter.nearest_templates"],
             "max_channel_distance": args["sorter.max_channel_distance"],
-            "templates_from_data": args["sorter.templates_from_data"],
-            "n_templates": args["sorter.n_templates"],
-            "n_pcs": args["sorter.n_pcs"],
-            "Th_single_ch": args["sorter.Th_single_ch"],
-            "acg_threshold": args["sorter.acg_threshold"],
-            "ccg_threshold": args["sorter.ccg_threshold"],
-            "cluster_downsampling": args["sorter.cluster_downsampling"],
-            "x_centers": args["sorter.x_centers"],
-            "duplicate_spike_ms": args["sorter.duplicate_spike_ms"],
-            "save_preprocessed_copy": args["sorter.save_preprocessed_copy"],
-            "torch_device": args["sorter.torch_device"],
-            "bad_channels": args["sorter.bad_channels"],
             "clear_cache": args["sorter.clear_cache"],
-            "save_extra_vars": args["sorter.save_extra_vars"],
-            "do_correction": args["sorter.do_correction"],
-            "keep_good_only": args["sorter.keep_good_only"],
-            "skip_kilosort_preprocessing": args["sorter.skip_kilosort_preprocessing"],
             "use_binary_file": args["sorter.use_binary_file"],
-            "delete_recording_dat": args["sorter.delete_recording_dat"],
         },
     }
 
@@ -322,7 +252,7 @@ def run() -> None:
 
             # read KS motion
             motion = None
-            if sorter_params["do_correction"]:
+            if sorter_params.get("do_correction", True):   # True: the sorter's default
                 motion = read_kilosort4_motion(
                     spikesorted_raw_output_folder / recording_name / "sorter_output",
                     recording=recording

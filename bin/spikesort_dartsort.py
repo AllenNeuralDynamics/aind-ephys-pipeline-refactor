@@ -62,67 +62,11 @@ cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True
 cli.add_argument("--binary", dest="binary", nargs="*", default=[])
 cli.add_argument("--motion", dest="motion", nargs="*", default=[])
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--sorter.do_motion_estimation", type=value, required=True)
-cli.add_argument("--sorter.already_preprocessed", type=value, required=True)
 cli.add_argument("--sorter.preprocessing", type=value, required=True)
-cli.add_argument("--sorter.preprocessing_dtype", type=value, required=True)
-cli.add_argument("--sorter.subsampling_spikes_per_channel", type=value, required=True)
-cli.add_argument("--sorter.matching_iterations", type=value, required=True)
-cli.add_argument("--sorter.dredge_only", type=value, required=True)
-cli.add_argument("--sorter.n_jobs_cpu", type=value, required=True)
-cli.add_argument("--sorter.n_jobs_gpu", type=value, required=True)
-cli.add_argument("--sorter.motion_n_jobs_gpu", type=value, required=True)
-cli.add_argument("--sorter.n_jobs_small_gpu", type=value, required=True)
-cli.add_argument("--sorter.device", type=value, required=True)
-cli.add_argument("--sorter.executor", type=value, required=True)
-cli.add_argument("--sorter.chunk_length_samples", type=value, required=True)
 cli.add_argument("--sorter.work_in_tmpdir", type=value, required=True)
 cli.add_argument("--sorter.copy_recording_to_tmpdir", type=value, required=True)
-cli.add_argument("--sorter.workdir_copier", type=value, required=True)
-cli.add_argument("--sorter.workdir_follow_symlinks", type=value, required=True)
 cli.add_argument("--sorter.tmpdir_parent", type=value, required=True)
-cli.add_argument("--sorter.save_intermediates", type=value, required=True)
-cli.add_argument("--sorter.save_final_features", type=value, required=True)
-cli.add_argument("--sorter.ms_before", type=value, required=True)
-cli.add_argument("--sorter.ms_after", type=value, required=True)
-cli.add_argument("--sorter.alignment_ms", type=value, required=True)
-cli.add_argument("--sorter.deduplication_ms", type=value, required=True)
-cli.add_argument("--sorter.peak_sign", type=value, required=True)
 cli.add_argument("--sorter.voltage_threshold", type=value, required=True)
-cli.add_argument("--sorter.motion_voltage_threshold", type=value, required=True)
-cli.add_argument("--sorter.temporal_pca_rank", type=value, required=True)
-cli.add_argument("--sorter.feature_ms_before", type=value, required=True)
-cli.add_argument("--sorter.feature_ms_after", type=value, required=True)
-cli.add_argument("--sorter.subtraction_radius_um", type=value, required=True)
-cli.add_argument("--sorter.deduplication_radius_um", type=value, required=True)
-cli.add_argument("--sorter.featurization_radius_um", type=value, required=True)
-cli.add_argument("--sorter.fit_radius_um", type=value, required=True)
-cli.add_argument("--sorter.localization_radius_um", type=value, required=True)
-cli.add_argument("--sorter.nn_denoiser_class_name", type=value, required=True)
-cli.add_argument("--sorter.nn_denoiser_pretrained_path", type=value, required=True)
-cli.add_argument("--sorter.amplitude_scaling_stddev", type=value, required=True)
-cli.add_argument("--sorter.amplitude_scaling_boundary", type=value, required=True)
-cli.add_argument("--sorter.temporal_upsamples", type=value, required=True)
-cli.add_argument("--sorter.rigid", type=value, required=True)
-cli.add_argument("--sorter.probe_boundary_padding_um", type=value, required=True)
-cli.add_argument("--sorter.spatial_bin_length_um", type=value, required=True)
-cli.add_argument("--sorter.temporal_bin_length_s", type=value, required=True)
-cli.add_argument("--sorter.smoothing_um", type=value, required=True)
-cli.add_argument("--sorter.smoothing_s", type=value, required=True)
-cli.add_argument("--sorter.window_step_um", type=value, required=True)
-cli.add_argument("--sorter.window_scale_um", type=value, required=True)
-cli.add_argument("--sorter.window_margin_um", type=value, required=True)
-cli.add_argument("--sorter.max_dt_s", type=value, required=True)
-cli.add_argument("--sorter.max_disp_um", type=value, required=True)
-cli.add_argument("--sorter.correlation_threshold", type=value, required=True)
-cli.add_argument("--sorter.min_amplitude", type=value, required=True)
-cli.add_argument("--sorter.speed_limit_um_per_s", type=value, required=True)
-cli.add_argument("--sorter.max_dist_from_median_um", type=value, required=True)
-cli.add_argument("--sorter.median_neighborhood_bins", type=value, required=True)
-cli.add_argument("--sorter.motion_batching_mode", type=value, required=True)
-cli.add_argument("--sorter.motion_chunk_len_s", type=value, required=True)
-cli.add_argument("--sorter.fit_matching_models_only", type=value, required=True)
-cli.add_argument("--sorter.save_full_final_residual", type=value, required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
@@ -143,67 +87,11 @@ def run() -> None:
             "progress_bar": False,
         },
         "sorter": {
-            "do_motion_estimation": args["sorter.do_motion_estimation"],
-            "already_preprocessed": args["sorter.already_preprocessed"],
             "preprocessing": args["sorter.preprocessing"],
-            "preprocessing_dtype": args["sorter.preprocessing_dtype"],
-            "subsampling_spikes_per_channel": args["sorter.subsampling_spikes_per_channel"],
-            "matching_iterations": args["sorter.matching_iterations"],
-            "dredge_only": args["sorter.dredge_only"],
-            "n_jobs_cpu": args["sorter.n_jobs_cpu"],
-            "n_jobs_gpu": args["sorter.n_jobs_gpu"],
-            "motion_n_jobs_gpu": args["sorter.motion_n_jobs_gpu"],
-            "n_jobs_small_gpu": args["sorter.n_jobs_small_gpu"],
-            "device": args["sorter.device"],
-            "executor": args["sorter.executor"],
-            "chunk_length_samples": args["sorter.chunk_length_samples"],
             "work_in_tmpdir": args["sorter.work_in_tmpdir"],
             "copy_recording_to_tmpdir": args["sorter.copy_recording_to_tmpdir"],
-            "workdir_copier": args["sorter.workdir_copier"],
-            "workdir_follow_symlinks": args["sorter.workdir_follow_symlinks"],
             "tmpdir_parent": args["sorter.tmpdir_parent"],
-            "save_intermediates": args["sorter.save_intermediates"],
-            "save_final_features": args["sorter.save_final_features"],
-            "ms_before": args["sorter.ms_before"],
-            "ms_after": args["sorter.ms_after"],
-            "alignment_ms": args["sorter.alignment_ms"],
-            "deduplication_ms": args["sorter.deduplication_ms"],
-            "peak_sign": args["sorter.peak_sign"],
             "voltage_threshold": args["sorter.voltage_threshold"],
-            "motion_voltage_threshold": args["sorter.motion_voltage_threshold"],
-            "temporal_pca_rank": args["sorter.temporal_pca_rank"],
-            "feature_ms_before": args["sorter.feature_ms_before"],
-            "feature_ms_after": args["sorter.feature_ms_after"],
-            "subtraction_radius_um": args["sorter.subtraction_radius_um"],
-            "deduplication_radius_um": args["sorter.deduplication_radius_um"],
-            "featurization_radius_um": args["sorter.featurization_radius_um"],
-            "fit_radius_um": args["sorter.fit_radius_um"],
-            "localization_radius_um": args["sorter.localization_radius_um"],
-            "nn_denoiser_class_name": args["sorter.nn_denoiser_class_name"],
-            "nn_denoiser_pretrained_path": args["sorter.nn_denoiser_pretrained_path"],
-            "amplitude_scaling_stddev": args["sorter.amplitude_scaling_stddev"],
-            "amplitude_scaling_boundary": args["sorter.amplitude_scaling_boundary"],
-            "temporal_upsamples": args["sorter.temporal_upsamples"],
-            "rigid": args["sorter.rigid"],
-            "probe_boundary_padding_um": args["sorter.probe_boundary_padding_um"],
-            "spatial_bin_length_um": args["sorter.spatial_bin_length_um"],
-            "temporal_bin_length_s": args["sorter.temporal_bin_length_s"],
-            "smoothing_um": args["sorter.smoothing_um"],
-            "smoothing_s": args["sorter.smoothing_s"],
-            "window_step_um": args["sorter.window_step_um"],
-            "window_scale_um": args["sorter.window_scale_um"],
-            "window_margin_um": args["sorter.window_margin_um"],
-            "max_dt_s": args["sorter.max_dt_s"],
-            "max_disp_um": args["sorter.max_disp_um"],
-            "correlation_threshold": args["sorter.correlation_threshold"],
-            "min_amplitude": args["sorter.min_amplitude"],
-            "speed_limit_um_per_s": args["sorter.speed_limit_um_per_s"],
-            "max_dist_from_median_um": args["sorter.max_dist_from_median_um"],
-            "median_neighborhood_bins": args["sorter.median_neighborhood_bins"],
-            "motion_batching_mode": args["sorter.motion_batching_mode"],
-            "motion_chunk_len_s": args["sorter.motion_chunk_len_s"],
-            "fit_matching_models_only": args["sorter.fit_matching_models_only"],
-            "save_full_final_residual": args["sorter.save_full_final_residual"],
         },
     }
     

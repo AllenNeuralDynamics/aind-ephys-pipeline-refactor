@@ -57,36 +57,11 @@ cli = argparse.ArgumentParser(description="spikesort_lupin step of the AIND ephy
 cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True)
 cli.add_argument("--binary", dest="binary", nargs="*", default=[])
 # step parameters: one flag per value (defaults in nextflow.config)
-cli.add_argument("--sorter.apply_preprocessing", type=value, required=True)
 cli.add_argument("--sorter.apply_motion_correction", type=value, required=True)
-cli.add_argument("--sorter.motion_correction_preset", type=value, required=True)
-cli.add_argument("--sorter.clustering_ms_before", type=value, required=True)
-cli.add_argument("--sorter.clustering_ms_after", type=value, required=True)
-cli.add_argument("--sorter.whitening_radius_um", type=value, required=True)
-cli.add_argument("--sorter.detection_radius_um", type=value, required=True)
-cli.add_argument("--sorter.features_radius_um", type=value, required=True)
-cli.add_argument("--sorter.split_radius_um", type=value, required=True)
-cli.add_argument("--sorter.template_radius_um", type=value, required=True)
-cli.add_argument("--sorter.freq_min", type=value, required=True)
-cli.add_argument("--sorter.freq_max", type=value, required=True)
 cli.add_argument("--sorter.cache_preprocessing_mode", type=value, required=True)
-cli.add_argument("--sorter.peak_sign", type=value, required=True)
 cli.add_argument("--sorter.detect_threshold", type=value, required=True)
-cli.add_argument("--sorter.n_peaks_per_channel", type=value, required=True)
-cli.add_argument("--sorter.n_svd_components_per_channel", type=value, required=True)
-cli.add_argument("--sorter.n_pca_features", type=value, required=True)
-cli.add_argument("--sorter.clustering_recursive_depth", type=value, required=True)
-cli.add_argument("--sorter.ms_before", type=value, required=True)
-cli.add_argument("--sorter.ms_after", type=value, required=True)
 cli.add_argument("--sorter.template_sparsify_threshold", type=value, required=True)
-cli.add_argument("--sorter.template_min_snr_ptp", type=value, required=True)
-cli.add_argument("--sorter.template_max_jitter_ms", type=value, required=True)
 cli.add_argument("--sorter.template_matching_engine", type=value, required=True)
-cli.add_argument("--sorter.min_firing_rate", type=value, required=True)
-cli.add_argument("--sorter.gather_mode", type=value, required=True)
-cli.add_argument("--sorter.seed", type=value, required=True)
-cli.add_argument("--sorter.save_array", type=value, required=True)
-cli.add_argument("--sorter.debug", type=value, required=True)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli.add_argument("--pipeline-url", dest="pipeline_url", required=True)   # recorded as the code URL in the processing metadata
 cli_args = cli.parse_args()
@@ -106,38 +81,13 @@ def run() -> None:
             "progress_bar": False,
         },
         "sorter": {
-            "apply_preprocessing": args["sorter.apply_preprocessing"],
             "preprocessing_dict": {},
             "apply_motion_correction": args["sorter.apply_motion_correction"],
-            "motion_correction_preset": args["sorter.motion_correction_preset"],
-            "clustering_ms_before": args["sorter.clustering_ms_before"],
-            "clustering_ms_after": args["sorter.clustering_ms_after"],
-            "whitening_radius_um": args["sorter.whitening_radius_um"],
-            "detection_radius_um": args["sorter.detection_radius_um"],
-            "features_radius_um": args["sorter.features_radius_um"],
-            "split_radius_um": args["sorter.split_radius_um"],
-            "template_radius_um": args["sorter.template_radius_um"],
-            "freq_min": args["sorter.freq_min"],
-            "freq_max": args["sorter.freq_max"],
             "cache_preprocessing_mode": args["sorter.cache_preprocessing_mode"],
-            "peak_sign": args["sorter.peak_sign"],
             "detect_threshold": args["sorter.detect_threshold"],
-            "n_peaks_per_channel": args["sorter.n_peaks_per_channel"],
-            "n_svd_components_per_channel": args["sorter.n_svd_components_per_channel"],
-            "n_pca_features": args["sorter.n_pca_features"],
-            "clustering_recursive_depth": args["sorter.clustering_recursive_depth"],
-            "ms_before": args["sorter.ms_before"],
-            "ms_after": args["sorter.ms_after"],
             "template_sparsify_threshold": args["sorter.template_sparsify_threshold"],
-            "template_min_snr_ptp": args["sorter.template_min_snr_ptp"],
-            "template_max_jitter_ms": args["sorter.template_max_jitter_ms"],
             "template_matching_engine": args["sorter.template_matching_engine"],
-            "min_firing_rate": args["sorter.min_firing_rate"],
-            "gather_mode": args["sorter.gather_mode"],
             "job_kwargs": {},
-            "seed": args["sorter.seed"],
-            "save_array": args["sorter.save_array"],
-            "debug": args["sorter.debug"],
         },
     }
 
