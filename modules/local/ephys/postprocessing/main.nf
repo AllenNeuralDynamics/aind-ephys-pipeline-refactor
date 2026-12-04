@@ -1,6 +1,6 @@
 // Remove duplicates, compute extensions and quality metrics (aind-ephys-postprocessing)
 process EPHYS_POSTPROCESSING {
-    tag 'postprocessing'
+    tag "${meta.id}"
     label 'process_high'
 
     input:

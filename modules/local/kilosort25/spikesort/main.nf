@@ -1,6 +1,6 @@
 // Spike sorting with Kilosort 2.5 (aind-ephys-spikesort-kilosort25)
 process KILOSORT25_SPIKESORT {
-    tag 'spikesort-kilosort25'
+    tag "${meta.id}"
     label 'process_gpu'
 
     input:

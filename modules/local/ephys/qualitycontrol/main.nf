@@ -1,6 +1,6 @@
 // Quality control per job (aind-ephys-processing-qc)
 process EPHYS_QUALITYCONTROL {
-    tag 'quality-control'
+    tag "${meta.id}"
     label 'process_medium'
 
     input:

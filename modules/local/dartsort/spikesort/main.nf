@@ -1,6 +1,6 @@
 // Spike sorting with DARTsort (aind-ephys-spikesort-dartsort)
 process DARTSORT_SPIKESORT {
-    tag 'spikesort-dartsort'
+    tag "${meta.id}"
     label 'process_gpu'
 
     input:

@@ -1,6 +1,6 @@
 // QC thresholds and UnitRefine/Bombcell unit classification (aind-ephys-curation)
 process EPHYS_CURATION {
-    tag 'curation'
+    tag "${meta.id}"
     label 'process_low'
 
     input:

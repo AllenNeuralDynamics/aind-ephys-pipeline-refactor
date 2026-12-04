@@ -1,6 +1,6 @@
 // Plots and Figpack visualizations (aind-ephys-visualization)
 process EPHYS_VISUALIZATION {
-    tag 'visualization'
+    tag "${meta.id}"
     label 'process_low'
 
     input:

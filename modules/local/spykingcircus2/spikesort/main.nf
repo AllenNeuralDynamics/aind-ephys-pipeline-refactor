@@ -1,6 +1,6 @@
 // Spike sorting with SpyKING CIRCUS 2 (aind-ephys-spikesort-spykingcircus2)
 process SPYKINGCIRCUS2_SPIKESORT {
-    tag 'spikesort-spykingcircus2'
+    tag "${meta.id}"
     label 'process_high'
 
     input:

@@ -1,6 +1,6 @@
 // Spike sorting with Lupin (aind-ephys-spikesort-lupin)
 process LUPIN_SPIKESORT {
-    tag 'spikesort-lupin'
+    tag "${meta.id}"
     label 'process_high'
 
     input:
