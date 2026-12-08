@@ -33,9 +33,10 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   converted once (new `EPHYS_CONVERT` step, `bin/convert_to_zarr.py`) to a compressed Zarr in the work directory that
   every following step reads in place. Each row is sliced to its interval. One format and one session per run, each
   stream once; only the session's metadata JSON files are staged.
-- No job dispatch step: preprocessing opens each row and splits it into one job per recording segment and shank
-  (`bin/recording_jobs.py`), writing a `job_<recording>.json` description of each; every following step runs per job
-  in parallel. `job_dispatch.split_segments` / `split_groups` / `skip_timestamps_check` are now
+- Job planning: `EPHYS_PLAN` (`bin/plan_jobs.py`) opens each row (metadata and timestamps only) and splits it into one
+  job per recording segment and shank (`bin/recording_jobs.py`), writing a `job_<recording>.json` description of each;
+  preprocessing and every following step run per job in parallel, so the shanks of a multi-shank probe are
+  preprocessed (and retried) separately instead of one after another in a single task. `job_dispatch.split_segments` / `split_groups` / `skip_timestamps_check` are now
   `preprocessing_split_segments` / `preprocessing_split_groups` / `preprocessing_skip_timestamps_check`. Results go to the pipeline's
   `outputDir` (`RESULTS_PATH`, or `-output-dir <dir>`; one is required), published with Nextflow workflow outputs
   (`publish:` / `output {}` in `main.nf`) instead of per-process `publishDir`.

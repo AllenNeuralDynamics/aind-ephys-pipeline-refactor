@@ -1,16 +1,14 @@
-// One sample sheet row: open its stream in place, slice the interval, split it per recording segment and shank, then
-// phase shift, filtering, denoising and motion correction of each part (aind-ephys-preprocessing). Every output is
-// per part (named after the recording); the workflow fans them out so the following steps run per shank in parallel.
+// One job (a recording segment / shank of a sample sheet row, planned by EPHYS_PLAN): phase shift, filtering, denoising
+// and motion correction (aind-ephys-preprocessing). Every output is named after the job's recording.
 process EPHYS_PREPROCESSING {
     tag "${meta.id}"
     label 'process_high'
 
     input:
-    tuple val(meta), val(format), val(zarr), val(lfp), val(session_name), val(start), val(end)   // the row (zarr / lfp: read in place)
+    tuple val(meta), path(job)                    // job_<recording>.json (its stream is read in place)
     path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
 
     output:
-    tuple val(meta), path('job_*.json', arity: '1..*'), emit: jobs
     tuple val(meta), path('preprocessed_*', arity: '1..*'), emit: preprocessed
     tuple val(meta), path('binary_*', arity: '0..*'), emit: binary
     tuple val(meta), path('motion_*', arity: '0..*'), emit: motion
@@ -27,16 +25,7 @@ process EPHYS_PREPROCESSING {
     echo "[${task.tag}] running preprocessing.py..."
     preprocessing.py \\
         --session ecephys_session \\
-        --id '${meta.id}' \\
-        --format '${format}' \\
-        --zarr '${zarr}' \\
-        --lfp '${lfp}' \\
-        --session-name '${session_name}' \\
-        --start '${start}' \\
-        --end '${end}' \\
-        --split_segments '${params.preprocessing_split_segments}' \\
-        --split_groups '${params.preprocessing_split_groups}' \\
-        --skip_timestamps_check '${params.preprocessing_skip_timestamps_check}' \\
+        --job ${job} \\
         --n-jobs ${task.cpus} \\
         --pipeline-url ${workflow.manifest.homePage} \\
         --filter_type '${params.preprocessing_filter_type}' \\
@@ -62,10 +51,7 @@ process EPHYS_PREPROCESSING {
 
     stub:
     """
-    # two shanks per row, so the per-shank fan-out is exercised
-    for rec in ${meta.id}_recording1_group0 ${meta.id}_recording1_group1; do
-        mkdir preprocessed_\$rec
-        touch job_\$rec.json preprocessed_\$rec.json binary_\$rec.json preprocessedviz_\$rec.json data_process_preprocessing_\$rec.json
-    done
+    mkdir "preprocessed_${meta.id}"
+    touch "preprocessed_${meta.id}.json" "binary_${meta.id}.json" "preprocessedviz_${meta.id}.json" "data_process_preprocessing_${meta.id}.json"
     """
 }

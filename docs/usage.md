@@ -310,7 +310,7 @@ its compute. Memory and time grow with the attempt number:
 
 | Label | CPUs | Memory (x attempt) | Time (x attempt) | GPU | Processes |
 | --- | --- | --- | --- | --- | --- |
-| `process_single` | 1 | 8 GB | 12 h | no | `EPHYS_PROVENANCE`, `EPHYS_METADATA`, `EPHYS_QCCOLLECTOR` |
+| `process_single` | 1 | 8 GB | 12 h | no | `EPHYS_PROVENANCE`, `EPHYS_PLAN`, `EPHYS_METADATA`, `EPHYS_QCCOLLECTOR` |
 | `process_low` | 4 | 32 GB | 12 h | no | `EPHYS_CURATION`, `EPHYS_VISUALIZATION`, `NWB_UNITS` |
 | `process_medium` | 8 | 64 GB | 12 h | no | `EPHYS_CONVERT` (SpikeGLX, Open Ephys, NWB), `EPHYS_QUALITYCONTROL`, `NWB_LFP` (one per row), `NWB_ECEPHYS` |
 | `process_high` | 16 | 64 GB | 12 h | no | `EPHYS_PREPROCESSING`, `SPYKINGCIRCUS2_SPIKESORT`, `LUPIN_SPIKESORT`, `EPHYS_POSTPROCESSING` |

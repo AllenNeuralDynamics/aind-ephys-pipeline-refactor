@@ -12,11 +12,11 @@ streams are written to `raw/` directly by the conversion step.
 ## Pipeline overview
 
 The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data with the following steps. The
-steps marked *per job* run once for each job: preprocessing splits each sample sheet row into one job per shank
+steps marked *per job* run once for each job: job planning splits each sample sheet row into one job per shank
 (channel group) and, with `preprocessing_split_segments`, recording segment.
 
 - [Conversion](#conversion) (`EPHYS_CONVERT`, SpikeGLX, Open Ephys and NWB rows only)
-- [Preprocessing](#preprocessing) (`EPHYS_PREPROCESSING`, per sample sheet row; its outputs are per job)
+- [Preprocessing](#preprocessing) (`EPHYS_PLAN` per sample sheet row, then `EPHYS_PREPROCESSING` per job)
 - [Spike sorting](#spike-sorting) (`KILOSORT25_SPIKESORT`, `KILOSORT4_SPIKESORT`, `SPYKINGCIRCUS2_SPIKESORT`,
   `LUPIN_SPIKESORT` or `DARTSORT_SPIKESORT`, per job)
 - [Postprocessing](#postprocessing) (`EPHYS_POSTPROCESSING`, per job)
@@ -36,10 +36,11 @@ place like an AIND stream. Not published.
 
 ### Preprocessing
 
-[aind-ephys-preprocessing](https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing) opens each
-row's stream in place, slices it to the row's interval and splits it into jobs (per recording segment and shank, e.g.
-for NP2.0 four-shank probes), writing a `job_<recording>.json` description of each that the following steps read
-(not published). It then prepares each job's recording:
+`EPHYS_PLAN` opens each row's stream in place (metadata and timestamps only), slices it to the row's interval and
+splits it into jobs (per recording segment and shank, e.g. for NP2.0 four-shank probes), writing a
+`job_<recording>.json` description of each that the following steps read (not published).
+[aind-ephys-preprocessing](https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing) (`EPHYS_PREPROCESSING`,
+one task per job) then prepares each job's recording:
 
 - phase shift correction
 - highpass (default) or bandpass filtering

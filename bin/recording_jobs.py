@@ -1,4 +1,4 @@
-# Recording jobs of one sample sheet row, used by preprocessing.py
+# Recording jobs of one sample sheet row, used by plan_jobs.py
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
 #
 # A row's stream is a Zarr read in place: the AIND stream itself (s3://.../ecephys_compressed/<stream>.zarr), or the

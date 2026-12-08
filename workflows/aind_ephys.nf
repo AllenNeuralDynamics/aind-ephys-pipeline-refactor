@@ -1,12 +1,13 @@
 //
-// AIND ephys pipeline: [conversion ->] preprocessing (split per segment and shank) -> per shank, in parallel:
-// spike sorting -> postprocessing -> curation -> visualization -> QC, each job's results published as they are ready;
-// per row: the LFP; then the session-level AIND metadata, QC collection, NWB export
+// AIND ephys pipeline: [conversion ->] job planning (split per segment and shank) -> per shank, in parallel:
+// preprocessing -> spike sorting -> postprocessing -> curation -> visualization -> QC, each job's results published
+// as they are ready; per row: the LFP; then the session-level AIND metadata, QC collection, NWB export
 //
 // Data movement: Zarr data (raw streams, analyzers, LFP) is read in place by URI, never staged; small files (JSON,
 // CSV) are staged; results are published by the workflow outputs (main.nf) as each task finishes
 //
 include { EPHYS_CONVERT          } from '../modules/local/ephys/convert'
+include { EPHYS_PLAN             } from '../modules/local/ephys/plan'
 include { EPHYS_PREPROCESSING    } from '../modules/local/ephys/preprocessing'
 include { EPHYS_POSTPROCESSING   } from '../modules/local/ephys/postprocessing'
 include { EPHYS_CURATION         } from '../modules/local/ephys/curation'
@@ -96,23 +97,28 @@ workflow AIND_EPHYS {
         }
     }
 
-    // Preprocessing (one task per row): opens the stream, splits it per recording segment and shank, preprocesses
-    // each part. Its outputs are re-keyed per part (meta [id: <recording>]) so every following step runs per shank.
-    EPHYS_PREPROCESSING ( ch_streams, ch_session )
+    // Job planning (one task per row): opens the stream, splits it per recording segment and shank (job_<recording>.json)
+    EPHYS_PLAN ( ch_streams, ch_session )
+    // one item per job, keyed by its recording (meta [id: <recording>]), so every following step runs per shank
+    def ch_jobs = EPHYS_PLAN.out.jobs.flatMap { _meta, jobs ->
+        [jobs].flatten().collect { job -> [ [ id: job.name.replaceFirst(~'^job_', '').replaceFirst(~'\\.json$', '') ], job ] }
+    }
+
+    // Preprocessing (one task per job)
+    EPHYS_PREPROCESSING ( ch_jobs, ch_session )
     def pre = EPHYS_PREPROCESSING.out
-    def ch_jobs          = byRecording( pre.jobs, pre.jobs, 'job_' )
-    def ch_preprocessed  = byRecording( pre.jobs, pre.preprocessed, 'preprocessed_' )
+    def ch_preprocessed  = byRecording( ch_jobs, pre.preprocessed, 'preprocessed_' )
     // only the preprocessed recording's description (lazy, refers to the raw data), for the steps that read parts of
     // it (visualization, QC); sorting and postprocessing get the preprocessed traces folder too
     def ch_preprocessed_json = ch_preprocessed.map { meta, files ->
         [ meta, [files].flatten().findAll { f -> f.name.endsWith('.json') || f.name.endsWith('.pkl') } ]
     }
-    def ch_binary        = byRecording( pre.jobs, pre.binary, 'binary_' )
-    def ch_motion        = byRecording( pre.jobs, pre.motion, 'motion_' )
-    def ch_viz           = byRecording( pre.jobs, pre.viz, 'preprocessedviz_' )
-    def ch_pre_process   = byRecording( pre.jobs, pre.data_process, 'data_process_preprocessing_' )
+    def ch_binary        = byRecording( ch_jobs, pre.binary, 'binary_' )
+    def ch_motion        = byRecording( ch_jobs, pre.motion, 'motion_' )
+    def ch_viz           = byRecording( ch_jobs, pre.viz, 'preprocessedviz_' )
+    def ch_pre_process   = byRecording( ch_jobs, pre.data_process, 'data_process_preprocessing_' )
     // every part's job file, for the steps that run once per session (results collector, NWB)
-    def ch_all_jobs = pre.jobs.flatMap { _meta, jobs -> [jobs].flatten() }.collect()
+    def ch_all_jobs = ch_jobs.map { _meta, job -> job }.collect()
 
     // Spike sorting with the selected sorter (one task per job)
     SPIKESORT (
@@ -184,7 +190,7 @@ workflow AIND_EPHYS {
     // each job's analyzer (read in place) and curation labels
     def ch_lfp = channel.value([])
     if( params.nwb_ecephys_write_lfp ) {
-        NWB_LFP ( pre.jobs )
+        NWB_LFP ( EPHYS_PLAN.out.jobs )
         ch_lfp = NWB_LFP.out.lfp.flatMap { _meta, zarrs -> [zarrs].flatten() }.map { zarr -> zarr.toUriString() }.collect()
     }
     NWB_ECEPHYS ( ch_session, ch_all_jobs, ch_lfp )
@@ -214,9 +220,8 @@ workflow AIND_EPHYS {
 }
 
 //
-// One preprocessing task writes the files of every part (segment / shank) of its row, named <prefix><recording>...;
-// this gives one item per part, [ meta [id: <recording>], files ] (an empty list when the part has none of them),
-// with the recordings taken from the task's job_<recording>.json files
+// The files of a job's task, named <prefix><recording>...: one item per job, [ meta [id: <recording>], files ] (an
+// empty list when the job has none of them), with the recording taken from the job_<recording>.json file
 //
 def byRecording(ch_jobs, ch_files, String prefix) {
     return ch_jobs
