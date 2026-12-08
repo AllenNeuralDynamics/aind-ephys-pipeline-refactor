@@ -104,19 +104,19 @@ workflow AIND_EPHYS {
         [jobs].flatten().collect { job -> [ [ id: job.name.replaceFirst(~'^job_', '').replaceFirst(~'\\.json$', '') ], job ] }
     }
 
-    // Preprocessing (one task per job)
+    // Preprocessing (one task per job): its outputs are the job's own, keyed by the job's meta
     EPHYS_PREPROCESSING ( ch_jobs, ch_session )
     def pre = EPHYS_PREPROCESSING.out
-    def ch_preprocessed  = byRecording( ch_jobs, pre.preprocessed, 'preprocessed_' )
+    def ch_preprocessed  = pre.preprocessed
     // only the preprocessed recording's description (lazy, refers to the raw data), for the steps that read parts of
     // it (visualization, QC); sorting and postprocessing get the preprocessed traces folder too
     def ch_preprocessed_json = ch_preprocessed.map { meta, files ->
         [ meta, [files].flatten().findAll { f -> f.name.endsWith('.json') || f.name.endsWith('.pkl') } ]
     }
-    def ch_binary        = byRecording( ch_jobs, pre.binary, 'binary_' )
-    def ch_motion        = byRecording( ch_jobs, pre.motion, 'motion_' )
-    def ch_viz           = byRecording( ch_jobs, pre.viz, 'preprocessedviz_' )
-    def ch_pre_process   = byRecording( ch_jobs, pre.data_process, 'data_process_preprocessing_' )
+    def ch_binary        = pre.binary
+    def ch_motion        = pre.motion
+    def ch_viz           = pre.viz
+    def ch_pre_process   = pre.data_process
     // every part's job file, for the steps that run once per session (results collector, NWB)
     def ch_all_jobs = ch_jobs.map { _meta, job -> job }.collect()
 
@@ -217,21 +217,4 @@ workflow AIND_EPHYS {
         .mix( EPHYS_METADATA.out.metadata, EPHYS_QCCOLLECTOR.out.json, EPHYS_QCCOLLECTOR.out.figures )
         .flatten()   // one file (or the quality_control folder) per item, each published to its own name
     nwb               = NWB_UNITS.out.nwb.mix( NWB_UNITS.out.error )
-}
-
-//
-// The files of a job's task, named <prefix><recording>...: one item per job, [ meta [id: <recording>], files ] (an
-// empty list when the job has none of them), with the recording taken from the job_<recording>.json file
-//
-def byRecording(ch_jobs, ch_files, String prefix) {
-    return ch_jobs
-        .join( ch_files, failOnMismatch: true, failOnDuplicate: true )
-        .flatMap { _meta, jobs, files ->
-            def all_files = [files].flatten()
-            [jobs].flatten().collect { job ->
-                def recording = job.name.replaceFirst(~'^job_', '').replaceFirst(~'\\.json$', '')
-                def stem = prefix + recording
-                [ [ id: recording ], all_files.findAll { f -> f.name == stem || f.name.startsWith(stem + '.') || f.name.startsWith(stem + '_') } ]
-            }
-        }
 }
