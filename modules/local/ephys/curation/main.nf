@@ -7,9 +7,9 @@ process EPHYS_CURATION {
     tuple val(meta), val(postprocessed)   // the analyzer's location (read in place, not staged)
 
     output:
-    tuple val(meta), path('unit_labels_*.csv', arity: '0..*'), emit: unit_labels
-    tuple val(meta), path('curation_*.json', arity: '0..*'), emit: curation
-    tuple val(meta), path('curated_*', type: 'dir', arity: '0..*'), emit: curated   // curated sorting + curation.json
+    // the job's curation, in one item: the unit labels, the curation summary and the curated sorting (+ curation.json)
+    tuple val(meta), path('unit_labels_*.csv', arity: '0..*'), path('curation_*.json', arity: '0..*'),
+          path('curated_*', type: 'dir', arity: '0..*'), emit: curated
     tuple val(meta), path('unit_merges_*.json', arity: '0..*'), emit: merges
     tuple val(meta), path('{qc_*.npy,unit_classifier_*.csv}', arity: '0..*'), emit: mock
     tuple val(meta), path('data_process_curation_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA

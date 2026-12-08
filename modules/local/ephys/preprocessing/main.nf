@@ -9,11 +9,11 @@ process EPHYS_PREPROCESSING {
     path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
 
     output:
-    tuple val(meta), path('preprocessed_*', arity: '1..*'), emit: preprocessed
-    tuple val(meta), path('binary_*', arity: '0..*'), emit: binary
-    tuple val(meta), path('motion_*', arity: '0..*'), emit: motion
+    // the job's preprocessed recording, in one item: the recording (folder + description), the binary description,
+    // the motion, the visualization data and the data process
+    tuple val(meta), path('preprocessed_*', arity: '1..*'), path('binary_*', arity: '0..*'), path('motion_*', arity: '0..*'),
+          path('preprocessedviz_*', arity: '1..*'), path('data_process_preprocessing_*.json', arity: '0..*'), emit: recording
     tuple val(meta), path('motioncorrected_*', arity: '0..*'), emit: motioncorrected
-    tuple val(meta), path('preprocessedviz_*', arity: '1..*'), emit: viz
     tuple val(meta), path('data_process_preprocessing_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA
     tuple val(meta), path('preprocessing_*', arity: '0..*'), emit: metadata
 

@@ -7,8 +7,9 @@ process KILOSORT4_SPIKESORT {
     tuple val(meta), path(preprocessed), path(binary), path(motion)
 
     output:
-    tuple val(meta), path('spikesorted_*', arity: '1'), emit: spikesorted
-    tuple val(meta), path('spikesortedmotion_*', arity: '0..*'), emit: motion
+    // the job's sorting, in one item: the sorted folder, the sorter's own motion (if any) and the data process
+    tuple val(meta), path('spikesorted_*', arity: '1'), path('spikesortedmotion_*', arity: '0..*'),
+          path('data_process_spikesorting_*.json', arity: '0..*'), emit: sorted
     tuple val(meta), path('data_process_spikesorting_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA
 
     script:

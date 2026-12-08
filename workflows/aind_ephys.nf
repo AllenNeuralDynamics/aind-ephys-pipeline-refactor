@@ -106,35 +106,26 @@ workflow AIND_EPHYS {
 
     // Preprocessing (one task per job): its outputs are the job's own, keyed by the job's meta
     EPHYS_PREPROCESSING ( ch_jobs, ch_session )
-    def pre = EPHYS_PREPROCESSING.out
-    def ch_preprocessed  = pre.preprocessed
-    // only the preprocessed recording's description (lazy, refers to the raw data), for the steps that read parts of
-    // it (visualization, QC); sorting and postprocessing get the preprocessed traces folder too
-    def ch_preprocessed_json = ch_preprocessed.map { meta, files ->
-        [ meta, [files].flatten().findAll { f -> f.name.endsWith('.json') || f.name.endsWith('.pkl') } ]
-    }
-    def ch_binary        = pre.binary
-    def ch_motion        = pre.motion
-    def ch_viz           = pre.viz
-    def ch_pre_process   = pre.data_process
     // every part's job file, for the steps that run once per session (results collector, NWB)
     def ch_all_jobs = ch_jobs.map { _meta, job -> job }.collect()
+
+    // Each job's lane: one item per job, extended by each step's outputs (one join per step)
+    //   [ meta, job, preprocessed, binary, motion, preprocessedviz, preprocessing data process ]
+    def ch_preprocessed = ch_jobs.join( EPHYS_PREPROCESSING.out.recording, failOnMismatch: true, failOnDuplicate: true )
 
     // Spike sorting with the selected sorter (one task per job)
     SPIKESORT (
         params.sorter,
-        ch_preprocessed
-            .join( ch_binary, failOnMismatch: true, failOnDuplicate: true )
-            .join( ch_motion, failOnMismatch: true, failOnDuplicate: true )
+        ch_preprocessed.map { meta, _job, preprocessed, binary, motion, _viz, _pre_dp -> [ meta, preprocessed, binary, motion ] }
     )
+    //   ... + [ spikesorted, spikesorted motion, sorting data process ]
+    def ch_sorted = ch_preprocessed.join( SPIKESORT.out.sorted, failOnMismatch: true, failOnDuplicate: true )
 
     // Postprocessing (one task per job)
     EPHYS_POSTPROCESSING (
-        ch_jobs
-            .join( ch_preprocessed, failOnMismatch: true, failOnDuplicate: true )
-            .join( ch_binary, failOnMismatch: true, failOnDuplicate: true )
-            .join( ch_motion, failOnMismatch: true, failOnDuplicate: true )
-            .join( SPIKESORT.out.spikesorted, failOnMismatch: true, failOnDuplicate: true ),
+        ch_sorted.map { meta, job, preprocessed, binary, motion, _viz, _pre_dp, spikesorted, _sorted_motion, _sort_dp ->
+            [ meta, job, preprocessed, binary, motion, spikesorted ]
+        },
         ch_session
     )
 
@@ -144,30 +135,27 @@ workflow AIND_EPHYS {
 
     // Curation (one task per job): unit labels and the curated sorting
     EPHYS_CURATION ( ch_analyzer )
+    //   ... + [ analyzer location, unit labels, curation, curated sorting ]
+    def ch_curated = ch_sorted
+        .join( ch_analyzer, failOnMismatch: true, failOnDuplicate: true )
+        .join( EPHYS_CURATION.out.curated, failOnMismatch: true, failOnDuplicate: true )
 
-    // Visualization (one task per job)
+    // Visualization (one task per job). Visualization and QC get only the preprocessed recording's description
+    // (lazy, refers to the raw data), not the preprocessed traces folder.
     EPHYS_VISUALIZATION (
-        ch_jobs
-            .join( ch_preprocessed_json, failOnMismatch: true, failOnDuplicate: true )
-            .join( ch_viz, failOnMismatch: true, failOnDuplicate: true )
-            .join( ch_motion, failOnMismatch: true, failOnDuplicate: true )
-            .join( ch_analyzer, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_CURATION.out.unit_labels, failOnMismatch: true, failOnDuplicate: true )
-            .join( SPIKESORT.out.data_process, failOnMismatch: true, failOnDuplicate: true ),
+        ch_curated.map { meta, job, preprocessed, _binary, motion, viz, _pre_dp, _spikesorted, _sorted_motion, sort_dp, analyzer, unit_labels, _curation, _curated ->
+            [ meta, job, descriptionOf( preprocessed ), viz, motion, analyzer, unit_labels, sort_dp ]
+        },
         ch_session
     )
 
     // Quality control (one task per job): starts as soon as this job's steps are done, from its own outputs
     EPHYS_QUALITYCONTROL (
-        ch_jobs
-            .join( ch_preprocessed_json, failOnMismatch: true, failOnDuplicate: true )
-            .join( ch_motion, failOnMismatch: true, failOnDuplicate: true )
-            .join( ch_analyzer, failOnMismatch: true, failOnDuplicate: true )
-            .join( SPIKESORT.out.motion, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_CURATION.out.curation, failOnMismatch: true, failOnDuplicate: true )
-            .join( EPHYS_CURATION.out.unit_labels, failOnMismatch: true, failOnDuplicate: true )
+        ch_curated
             .join( EPHYS_VISUALIZATION.out.visualization, failOnMismatch: true, failOnDuplicate: true )
-            .join( ch_pre_process, failOnMismatch: true, failOnDuplicate: true ),
+            .map { meta, job, preprocessed, _binary, motion, _viz, pre_dp, _spikesorted, sorted_motion, _sort_dp, analyzer, unit_labels, curation, _curated, visualization ->
+                [ meta, job, descriptionOf( preprocessed ), motion, analyzer, sorted_motion, curation, unit_labels, visualization, pre_dp ]
+            },
         ch_session
     )
 
@@ -198,23 +186,38 @@ workflow AIND_EPHYS {
         ch_session,
         ch_all_jobs,
         ch_analyzer.map { _meta, analyzer -> analyzer }.collect(),
-        EPHYS_CURATION.out.unit_labels.flatMap { _meta, files -> [files].flatten() }.collect().ifEmpty([]),
+        EPHYS_CURATION.out.curated.flatMap { _meta, unit_labels, _curation, _curated -> [unit_labels].flatten() }.collect().ifEmpty([]),
         NWB_ECEPHYS.out.nwb.flatten().collect()
     )
 
     emit:
     // published by main.nf into outputDir, each job's files as soon as they exist (converted streams are already in
     // <outputDir>/raw, written there by EPHYS_CONVERT's storeDir)
-    preprocessed      = ch_preprocessed.flatMap { meta, files ->
-        [files].flatten().findAll { f -> f.name.endsWith('.json') || f.name.endsWith('.pkl') }.collect { f -> [ meta, f ] }
+    preprocessed      = EPHYS_PREPROCESSING.out.recording.flatMap { meta, preprocessed, _binary, _motion, _viz, _pre_dp ->
+        descriptionOf( preprocessed ).collect { f -> [ meta, f ] }
     }
-    motion            = ch_motion.flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
-    spikesorted       = SPIKESORT.out.spikesorted.filter { _meta, sorted -> !sorted.resolve('error.txt').exists() }
-    spikesorted_motion = SPIKESORT.out.motion.flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
+    motion            = EPHYS_PREPROCESSING.out.recording.flatMap { meta, _preprocessed, _binary, motion, _viz, _pre_dp ->
+        [motion].flatten().collect { f -> [ meta, f ] }
+    }
+    spikesorted       = SPIKESORT.out.sorted
+        .map { meta, sorted, _sorted_motion, _sort_dp -> [ meta, sorted ] }
+        .filter { _meta, sorted -> !sorted.resolve('error.txt').exists() }
+    spikesorted_motion = SPIKESORT.out.sorted.flatMap { meta, _sorted, sorted_motion, _sort_dp ->
+        [sorted_motion].flatten().collect { f -> [ meta, f ] }
+    }
     postprocessed     = EPHYS_POSTPROCESSING.out.postprocessed
-    curated           = EPHYS_CURATION.out.curated.flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
+    curated           = EPHYS_CURATION.out.curated.flatMap { meta, _unit_labels, _curation, curated ->
+        [curated].flatten().collect { f -> [ meta, f ] }
+    }
     results           = EPHYS_PROVENANCE.out.provenance
         .mix( EPHYS_METADATA.out.metadata, EPHYS_QCCOLLECTOR.out.json, EPHYS_QCCOLLECTOR.out.figures )
         .flatten()   // one file (or the quality_control folder) per item, each published to its own name
     nwb               = NWB_UNITS.out.nwb.mix( NWB_UNITS.out.error )
+}
+
+//
+// The preprocessed recording's description only (preprocessed_<recording>.json / .pkl), without its traces folder
+//
+def descriptionOf(preprocessed) {
+    return [preprocessed].flatten().findAll { f -> f.name.endsWith('.json') || f.name.endsWith('.pkl') }
 }

@@ -14,45 +14,32 @@ workflow SPIKESORT {
     ch_input        // channel: [ val(meta), path(preprocessed), path(binary), path(motion) ], one per job
 
     main:
-    def ch_spikesorted = channel.empty()
-    def ch_motion = channel.empty()
-    def ch_data_process = channel.empty()
+    def ch_sorted = channel.empty()
     if( sorter == 'kilosort25' ) {
         KILOSORT25_SPIKESORT ( ch_input )
-        ch_spikesorted = KILOSORT25_SPIKESORT.out.spikesorted
-        ch_motion = KILOSORT25_SPIKESORT.out.motion
-        ch_data_process = KILOSORT25_SPIKESORT.out.data_process
+        ch_sorted = KILOSORT25_SPIKESORT.out.sorted
     }
     else if( sorter == 'kilosort4' ) {
         KILOSORT4_SPIKESORT ( ch_input )
-        ch_spikesorted = KILOSORT4_SPIKESORT.out.spikesorted
-        ch_motion = KILOSORT4_SPIKESORT.out.motion
-        ch_data_process = KILOSORT4_SPIKESORT.out.data_process
+        ch_sorted = KILOSORT4_SPIKESORT.out.sorted
     }
     else if( sorter == 'spykingcircus2' ) {
         SPYKINGCIRCUS2_SPIKESORT ( ch_input )
-        ch_spikesorted = SPYKINGCIRCUS2_SPIKESORT.out.spikesorted
-        ch_motion = SPYKINGCIRCUS2_SPIKESORT.out.motion
-        ch_data_process = SPYKINGCIRCUS2_SPIKESORT.out.data_process
+        ch_sorted = SPYKINGCIRCUS2_SPIKESORT.out.sorted
     }
     else if( sorter == 'lupin' ) {
         LUPIN_SPIKESORT ( ch_input )
-        ch_spikesorted = LUPIN_SPIKESORT.out.spikesorted
-        ch_motion = LUPIN_SPIKESORT.out.motion
-        ch_data_process = LUPIN_SPIKESORT.out.data_process
+        ch_sorted = LUPIN_SPIKESORT.out.sorted
     }
     else if( sorter == 'dartsort' ) {
         DARTSORT_SPIKESORT ( ch_input )
-        ch_spikesorted = DARTSORT_SPIKESORT.out.spikesorted
-        ch_motion = DARTSORT_SPIKESORT.out.motion
-        ch_data_process = DARTSORT_SPIKESORT.out.data_process
+        ch_sorted = DARTSORT_SPIKESORT.out.sorted
     }
     else {
         error "Unsupported sorter: ${sorter}"
     }
 
     emit:
-    spikesorted  = ch_spikesorted    // channel: [ val(meta), path(spikesorted_<rec>) ]
-    motion       = ch_motion         // channel: [ val(meta), [ path(spikesortedmotion_<rec>) ] ] (kilosort4 only)
-    data_process = ch_data_process   // channel: [ val(meta), [ path(data_process_spikesorting_<rec>.json) ] ]
+    sorted = ch_sorted   // channel: [ val(meta), path(spikesorted_<rec>), [ path(spikesortedmotion_<rec>) ] (kilosort4 only),
+                         //            [ path(data_process_spikesorting_<rec>.json) ] ]
 }
