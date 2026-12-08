@@ -444,9 +444,11 @@ dictionary it uses. To add a parameter to a step, add it to `nextflow.config` an
 in the module (`--<key> '${params.<step>_<key>}'`) and read it in the script (`cli.add_argument("--<key>", ...)`).
 
 The script writes its outputs into the task directory under their usual names (`postprocessed_<recording>.zarr`,
-`data_process_postprocessing_<recording>.json`, ...), which the module declares as named outputs. Per-job steps
-carry a `meta` map (`[id: <recording>]`) and their inputs are joined by it, so each task receives only its own
-recording's files.
+`data_process_postprocessing_<recording>.json`, ...), which the module declares as named outputs: one item per job with everything the
+following steps read. Per-job steps carry a `meta` map (`id`: the recording, which names every published output;
+`row`: the sample sheet row; `segment` and `shank`, null when not split; `row_jobs`: the row's number of jobs).
+The workflow keeps one lane per job, extended by each step's item (joined by `meta`), so each task receives only its
+own recording's files.
 
 To support another input format, add its reader to `bin/convert_to_zarr.py` and the format to
 `assets/schema_input.json`, and add the packages the reader needs

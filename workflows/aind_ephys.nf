@@ -99,9 +99,11 @@ workflow AIND_EPHYS {
 
     // Job planning (one task per row): opens the stream, splits it per recording segment and shank (job_<recording>.json)
     EPHYS_PLAN ( ch_streams, ch_session )
-    // one item per job, keyed by its recording (meta [id: <recording>]), so every following step runs per shank
-    def ch_jobs = EPHYS_PLAN.out.jobs.flatMap { _meta, jobs ->
-        [jobs].flatten().collect { job -> [ [ id: job.name.replaceFirst(~'^job_', '').replaceFirst(~'\\.json$', '') ], job ] }
+    // one item per job, so every following step runs per shank. meta: id (the recording, which names every output),
+    // row (the sample sheet row), segment and shank (null when not split) and row_jobs (the row's number of jobs)
+    def ch_jobs = EPHYS_PLAN.out.jobs.flatMap { row, jobs ->
+        def row_jobs = [jobs].flatten()
+        row_jobs.collect { job -> [ jobMeta( row, job, row_jobs.size() ), job ] }
     }
 
     // Preprocessing (one task per job): its outputs are the job's own, keyed by the job's meta
@@ -178,7 +180,13 @@ workflow AIND_EPHYS {
     // each job's analyzer (read in place) and curation labels
     def ch_lfp = channel.value([])
     if( params.nwb_ecephys_write_lfp ) {
-        NWB_LFP ( EPHYS_PLAN.out.jobs )
+        // the row's jobs, gathered as soon as all of them are planned
+        NWB_LFP (
+            ch_jobs
+                .map { meta, job -> [ groupKey( meta.row, meta.row_jobs ), job ] }
+                .groupTuple()
+                .map { row, jobs -> [ [ id: row.toString() ], jobs.sort { f -> f.name } ] }
+        )
         ch_lfp = NWB_LFP.out.lfp.flatMap { _meta, zarrs -> [zarrs].flatten() }.map { zarr -> zarr.toUriString() }.collect()
     }
     NWB_ECEPHYS ( ch_session, ch_all_jobs, ch_lfp )
@@ -220,4 +228,16 @@ workflow AIND_EPHYS {
 //
 def descriptionOf(preprocessed) {
     return [preprocessed].flatten().findAll { f -> f.name.endsWith('.json') || f.name.endsWith('.pkl') }
+}
+
+//
+// A job's meta, from its job_<recording>.json: <recording> is <stream>_recording[<segment>][_group<shank>]
+// (bin/recording_jobs.py)
+//
+def jobMeta(row, job, int row_jobs) {
+    def recording = job.name.replaceFirst(~'^job_', '').replaceFirst(~'\\.json$', '')
+    def parts = recording.tokenize('_')
+    def shank = parts.last().startsWith('group') ? parts.last().substring(5) : null
+    def segment = parts.findAll { part -> part.startsWith('recording') }.last().substring(9)
+    return [ id: recording, row: row.id, segment: segment ?: null, shank: shank, row_jobs: row_jobs ]
 }
