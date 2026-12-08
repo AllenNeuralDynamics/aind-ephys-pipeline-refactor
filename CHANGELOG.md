@@ -17,7 +17,8 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   licence. Each module declares its inputs, which
   Nextflow stages into the task directory under their own names, and passes them to the script as arguments
   (`--session`, `--job`, `--preprocessed`, ...); outputs are written there and declared as named emits. Per-job steps
-  carry a `meta` map (`id`: the recording; `row`, `segment`, `shank`, `row_jobs`) and are joined by it, so each task
+  carry a `meta` map (`id`: the recording; `row`, `segment`, `shank`, `row_jobs`, and `status`, set from the
+  preprocessing and sorting outputs and used instead of probing for `error.txt`) and are joined by it, so each task
   receives only its own recording's files; each step emits one item per job and the workflow extends one lane per
   job with it.
   Tasks no longer clone the step repositories at run time.

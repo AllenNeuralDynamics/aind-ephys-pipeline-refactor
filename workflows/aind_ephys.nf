@@ -111,17 +111,27 @@ workflow AIND_EPHYS {
     // every part's job file, for the steps that run once per session (results collector, NWB)
     def ch_all_jobs = ch_jobs.map { _meta, job -> job }.collect()
 
-    // Each job's lane: one item per job, extended by each step's outputs (one join per step)
+    // Each job's lane: one item per job, extended by each step's outputs (one join per step). A step's status
+    // ('ok' / 'skipped') goes into meta.status, which the workflow decides by (e.g. what to publish); a skipped job
+    // still goes through every step, whose scripts write placeholder outputs for it.
     //   [ meta, job, preprocessed, binary, motion, preprocessedviz, preprocessing data process ]
-    def ch_preprocessed = ch_jobs.join( EPHYS_PREPROCESSING.out.recording, failOnMismatch: true, failOnDuplicate: true )
+    def ch_preprocessed = ch_jobs
+        .join( EPHYS_PREPROCESSING.out.recording, failOnMismatch: true, failOnDuplicate: true )
+        .map { meta, job, preprocessed, binary, motion, viz, pre_dp, status ->
+            [ meta + [ status: status ], job, preprocessed, binary, motion, viz, pre_dp ]
+        }
 
     // Spike sorting with the selected sorter (one task per job)
     SPIKESORT (
         params.sorter,
         ch_preprocessed.map { meta, _job, preprocessed, binary, motion, _viz, _pre_dp -> [ meta, preprocessed, binary, motion ] }
     )
-    //   ... + [ spikesorted, spikesorted motion, sorting data process ]
-    def ch_sorted = ch_preprocessed.join( SPIKESORT.out.sorted, failOnMismatch: true, failOnDuplicate: true )
+    //   ... + [ spikesorted, spikesorted motion, sorting data process ]; meta.status: the sorting's
+    def ch_sorted = ch_preprocessed
+        .join( SPIKESORT.out.sorted, failOnMismatch: true, failOnDuplicate: true )
+        .map { meta, job, preprocessed, binary, motion, viz, pre_dp, spikesorted, sorted_motion, sort_dp, status ->
+            [ meta + [ status: status ], job, preprocessed, binary, motion, viz, pre_dp, spikesorted, sorted_motion, sort_dp ]
+        }
 
     // Postprocessing (one task per job)
     EPHYS_POSTPROCESSING (
@@ -201,16 +211,16 @@ workflow AIND_EPHYS {
     emit:
     // published by main.nf into outputDir, each job's files as soon as they exist (converted streams are already in
     // <outputDir>/raw, written there by EPHYS_CONVERT's storeDir)
-    preprocessed      = EPHYS_PREPROCESSING.out.recording.flatMap { meta, preprocessed, _binary, _motion, _viz, _pre_dp ->
+    preprocessed      = EPHYS_PREPROCESSING.out.recording.flatMap { meta, preprocessed, _binary, _motion, _viz, _pre_dp, _status ->
         descriptionOf( preprocessed ).collect { f -> [ meta, f ] }
     }
-    motion            = EPHYS_PREPROCESSING.out.recording.flatMap { meta, _preprocessed, _binary, motion, _viz, _pre_dp ->
+    motion            = EPHYS_PREPROCESSING.out.recording.flatMap { meta, _preprocessed, _binary, motion, _viz, _pre_dp, _status ->
         [motion].flatten().collect { f -> [ meta, f ] }
     }
-    spikesorted       = SPIKESORT.out.sorted
-        .map { meta, sorted, _sorted_motion, _sort_dp -> [ meta, sorted ] }
-        .filter { _meta, sorted -> !sorted.resolve('error.txt').exists() }
-    spikesorted_motion = SPIKESORT.out.sorted.flatMap { meta, _sorted, sorted_motion, _sort_dp ->
+    spikesorted       = SPIKESORT.out.sorted   // successful sorts only
+        .filter { _meta, _sorted, _sorted_motion, _sort_dp, status -> status == 'ok' }
+        .map { meta, sorted, _sorted_motion, _sort_dp, _status -> [ meta, sorted ] }
+    spikesorted_motion = SPIKESORT.out.sorted.flatMap { meta, _sorted, sorted_motion, _sort_dp, _status ->
         [sorted_motion].flatten().collect { f -> [ meta, f ] }
     }
     postprocessed     = EPHYS_POSTPROCESSING.out.postprocessed

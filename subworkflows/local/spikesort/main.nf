@@ -41,5 +41,5 @@ workflow SPIKESORT {
 
     emit:
     sorted = ch_sorted   // channel: [ val(meta), path(spikesorted_<rec>), [ path(spikesortedmotion_<rec>) ] (kilosort4 only),
-                         //            [ path(data_process_spikesorting_<rec>.json) ] ]
+                         //            [ path(data_process_spikesorting_<rec>.json) ], val(status: 'ok' | 'skipped') ]
 }

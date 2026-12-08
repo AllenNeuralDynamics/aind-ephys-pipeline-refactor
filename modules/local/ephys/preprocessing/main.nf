@@ -10,9 +10,11 @@ process EPHYS_PREPROCESSING {
 
     output:
     // the job's preprocessed recording, in one item: the recording (folder + description), the binary description,
-    // the motion, the visualization data and the data process
+    // the motion, the visualization data, the data process and the status: 'skipped' when preprocessing skipped the
+    // job (too short, too many bad channels; its preprocessed folder then holds only error.txt), otherwise 'ok'
     tuple val(meta), path('preprocessed_*', arity: '1..*'), path('binary_*', arity: '0..*'), path('motion_*', arity: '0..*'),
-          path('preprocessedviz_*', arity: '1..*'), path('data_process_preprocessing_*.json', arity: '0..*'), emit: recording
+          path('preprocessedviz_*', arity: '1..*'), path('data_process_preprocessing_*.json', arity: '0..*'),
+          eval('if ls preprocessed_*/error.txt > /dev/null 2>&1; then echo skipped; else echo ok; fi'), emit: recording
     tuple val(meta), path('motioncorrected_*', arity: '0..*'), emit: motioncorrected
     tuple val(meta), path('data_process_preprocessing_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA
     tuple val(meta), path('preprocessing_*', arity: '0..*'), emit: metadata

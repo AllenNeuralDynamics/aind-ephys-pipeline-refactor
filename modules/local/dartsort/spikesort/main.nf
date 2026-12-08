@@ -7,9 +7,11 @@ process DARTSORT_SPIKESORT {
     tuple val(meta), path(preprocessed), path(binary), path(motion)
 
     output:
-    // the job's sorting, in one item: the sorted folder, the sorter's own motion (if any) and the data process
+    // the job's sorting, in one item: the sorted folder, the sorter's own motion (if any), the data process and the
+    // status: 'skipped' when the job could not be sorted (its sorted folder then holds only error.txt), otherwise 'ok'
     tuple val(meta), path('spikesorted_*', arity: '1'), path('spikesortedmotion_*', arity: '0..*'),
-          path('data_process_spikesorting_*.json', arity: '0..*'), emit: sorted
+          path('data_process_spikesorting_*.json', arity: '0..*'),
+          eval('if ls spikesorted_*/error.txt > /dev/null 2>&1; then echo skipped; else echo ok; fi'), emit: sorted
     tuple val(meta), path('data_process_spikesorting_*.json', arity: '0..*'), emit: data_process, topic: data_process   // gathered by EPHYS_METADATA
 
     script:
