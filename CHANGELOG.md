@@ -197,6 +197,11 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
 - DARTsort's `tmpdir_parent` default is the task's own `scratch` folder (it was `../scratch`, from the Code Ocean
   capsule layout).
 - DARTsort was missing from `provenance.json` and from the step parameter overrides.
+- A recording skipped in preprocessing (too short, too many bad channels) no longer stops the run. Its placeholder
+  analyzer was taken for a transient S3 error ("Cannot open ...: nothing found at path") and retried until the run
+  failed in curation; visualization was called without a preprocessed recording, QC opened the placeholder, and
+  `NWB_UNITS` received it. The skipped recording now goes through every step as intended (curation's mock results,
+  QC's raw evaluations only, no units in the NWB file).
 
 ## [1.5.0] - 2026-10-30
 

@@ -13,6 +13,8 @@ process EPHYS_VISUALIZATION {
 
     script:
     def job_arg = job ? "--job ${job}" : ''
+    // none for a job skipped in preprocessing (its preprocessed folder holds only error.txt)
+    def preprocessed_arg = preprocessed ? "--preprocessed ${preprocessed}" : ''
     def motion_arg = motion ? "--motion ${motion}" : ''
     // the analyzer's location (read in place, not staged)
     def postprocessed_arg = postprocessed ? "--postprocessed '${postprocessed}'" : ''
@@ -26,7 +28,7 @@ process EPHYS_VISUALIZATION {
     visualization.py \\
         --session ecephys_session \\
         ${job_arg} \\
-        --preprocessed ${preprocessed} \\
+        ${preprocessed_arg} \\
         --preprocessedviz ${viz} \\
         ${motion_arg} \\
         ${postprocessed_arg} \\

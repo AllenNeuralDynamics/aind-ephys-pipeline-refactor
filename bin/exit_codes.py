@@ -46,6 +46,9 @@ _TRANSIENT_TYPES = {
 # error codes / messages of transient S3 responses (throttling, server errors)
 _TRANSIENT_TEXT = ("SlowDown", "Throttl", "RequestTimeout", "InternalError", "ServiceUnavailable",
                    "503", "500 ", "Connection reset", "Cannot open")
+# ... except a store with nothing at its path ("Cannot open <path>: nothing found at path ''"): not a Zarr store at
+# all (e.g. the placeholder analyzer of a skipped job), the same on every attempt
+_NOT_TRANSIENT_TEXT = ("nothing found at path",)
 
 
 class InputError(ValueError):
@@ -71,7 +74,9 @@ def exit_code(exc):
         return BAD_INPUT
     names = {cls.__name__ for e in chain for cls in type(e).__mro__}
     text = " ".join(str(e) for e in chain)
-    if names & _TRANSIENT_TYPES or any(t in text for t in _TRANSIENT_TEXT):
+    if names & _TRANSIENT_TYPES or (
+        any(t in text for t in _TRANSIENT_TEXT) and not any(t in text for t in _NOT_TRANSIENT_TEXT)
+    ):
         return TRANSIENT
     return OTHER
 

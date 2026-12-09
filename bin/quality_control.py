@@ -225,7 +225,13 @@ def run() -> None:
             analyzers = {p.rstrip("/").rsplit("/", 1)[-1]: p.rstrip("/") for p in cli_args.postprocessed}
             postprocessed_folder_zarr = analyzers.get(f"postprocessed_{recording_name}.zarr")
             if postprocessed_folder_zarr is not None:
-                sorting_analyzer = exit_codes.retry_transient(si.load, postprocessed_folder_zarr, load_extensions=False)
+                try:
+                    sorting_analyzer = exit_codes.retry_transient(si.load, postprocessed_folder_zarr, load_extensions=False)
+                except Exception as e:
+                    exit_codes.raise_if_retryable(e)   # out of memory / S3 errors: fail the task so Nextflow retries it
+                    # a job skipped in preprocessing or sorting has a placeholder instead of an analyzer
+                    logging.info(f"\tNo sorting analyzer for {recording_name} (skipped). Only raw evaluations")
+            if sorting_analyzer is not None:
                 # curation labels as the results collector adds them to the analyzer (in memory only: the
                 # staged analyzer is an input and is not modified)
                 unit_labels_file = ecephys_sorted_folder / f"unit_labels_{recording_name}.csv"

@@ -62,7 +62,7 @@ def listval(values):
 cli = argparse.ArgumentParser(description="visualization step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--session", dest="session", required=True)
 cli.add_argument("--job", dest="job", nargs="*", default=[])
-cli.add_argument("--preprocessed", dest="preprocessed", nargs="+", required=True)
+cli.add_argument("--preprocessed", dest="preprocessed", nargs="*", default=[])   # none for a job skipped in preprocessing
 cli.add_argument("--preprocessedviz", dest="preprocessedviz", nargs="+", required=True)
 cli.add_argument("--motion", dest="motion", nargs="*", default=[])
 cli.add_argument("--postprocessed", dest="postprocessed", nargs="*", default=[])

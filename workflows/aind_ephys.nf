@@ -203,7 +203,8 @@ workflow AIND_EPHYS {
     NWB_UNITS (
         ch_session,
         ch_all_jobs,
-        ch_analyzer.map { _meta, analyzer -> analyzer }.collect(),
+        // the analyzers of the jobs that were sorted (a skipped job has a placeholder instead)
+        ch_analyzer.filter { meta, _analyzer -> meta.status == 'ok' }.map { _meta, analyzer -> analyzer }.collect().ifEmpty([]),
         EPHYS_CURATION.out.curated.flatMap { _meta, unit_labels, _curation, _curated -> [unit_labels].flatten() }.collect().ifEmpty([]),
         NWB_ECEPHYS.out.nwb.flatten().collect()
     )
