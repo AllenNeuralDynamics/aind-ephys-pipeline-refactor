@@ -2,7 +2,7 @@
 // raw data (write_raw) and the LFP computed per row by NWB_LFP (read in place)
 process NWB_ECEPHYS {
     tag 'nwb-ecephys'
-    label 'process_medium'
+    label 'process_low'
 
     input:
     path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)

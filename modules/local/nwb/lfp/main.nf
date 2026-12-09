@@ -2,7 +2,7 @@
 // row's shanks recombined, filtered/resampled (or the LFP stream), re-referenced, subsampled and saved as a Zarr
 process NWB_LFP {
     tag "${meta.id}"
-    label 'process_medium'
+    label 'process_high'
 
     input:
     tuple val(meta), path(jobs)   // the row's job_<recording>.json files (one per segment and shank)

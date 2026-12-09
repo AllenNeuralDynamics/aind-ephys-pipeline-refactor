@@ -1,7 +1,7 @@
 // QC thresholds and UnitRefine/Bombcell unit classification (aind-ephys-curation)
 process EPHYS_CURATION {
     tag "${meta.id}"
-    label 'process_low'
+    label 'process_single'
 
     input:
     tuple val(meta), val(postprocessed)   // the analyzer's location (read in place, not staged)

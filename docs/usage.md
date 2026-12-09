@@ -310,11 +310,15 @@ its compute. Memory and time grow with the attempt number:
 
 | Label | CPUs | Memory (x attempt) | Time (x attempt) | GPU | Processes |
 | --- | --- | --- | --- | --- | --- |
-| `process_single` | 1 | 8 GB | 12 h | no | `EPHYS_PROVENANCE`, `EPHYS_PLAN`, `EPHYS_METADATA`, `EPHYS_QCCOLLECTOR` |
-| `process_low` | 4 | 32 GB | 12 h | no | `EPHYS_CURATION`, `EPHYS_VISUALIZATION`, `NWB_UNITS` |
-| `process_medium` | 8 | 64 GB | 12 h | no | `EPHYS_CONVERT` (SpikeGLX, Open Ephys, NWB), `EPHYS_QUALITYCONTROL`, `NWB_LFP` (one per row), `NWB_ECEPHYS` |
-| `process_high` | 16 | 64 GB | 12 h | no | `EPHYS_PREPROCESSING`, `SPYKINGCIRCUS2_SPIKESORT`, `LUPIN_SPIKESORT`, `EPHYS_POSTPROCESSING` |
-| `process_gpu` | 16 | 60 GB | 24 h | 1 | `KILOSORT25_SPIKESORT`, `KILOSORT4_SPIKESORT`, `DARTSORT_SPIKESORT` |
+| `process_single` | 1 | 8 GB | 12 h | no | `EPHYS_PROVENANCE`, `EPHYS_PLAN`, `EPHYS_METADATA`, `EPHYS_CURATION`, `EPHYS_VISUALIZATION`, `EPHYS_QUALITYCONTROL`, `EPHYS_QCCOLLECTOR` |
+| `process_low` | 4 | 32 GB | 12 h | no | `NWB_UNITS`, `NWB_ECEPHYS` |
+| `process_medium` | 8 | 64 GB | 12 h | no | `EPHYS_CONVERT` (SpikeGLX, Open Ephys, NWB) |
+| `process_high` | 16 | 64 GB | 12 h | no | `EPHYS_PREPROCESSING`, `SPYKINGCIRCUS2_SPIKESORT`, `LUPIN_SPIKESORT`, `EPHYS_POSTPROCESSING`, `NWB_LFP` (one per row) |
+| `process_gpu` | 8 | 30 GB | 24 h | 1 | `KILOSORT25_SPIKESORT`, `KILOSORT4_SPIKESORT`, `DARTSORT_SPIKESORT` |
+
+The sizes come from a full-session run on AWS Batch (two 125-minute Neuropixels streams sorted with Kilosort4): each
+step has the smallest label that holds its measured peak memory with room to spare. On AWS Batch, CPUs are a share (a
+task may use idle cores of its instance) while memory is a hard limit, so memory decides which instance a task fits on.
 
 - **GPU isolation**: only `process_gpu` tasks get access to a GPU (`--gpus` with Docker, `--nv` with
   Apptainer/Singularity, and `accelerator = 1`, which makes AWS Batch attach one GPU to the job). Before the task
