@@ -1,15 +1,14 @@
 // Merge the QC results (aind-ephys-qc-collector)
 process EPHYS_QCCOLLECTOR {
-    tag 'qc-collector'
+    tag "${meta.id}"
     label 'process_single'
 
     input:
-    path qc_json
-    path qc_figures
+    tuple val(meta), path(qc_json), path(qc_figures)   // the row's quality_control_<recording>.json files and folders
 
     output:
-    path 'quality_control.json', emit: json
-    path 'quality_control', type: 'dir', emit: figures
+    tuple val(meta), path('quality_control.json'), emit: json
+    tuple val(meta), path('quality_control', type: 'dir'), emit: figures
 
     script:
     """

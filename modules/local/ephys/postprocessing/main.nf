@@ -4,9 +4,8 @@ process EPHYS_POSTPROCESSING {
     label 'process_high'
 
     input:
-    tuple val(meta), path(job), path(preprocessed), path(binary), path(motion), path(spikesorted)
-    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
-    path data, stageAs: 'ecephys_data/*'         // the raw session (staged; empty when its streams are read in place by URI)
+    tuple val(meta), path(job), path(preprocessed), path(binary), path(motion), path(spikesorted),
+          path(session, stageAs: 'ecephys_session/*'), path(data, stageAs: 'ecephys_data/*')   // the row's metadata files and raw session (empty when read in place by URI)
 
     output:
     tuple val(meta), path('postprocessed_*', arity: '1'), emit: postprocessed

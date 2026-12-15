@@ -18,7 +18,7 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Sample sheet (CSV) with one row per session: id,input,path,skip_streams,start,end. input: aind (path = the session folder: s3:// is read in place, a local folder is staged), spikeglx / openephys (path = the session folder), nwb (path = the .nwb file). skip_streams: ';'-separated substrings of stream names not to process. start/end: seconds of every stream to work on (empty: whole recording). One row (session) per run for now."
+                    "description": "Sample sheet (CSV) with one row per session: id,input,path,skip_streams,start,end. input: aind (path = the session folder: s3:// is read in place, a local folder is staged), spikeglx / openephys (path = the session folder), nwb (path = the .nwb file), spikeinterface (path = a recording saved by SpikeInterface). skip_streams: ';'-separated substrings of stream names not to process. start/end: seconds of every stream to work on (empty: whole recording). Several rows: each session's results under <outdir>/<id>/."
                 }
             },
             "required": [

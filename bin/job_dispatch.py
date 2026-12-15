@@ -47,7 +47,7 @@ def value(text):
 
 
 cli = argparse.ArgumentParser(description="job dispatch step of the AIND ephys pipeline", allow_abbrev=False)
-cli.add_argument("--input", dest="input", required=True, choices=["aind", "spikeglx", "openephys", "nwb"])
+cli.add_argument("--input", dest="input", required=True, choices=["aind", "spikeglx", "openephys", "nwb", "spikeinterface"])
 cli.add_argument("--data", dest="data", required=True)                   # the staged session folder (ecephys_data)
 cli.add_argument("--remote-path", dest="remote_path", type=value, required=True)   # s3://<bucket>/<session> (AIND read in place) or null
 cli.add_argument("--session", dest="session", required=True)             # the staged session metadata files (ecephys_session)
@@ -488,6 +488,28 @@ def run() -> None:
                     f"\t\tCould not retrieve probe/device information from ElectrodeGroups for "
                     f"{electrical_series_path}: {e}"
                 )
+
+    elif INPUT == "spikeinterface":
+        # a recording saved by SpikeInterface (folder, .json or .pkl), loaded with si.load; when the staged path does
+        # not load, its sub-folders are tried, each one a block (as job_dispatch's reader_type "spikeinterface")
+        # shortcut: the other spikeinterface_info readers (reader_type + reader_kwargs + probe_paths) are not ported;
+        # add a per-row reader JSON if they are needed
+        si_path = the_one(staged, "SpikeInterface recordings")
+        session_name = si_path.stem
+        logging.info(f"\tSession name: {session_name}")
+        try:
+            candidates = [(si_path, si.load(str(si_path)))]
+        except Exception:
+            candidates = []
+            for sub_path in sorted(p for p in si_path.iterdir() if p.is_dir()) if si_path.is_dir() else []:
+                try:
+                    candidates.append((sub_path, si.load(str(sub_path))))
+                except Exception:
+                    logging.info(f"\t\t{sub_path.name} is not a SpikeInterface recording")
+        for block_index, (path, recording) in enumerate(candidates):
+            logging.info(f"\tLoaded SpikeInterface recording from {path}")
+            recording_name = f"block{block_index}_stream0_recording"
+            recording_dict[(session_name, recording_name)] = {"raw": recording}
 
     if len(recording_dict) == 0:
         raise exit_codes.InputError("No recordings found to process after parsing the input folder!")

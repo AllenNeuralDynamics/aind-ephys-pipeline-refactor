@@ -30,7 +30,8 @@ not threads within one task.
 ## Input
 
 The input is a **sample sheet** (CSV), given with `--input samplesheet.csv`: one row per session, with its input
-type, where it is, the streams to leave out and the interval to work on.
+type, where it is, the streams to leave out and the interval to work on. A run processes every row, each session
+in parallel.
 
 ```csv
 id,input,path,skip_streams,start,end
@@ -40,7 +41,7 @@ ecephys_session,aind,s3://<bucket>/ecephys_<subject>_<date>_<time>,ProbeB;ProbeC
 | Column | Required | Description |
 | --- | --- | --- |
 | `id` | yes | A unique name for the row, without spaces. |
-| `input` | yes | `aind`, `spikeglx`, `openephys` or `nwb` (below). |
+| `input` | yes | `aind`, `spikeglx`, `openephys`, `nwb` or `spikeinterface` (below); rows can mix input types. |
 | `path` | yes | The session (below): `s3://` or an absolute path, for NWB also `https://`. |
 | `skip_streams` | no | `;`-separated substrings: streams whose name contains one of them are not processed. Empty: every stream. |
 | `start` | no | Start of the interval, in seconds from the start of each recording segment, for every stream; empty: from the start. |
@@ -52,6 +53,7 @@ ecephys_session,aind,s3://<bucket>/ecephys_<subject>_<date>_<time>,ProbeB;ProbeC
 | `spikeglx` | the SpikeGLX run folder (e.g. `…/run_g0`) | e.g. `imec0.ap` | staged |
 | `openephys` | the folder holding the `Record Node*` folders (or a folder above it) | `<experiment>_<stream>`, e.g. `experiment1_Record Node 101#Neuropix-PXI-100.ProbeA-AP` | staged |
 | `nwb` | the `.nwb` file (HDF5) | the electrical series path with `/` replaced by `-`, e.g. `acquisition-ElectricalSeriesAP` | staged |
+| `spikeinterface` | a recording saved by SpikeInterface (`save()` folder, `.json` or `.pkl`), loaded with `si.load`; a folder that does not load is searched for such recordings one level down, each one a block | `stream0` | staged |
 
 - **Job dispatch finds the streams.** `EPHYS_JOB_DISPATCH` (a port of
   [aind-ephys-job-dispatch](https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch)) lists the session's
@@ -70,12 +72,17 @@ ecephys_session,aind,s3://<bucket>/ecephys_<subject>_<date>_<time>,ProbeB;ProbeC
   these tasks copies the whole session (see [Data movement on AWS Batch](#data-movement-on-aws-batch)).
 - **The matching LFP stream** is used automatically when it exists (AIND: the sibling `…-LFP.zarr`; SpikeGLX
   `imec<N>.lf`; Open Ephys `…-LFP`).
-- **One session per run.** The sample sheet must have exactly one row; with more, the pipeline stops before
-  running anything. Running several sessions in one run is planned.
+- **Several sessions per run.** Each row is a session with its own job dispatch, jobs, AIND metadata, quality
+  control report, NWB files and provenance. With one row the results are at the top of the results directory; with
+  several, each session's are under `<id>/` (see [output.md](output.md#directory-structure)). A session's per-job
+  steps start as soon as its job dispatch finishes, and its QC and NWB steps as soon as its own jobs are done; its
+  AIND metadata waits for every session's tasks.
+- **`spikeinterface` input** covers recordings saved by SpikeInterface only; the other readers of job dispatch's
+  `spikeinterface_info` (`reader_type`, `reader_kwargs`, `probe_paths`) are not supported.
 - **Metadata.** The session's top-level `*.json` files (`data_description.json`, `subject.json`, ...) are staged
   into the steps that need them: required for AIND, optional for the other input types (any `*.json` next to the
   data). For AIND the session name comes from `data_description.json`, else from the folder name; for the other input
-  types from the folder or NWB file name.
+  types from the folder or NWB file name. A `spikeinterface` row has no session metadata.
 - The sheet is checked when the pipeline starts (a missing or duplicated `id`, an unknown `input`, a `path` that is
   not `s3://` or absolute, `start` not before `end`): the pipeline stops before running anything. Job dispatch fails
   with a bad-input error (exit code 65) when it finds no stream to process.

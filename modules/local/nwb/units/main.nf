@@ -1,19 +1,17 @@
 // Add the sorted units to the NWB files (aind-units-nwb), from each job's analyzer (read in place) and curation labels
 process NWB_UNITS {
-    tag 'nwb-units'
+    tag "${meta.id}"
     label 'process_low'
 
     input:
-    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
-    path data, stageAs: 'ecephys_data/*'         // the raw session (staged; empty when its streams are read in place by URI)
-    path jobs
-    val postprocessed                             // every job's analyzer location (read in place, not staged)
-    path unit_labels                              // every job's unit_labels_<recording>.csv
-    path nwb, stageAs: 'nwb_ecephys/*'
+    // the row's metadata files, raw session and job files, its sorted jobs' analyzer locations (read in place, not
+    // staged), every job's unit_labels_<recording>.csv and the row's NWB files
+    tuple val(meta), path(session, stageAs: 'ecephys_session/*'), path(data, stageAs: 'ecephys_data/*'), path(jobs), val(postprocessed), path(unit_labels),
+          path(nwb, stageAs: 'nwb_ecephys/*')
 
     output:
-    path '*.nwb', emit: nwb
-    path 'error.txt', arity: '0..*', emit: error
+    tuple val(meta), path('*.nwb'), emit: nwb
+    tuple val(meta), path('error.txt', arity: '0..*'), emit: error
 
     script:
     def postprocessed_arg = postprocessed ? "--postprocessed ${[postprocessed].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''

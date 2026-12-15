@@ -13,7 +13,7 @@ Apptainer or Singularity.
 
 ## Pipeline summary
 
-1. Input: a sample sheet with one row per session (AIND on S3 read in place; local AIND, SpikeGLX, Open Ephys and NWB staged into the tasks), with the streams to skip and an interval
+1. Input: a sample sheet with one row per session, several sessions per run (AIND on S3 read in place; local AIND, SpikeGLX, Open Ephys, NWB and SpikeInterface recordings staged into the tasks), with the streams to skip and an interval
 2. Job dispatch: find the session's AP streams and split them into one job per shank and segment ([`aind-ephys-job-dispatch`](https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch))
 3. Preprocessing: phase shift, highpass/bandpass filter, bad channel removal, common median reference or destriping, motion estimation ([`aind-ephys-preprocessing`](https://github.com/AllenNeuralDynamics/aind-ephys-preprocessing))
 4. Spike sorting with the selected sorter: [Kilosort2.5](https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort25), [Kilosort4](https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-kilosort4) (default), [SpykingCircus2](https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-spykingcircus2), [Lupin](https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-lupin) or [DARTsort](https://github.com/AllenNeuralDynamics/aind-ephys-spikesort-dartsort)

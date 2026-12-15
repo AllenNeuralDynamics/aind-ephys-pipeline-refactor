@@ -1,17 +1,15 @@
 // Write the NWB files (aind-ecephys-nwb): one per block/segment with all streams, the session metadata, the electrodes,
 // raw data (write_raw) and the LFP computed per row by NWB_LFP (read in place)
 process NWB_ECEPHYS {
-    tag 'nwb-ecephys'
+    tag "${meta.id}"
     label 'process_low'
 
     input:
-    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
-    path data, stageAs: 'ecephys_data/*'         // the raw session (staged; empty when its streams are read in place by URI)
-    path jobs
-    val lfp                                       // the LFP Zarrs' locations (read in place, not staged)
+    // the row's metadata files, raw session, job files and LFP Zarrs' locations (read in place, not staged)
+    tuple val(meta), path(session, stageAs: 'ecephys_session/*'), path(data, stageAs: 'ecephys_data/*'), path(jobs), val(lfp)
 
     output:
-    path '*.nwb', emit: nwb
+    tuple val(meta), path('*.nwb'), emit: nwb
 
     script:
     def lfp_arg = lfp ? "--lfp ${[lfp].flatten().collect { f -> "'${f}'" }.join(' ')}" : ''

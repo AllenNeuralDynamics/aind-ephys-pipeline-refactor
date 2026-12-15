@@ -18,7 +18,7 @@ workflow {
     main:
     // every parameter against nextflow_schema.json (types, allowed values, unknown parameters)
     validateParameters()
-    // the sample sheet: one row per session, [ meta [id], input, path, skip_streams, start, end ]
+    // the sample sheet: one row per session (several per run), [ meta [id], input, path, skip_streams, start, end ]
     AIND_EPHYS ( samplesheetToList(params.input, "${projectDir}/assets/schema_input.json") )
 
     publish:
@@ -33,33 +33,33 @@ workflow {
 }
 
 // Published outputs, relative to outputDir: each job's files as soon as its task finishes, renamed from the task's file
-// names (<prefix><recording>) to the results layout
+// names (<prefix><recording>) to the results layout. meta.out is '' with one sample sheet row, '<row id>/' with several
 output {
     preprocessed {          // preprocessed/<recording>.json: the preprocessed recording (lazy, refers to the raw data)
-        path { meta, file -> file >> "preprocessed/${meta.id}.${file.extension}" }
+        path { meta, file -> file >> "${meta.out}preprocessed/${meta.id}.${file.extension}" }
     }
     motion {                // preprocessed/motion/<recording>
-        path { meta, folder -> folder >> "preprocessed/motion/${meta.id}" }
+        path { meta, folder -> folder >> "${meta.out}preprocessed/motion/${meta.id}" }
     }
     spikesorted {           // spikesorted/<recording> (successful sorts)
-        path { meta, folder -> folder >> "spikesorted/${meta.id}" }
+        path { meta, folder -> folder >> "${meta.out}spikesorted/${meta.id}" }
     }
     spikesorted_motion {    // spikesorted/motion/<recording> (sorters with their own motion correction)
-        path { meta, folder -> folder >> "spikesorted/motion/${meta.id}" }
+        path { meta, folder -> folder >> "${meta.out}spikesorted/motion/${meta.id}" }
     }
     postprocessed {         // postprocessed/<recording>.zarr: the sorting analyzer, with the unit labels (sorted jobs only)
-        path { meta, analyzer -> analyzer >> "postprocessed/${meta.id}.zarr" }
+        path { meta, analyzer -> analyzer >> "${meta.out}postprocessed/${meta.id}.zarr" }
     }
     curated {               // curated/<recording>: the curated sorting (unit labels as properties) and curation.json
-        path { meta, folder -> folder >> "curated/${meta.id}" }
+        path { meta, folder -> folder >> "${meta.out}curated/${meta.id}" }
     }
     results {               // provenance.json, processing.json, data_description.json, visualization_output.json,
                             // the session metadata files, quality_control.json and quality_control/, at the top level.
                             // Each to its own name, not `path '.'`: a static path is resolved without normalizing, so
                             // on S3 '.' stayed in the keys (results/./provenance.json, shown as a folder named ".")
-        path { file -> file >> file.name }
+        path { meta, file -> file >> "${meta.out}${file.name}" }
     }
-    nwb {                   // NWB files
-        path 'nwb'
+    nwb {                   // nwb/<session NWB files>
+        path { meta, file -> file >> "${meta.out}nwb/${file.name}" }
     }
 }

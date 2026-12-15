@@ -12,8 +12,12 @@ is rebased on the 1.5.3 step pins.
 - The sample sheet has one row per session: `id,input,path,skip_streams,start,end` (`assets/schema_input.json`).
   `input` is `aind`, `spikeglx`, `openephys` or `nwb`; `path` is the session folder (`s3://` or an absolute path) or
   the `.nwb` file; `skip_streams` is a `;`-separated list of substrings, and streams whose name contains one of them
-  are not processed; `start` / `end` (seconds) apply to every stream. A run takes exactly one row (the pipeline stops
-  otherwise); several sessions per run are planned.
+  are not processed; `start` / `end` (seconds) apply to every stream.
+- Several sessions per run: every row is processed, each with its own job dispatch, AIND metadata, QC report, NWB
+  files and provenance (the session-level steps grouped per row). With several rows each session's results are
+  under `<outputDir>/<id>/`; with one row the layout is unchanged.
+- `input` `spikeinterface`: a recording saved by SpikeInterface, loaded with `si.load` (job dispatch's
+  `reader_type: spikeinterface`; the other `spikeinterface_info` readers are not ported).
 - Job dispatch (`EPHYS_JOB_DISPATCH`, `bin/job_dispatch.py`, a port of aind-ephys-job-dispatch) replaces the per-row
   planner: once per session, it finds the AP streams and their LFP streams, leaves out NI-DAQ, LFP and sync streams,
   the `skip_streams` matches and the streams without a probe, applies the interval, the timestamps strategy and

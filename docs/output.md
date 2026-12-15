@@ -6,7 +6,8 @@ This document describes the output produced by the pipeline. The steps run in th
 workflow outputs (the `output {}` block of `main.nf`) publish their results to the results directory: the
 pipeline's `outputDir`: `RESULTS_PATH`, or `-output-dir` when given (`nextflow.config`). Each job's results are
 published as soon as its task finishes, renamed into the layout below; the session-level files (AIND metadata, the
-quality control report, NWB files, provenance) when their step finishes.
+quality control report, NWB files, provenance) when their step finishes. With one sample sheet row the layout is at
+the top of the results directory; with several, each session has its own copy of it under `<outputDir>/<id>/`.
 
 ## Pipeline overview
 
@@ -14,7 +15,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 steps marked *per job* run once for each job: job dispatch splits each stream of the session into one job per shank
 (channel group) and, with `job_dispatch_split_segments`, recording segment.
 
-- [Job dispatch](#job-dispatch) (`EPHYS_JOB_DISPATCH`, once per session)
+- [Job dispatch](#job-dispatch) (`EPHYS_JOB_DISPATCH`, once per session, i.e. sample sheet row)
 - [Preprocessing](#preprocessing) (`EPHYS_PREPROCESSING`, per job)
 - [Spike sorting](#spike-sorting) (`KILOSORT25_SPIKESORT`, `KILOSORT4_SPIKESORT`, `SPYKINGCIRCUS2_SPIKESORT`,
   `LUPIN_SPIKESORT` or `DARTSORT_SPIKESORT`, per job)

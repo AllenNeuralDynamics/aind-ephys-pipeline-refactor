@@ -7,9 +7,8 @@ process EPHYS_JOB_DISPATCH {
 
     input:
     // the row: its input type, the s3:// session read in place (AIND on S3, otherwise null), streams to skip, interval
-    tuple val(meta), val(input_type), val(remote_path), val(skip_streams), val(start), val(end)
-    path data, stageAs: 'ecephys_data/*'         // the raw session (staged; empty when its streams are read in place by URI)
-    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
+    tuple val(meta), val(input_type), val(remote_path), val(skip_streams), val(start), val(end),
+          path(session, stageAs: 'ecephys_session/*'), path(data, stageAs: 'ecephys_data/*')   // the row's metadata files and raw session (empty when read in place by URI)
 
     output:
     tuple val(meta), path('job_*.json', arity: '1..*'), emit: jobs

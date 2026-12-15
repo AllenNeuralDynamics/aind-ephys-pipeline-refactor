@@ -5,9 +5,8 @@ process EPHYS_PREPROCESSING {
     label 'process_high'
 
     input:
-    tuple val(meta), path(job)                    // job_<recording>.json
-    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
-    path data, stageAs: 'ecephys_data/*'         // the raw session (staged; empty when its streams are read in place by URI)
+    tuple val(meta), path(job),
+          path(session, stageAs: 'ecephys_session/*'), path(data, stageAs: 'ecephys_data/*')   // the row's metadata files and raw session (empty when read in place by URI)
 
     output:
     // the job's preprocessed recording, in one item: the recording (folder + description), the binary description,
