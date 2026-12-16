@@ -14,6 +14,11 @@ import os
 # this is needed to limit the number of scipy threads
 # and let spikeinterface handle parallelization
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
+# numba's threads (correlograms, template similarity) sized by the task's CPUs instead of every core of the host;
+# read before numba is imported (by spikeinterface), which fixes its thread pool size at import
+_task_cpus = argparse.ArgumentParser(add_help=False)
+_task_cpus.add_argument("--n-jobs", dest="n_jobs", type=int)
+os.environ["NUMBA_NUM_THREADS"] = str(max(1, _task_cpus.parse_known_args()[0].n_jobs or 1))
 
 import sys
 import numpy as np
@@ -22,6 +27,7 @@ import shutil
 import json
 import time
 import logging
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 # SPIKEINTERFACE
@@ -96,6 +102,25 @@ cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too
 data_folder = Path(".")
+
+
+@contextmanager
+def timed(step):
+    """Log how long a step of one recording's postprocessing took."""
+    t_start = time.perf_counter()
+    yield
+    logging.info(f"\t\tTIME {step}: {time.perf_counter() - t_start:.1f} s")
+
+
+def log_extension_times(sorting_analyzer, extension_names):
+    """Log each computed extension's own runtime (recorded by SpikeInterface); the extensions computed in one shared
+    pass over the recording (spike amplitudes, spike locations, amplitude scalings) carry that pass's runtime."""
+    for name in extension_names:
+        ext = sorting_analyzer.get_extension(name)
+        if ext is None or ext.run_info.get("runtime_s") is None:
+            continue
+        shared = " (shared pass over the recording)" if getattr(ext, "use_nodepipeline", False) else ""
+        logging.info(f"\t\tTIME   {name}: {ext.run_info['runtime_s']:.1f} s{shared}")
 results_folder = Path(".")
 scratch_folder = Path("scratch")
 scratch_folder.mkdir(exist_ok=True)
@@ -205,7 +230,7 @@ def run() -> None:
     logging.info(f"\tUSE_MOTION_CORRECTED: {USE_MOTION_CORRECTED}")
     logging.info(f"\tMAX_SPIKES_PER_UNIT: {MAX_SPIKES_PER_UNIT}")
     logging.info(f"\tADDITIONAL_EXTENSIONS: {ADDITIONAL_EXTENSIONS}")
-    logging.info(f"\tN_JOBS: {N_JOBS}")
+    logging.info(f"\tN_JOBS: {N_JOBS} (numba threads: {os.environ['NUMBA_NUM_THREADS']})")
 
     data_process_prefix = "data_process_postprocessing"
 
@@ -322,15 +347,17 @@ def run() -> None:
             mock_array = np.array([], dtype=bool)
             np.save(postprocessing_output_folder / "placeholder.npy", mock_array)
             continue
+        logging.info(f"\t\tTIME loading the recording and sorting: {time.perf_counter() - t_postprocessing_start:.1f} s")
 
         # First, we create a full sorting analyzer with the binary recording and all units,
         # this is needed to compute sparsity and some extensions that are needed for de-duplication
         # (e.g. random_spikes and templates)
         logging.info(f"\tCreating sorting analyzer")
         return_in_uV = postprocessing_params.get("return_in_uV", True)
-        sorting_analyzer_full = si.create_sorting_analyzer(
-            sorting=sorting, recording=recording_bin, sparse=True, return_in_uV=return_in_uV, **sparsity_params
-        )
+        with timed("full sorting analyzer (sparsity)"):
+            sorting_analyzer_full = si.create_sorting_analyzer(
+                sorting=sorting, recording=recording_bin, sparse=True, return_in_uV=return_in_uV, **sparsity_params
+            )
 
         # now postprocess
         extension_dict = postprocessing_params.get("extensions", {})
@@ -342,10 +369,11 @@ def run() -> None:
                 )
         extensions_for_duplication = {ext: extension_dict[ext] for ext in required_extensions}
         if postprocessing_params.get("duplicate_threshold") is not None:
-            sorting_analyzer_full.compute(extensions_for_duplication)
-            sorting_deduplicated = sc.remove_redundant_units(
-                sorting_analyzer_full, duplicate_threshold=postprocessing_params["duplicate_threshold"]
-            )
+            with timed("de-duplication (random spikes, templates, redundant units)"):
+                sorting_analyzer_full.compute(extensions_for_duplication)
+                sorting_deduplicated = sc.remove_redundant_units(
+                    sorting_analyzer_full, duplicate_threshold=postprocessing_params["duplicate_threshold"]
+                )
             logging.info(
                 f"\tNumber of original units: {len(sorting.unit_ids)} -- "
                 f"Number of units after de-duplication: {len(sorting_deduplicated.unit_ids)}"
@@ -376,17 +404,18 @@ def run() -> None:
 
         # Create a sorting analyzer in binary_folder in scratch
         # this prevents issues with shared memory sizes
-        sorting_analyzer = si.create_sorting_analyzer(
-            sorting=sorting_deduplicated,
-            recording=recording,
-            # format="zarr",
-            # folder=postprocessing_output_folder,
-            format="binary_folder",
-            folder=scratch_folder / "tmp_analyzer",
-            sparse=True,
-            return_scaled=return_in_uV,
-            sparsity=sparsity,
-        )
+        with timed("sorting analyzer"):
+            sorting_analyzer = si.create_sorting_analyzer(
+                sorting=sorting_deduplicated,
+                recording=recording,
+                # format="zarr",
+                # folder=postprocessing_output_folder,
+                format="binary_folder",
+                folder=scratch_folder / "tmp_analyzer",
+                sparse=True,
+                return_scaled=return_in_uV,
+                sparsity=sparsity,
+            )
 
         if recording_tmp is not None:
             logging.info(f"\tSetting temporary binary recording")
@@ -411,15 +440,19 @@ def run() -> None:
 
         if len(extension_dict) > 0:
             logging.info(f"\tComputing postprocessing extensions: {list(extension_dict.keys())}")
-            sorting_analyzer.compute(extension_dict)
+            with timed("extensions"):
+                sorting_analyzer.compute(extension_dict)
+            log_extension_times(sorting_analyzer, extension_dict)
 
         if quality_metrics_ext_params is not None:
             logging.info("\tComputing quality metrics")
-            _ = sorting_analyzer.compute("quality_metrics", **quality_metrics_ext_params)
+            with timed("quality metrics"):
+                _ = sorting_analyzer.compute("quality_metrics", **quality_metrics_ext_params)
 
         # save as zarr and delete tmp_analyzer
         logging.info("\tSaving SortingAnalyzer to zarr")
-        sorting_analyzer = sorting_analyzer.save_as(format="zarr", folder=postprocessing_output_folder)
+        with timed("saving to zarr"):
+            sorting_analyzer = sorting_analyzer.save_as(format="zarr", folder=postprocessing_output_folder)
         try:
             shutil.rmtree(scratch_folder / "tmp_analyzer")
         except:

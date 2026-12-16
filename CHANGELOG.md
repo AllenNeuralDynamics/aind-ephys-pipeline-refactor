@@ -185,6 +185,10 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
 - A sorting failure always fails its task, with the exit code that tells Nextflow whether to retry it.
 - Target Nextflow version: 25.10.4 (`manifest.nextflowVersion = '>=25.10.4'`); verified under its default (v1) and
   strict (v2) parsers.
+- Postprocessing sizes numba's threads (correlograms, template similarity) by the task's CPUs (`NUMBA_NUM_THREADS`)
+  instead of every core of the host, and logs how long each phase and each extension of a recording took (`TIME ...`
+  lines in the task log; SpikeInterface records an extension's runtime, and the extensions computed in one shared pass
+  over the recording carry that pass's runtime). The computed results are unchanged.
 
 ### Removed
 
