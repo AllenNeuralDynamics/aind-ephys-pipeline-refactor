@@ -189,6 +189,8 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   instead of every core of the host, and logs how long each phase and each extension of a recording took (`TIME ...`
   lines in the task log; SpikeInterface records an extension's runtime, and the extensions computed in one shared pass
   over the recording carry that pass's runtime). The computed results are unchanged.
+- Kilosort4 and DARTsort size PyTorch's CPU threads by the task's CPUs (`torch.set_num_threads`); by default torch
+  starts one per core of the host, not of the task.
 
 ### Removed
 
