@@ -44,7 +44,7 @@ def value(text):
 
 
 cli = argparse.ArgumentParser(description="nwb_lfp step of the AIND ephys pipeline", allow_abbrev=False)
-cli.add_argument("--job", dest="job", nargs="+", required=True)   # the row's job_<recording>.json files
+cli.add_argument("--job", dest="job", nargs="+", required=True)   # the stream's job_<recording>.json files (all segments and shanks)
 # step parameters (the nwb_ecephys section; defaults in nextflow.config)
 cli.add_argument("--stub", type=value, required=True)
 cli.add_argument("--stub_seconds", type=value, required=True)

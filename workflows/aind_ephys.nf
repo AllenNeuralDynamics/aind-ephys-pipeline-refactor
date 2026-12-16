@@ -1,7 +1,7 @@
 //
 // AIND ephys pipeline, per sample sheet row (session): job dispatch (the session's streams, split per segment and
 // shank) -> per shank, in parallel: preprocessing -> spike sorting -> postprocessing -> curation -> visualization -> QC,
-// each job's results published as they are ready; per row: the LFP; then the session-level AIND metadata, QC
+// each job's results published as they are ready; per stream: the LFP; then the session-level AIND metadata, QC
 // collection, NWB export
 //
 // Data movement: an AIND session on S3 is read in place by URI (only its metadata files are staged); any other session
@@ -89,11 +89,15 @@ workflow AIND_EPHYS {
     // Job dispatch (one task per row): its streams, split per recording segment and shank (job_<recording>.json)
     EPHYS_JOB_DISPATCH ( ch_rows )
     // one item per job, so every following step runs per shank. meta: id (the recording, which names every output),
-    // row (the sample sheet row's id), out (its results prefix), segment and shank (null when not split) and row_jobs
-    // (the row's number of jobs)
+    // row (the sample sheet row's id), out (its results prefix), stream, segment and shank (null when not split),
+    // row_jobs and stream_jobs (the row's and the stream's number of jobs) and row_streams (the row's number of streams)
     def ch_jobs = EPHYS_JOB_DISPATCH.out.jobs.flatMap { meta, jobs ->
         def row_jobs = [jobs].flatten()
-        row_jobs.collect { job -> [ jobMeta( meta, job, row_jobs.size() ), job ] }
+        def metas = row_jobs.collect { job -> jobMeta( meta, job, row_jobs.size() ) }
+        def stream_jobs = metas.countBy { m -> m.stream }
+        [ metas, row_jobs ].transpose().collect { m, job ->
+            [ m + [ stream_jobs: stream_jobs[m.stream], row_streams: stream_jobs.size() ], job ]
+        }
     }
     // every job file of a row, for the steps that run once per row (metadata, NWB)
     def ch_row_jobs = EPHYS_JOB_DISPATCH.out.jobs
@@ -182,14 +186,24 @@ workflow AIND_EPHYS {
         perRow( EPHYS_QUALITYCONTROL.out.json, rowMeta ).join( perRow( EPHYS_QUALITYCONTROL.out.figures , rowMeta ), failOnMismatch: true )
     )
 
-    // NWB: the LFP per row in parallel (alongside sorting), one NWB file per block/segment, then the units added from
-    // each job's analyzer (read in place) and curation labels
+    // NWB: the LFP per stream in parallel (alongside sorting), one NWB file per block/segment, then the units added
+    // from each job's analyzer (read in place) and curation labels
     def ch_lfp = ch_rows.map { r -> [ r[0], [] ] }
     if( params.nwb_ecephys_write_lfp ) {
+        // a stream's jobs (its segments and shanks), as soon as job dispatch has planned them
         NWB_LFP (
-            perRow( ch_jobs, rowMeta ).map { meta, jobs -> [ meta, jobs.sort { f -> f.name }, rowFiles[meta.id][1] ] }
+            ch_jobs
+                .map { meta, job ->
+                    [ groupKey( [ id: meta.stream, row: meta.row, row_streams: meta.row_streams ], meta.stream_jobs ), job ]
+                }
+                .groupTuple()
+                .map { key, jobs -> [ key.getGroupTarget(), jobs.sort { f -> f.name }, rowFiles[key.getGroupTarget().row][1] ] }
         )
-        ch_lfp = NWB_LFP.out.lfp.map { meta, zarrs -> [ meta, [zarrs].flatten().collect { zarr -> zarr.toUriString() } ] }
+        // the row's LFP Zarrs (locations, read in place), once all its streams are done
+        ch_lfp = NWB_LFP.out.lfp
+            .map { meta, zarrs -> [ groupKey( rowMeta[meta.row], meta.row_streams ), [zarrs].flatten().collect { zarr -> zarr.toUriString() } ] }
+            .groupTuple()
+            .map { key, zarrs -> [ key.getGroupTarget(), zarrs.flatten() ] }
     }
     NWB_ECEPHYS (
         ch_rows.map { r -> [ r[0], r[6], r[7] ] }
@@ -262,5 +276,6 @@ def jobMeta(row, job, int row_jobs) {
     def parts = recording.tokenize('_')
     def shank = parts.last().startsWith('group') ? parts.last().substring(5) : null
     def segment = parts.findAll { part -> part.startsWith('recording') }.last().substring(9)
-    return [ id: recording, row: row.id, out: row.out, segment: segment ?: null, shank: shank, row_jobs: row_jobs ]
+    def stream = recording.replaceFirst(~'_recording\\d*(_group\\d+)?$', '')
+    return [ id: recording, row: row.id, out: row.out, stream: stream, segment: segment ?: null, shank: shank, row_jobs: row_jobs ]
 }

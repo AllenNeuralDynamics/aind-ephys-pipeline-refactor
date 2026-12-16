@@ -18,6 +18,8 @@ is rebased on the 1.5.3 step pins.
   under `<outputDir>/<id>/`; with one row the layout is unchanged.
 - `input` `spikeinterface`: a recording saved by SpikeInterface, loaded with `si.load` (job dispatch's
   `reader_type: spikeinterface`; the other `spikeinterface_info` readers are not ported).
+- `NWB_LFP` runs once per stream (job dispatch's jobs grouped by stream), so the probes' LFP is computed in
+  parallel.
 - Job dispatch (`EPHYS_JOB_DISPATCH`, `bin/job_dispatch.py`, a port of aind-ephys-job-dispatch) replaces the per-row
   planner: once per session, it finds the AP streams and their LFP streams, leaves out NI-DAQ, LFP and sync streams,
   the `skip_streams` matches and the streams without a probe, applies the interval, the timestamps strategy and

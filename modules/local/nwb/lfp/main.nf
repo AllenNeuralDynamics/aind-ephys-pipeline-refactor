@@ -1,11 +1,12 @@
-// The LFP of one sample sheet row (aind-ecephys-nwb), in parallel with the other rows: per recording segment, the
-// row's shanks recombined, filtered/resampled (or the LFP stream), re-referenced, subsampled and saved as a Zarr
+// The LFP of one stream (aind-ecephys-nwb), in parallel with the other streams: per recording segment, the
+// stream's shanks recombined, filtered/resampled (or the LFP stream), re-referenced, subsampled and saved as a Zarr
 process NWB_LFP {
     tag "${meta.id}"
     label 'process_high'
 
     input:
-    // the row's job_<recording>.json files (one per segment and shank) and raw session (empty when read in place)
+    // the stream's job_<recording>.json files (one per segment and shank) and the row's raw session (empty when read
+    // in place)
     tuple val(meta), path(jobs), path(data, stageAs: 'ecephys_data/*')
 
     output:
