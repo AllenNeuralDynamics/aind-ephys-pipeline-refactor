@@ -49,6 +49,11 @@ output {
     }
     postprocessed {         // postprocessed/<recording>.zarr: the sorting analyzer, with the unit labels (sorted jobs only)
         path { meta, analyzer -> analyzer >> "${meta.out}postprocessed/${meta.id}.zarr" }
+        // A failed copy of an analyzer (thousands of objects) does not stop the run. Retrying it would first delete the
+        // half-copied folder, and Code Ocean's results bucket does not allow deletes, so the retry could only fail and
+        // abort every running task. The analyzer in the work directory, which the later steps read, is unaffected; the
+        // failure is logged ("Failed to publish file") and the published copy is incomplete.
+        ignoreErrors true
     }
     curated {               // curated/<recording>: the curated sorting (unit labels as properties) and curation.json
         path { meta, folder -> folder >> "${meta.out}curated/${meta.id}" }

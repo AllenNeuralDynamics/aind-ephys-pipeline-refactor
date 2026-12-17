@@ -50,6 +50,11 @@ is rebased on the 1.5.3 step pins.
 - `manifest.version` is 1.5.3, the tag of the container images.
 - New `codeocean` profile: only the Figpack environment (`FIGPACK_API_KEY`, `FIGPACK_BUCKET`, `FIGPACK_UPLOAD`) for
   AWS Batch, which has no `envWhitelist`, as in the 1.5 pipeline.
+- A failed copy of an analyzer to `postprocessed/` no longer stops the run (`ignoreErrors` on that output in
+  `main.nf`). Nextflow retries a failed folder copy by deleting the half-copied folder first, and Code Ocean's results
+  bucket does not allow deletes, so one failed object copy aborted every running task. The failure is now logged
+  ("Failed to publish file") and that probe's published analyzer is incomplete; the later steps read the analyzer
+  from the work directory and are unaffected.
 
 ### Removed
 
