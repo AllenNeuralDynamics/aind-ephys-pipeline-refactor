@@ -1,7 +1,7 @@
 // Add the sorted units to the NWB files (aind-units-nwb), from each job's analyzer (read in place) and curation labels
 process NWB_UNITS {
     tag "${meta.id}"
-    label 'process_low'
+    label 'process_single_memory'
 
     input:
     // the row's metadata files, raw session and job files, its sorted jobs' analyzer locations (read in place, not

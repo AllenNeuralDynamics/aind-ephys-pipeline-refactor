@@ -1,7 +1,7 @@
 // Quality control per job (aind-ephys-processing-qc)
 process EPHYS_QUALITYCONTROL {
     tag "${meta.id}"
-    label 'process_single'
+    label 'process_medium'
 
     input:
     // this job's own outputs (one recording), joined by meta
