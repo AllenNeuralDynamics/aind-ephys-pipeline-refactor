@@ -332,9 +332,10 @@ its compute. Memory and time grow with the attempt number:
 
 | Label | CPUs | Memory (x attempt) | Time (x attempt) | GPU | Processes |
 | --- | --- | --- | --- | --- | --- |
-| `process_single` | 1 | 8 GB | 12 h | no | `EPHYS_PROVENANCE`, `EPHYS_JOB_DISPATCH`, `EPHYS_METADATA`, `EPHYS_CURATION`, `EPHYS_VISUALIZATION`, `EPHYS_QUALITYCONTROL`, `EPHYS_QCCOLLECTOR` |
-| `process_low` | 4 | 32 GB | 12 h | no | `NWB_UNITS`, `NWB_ECEPHYS` |
-| `process_medium` | 8 | 64 GB | 12 h | no | none |
+| `process_single` | 1 | 8 GB | 12 h | no | `EPHYS_PROVENANCE`, `EPHYS_JOB_DISPATCH`, `EPHYS_METADATA`, `EPHYS_CURATION`, `EPHYS_VISUALIZATION`, `EPHYS_QCCOLLECTOR` |
+| `process_single_memory` | 1 | 16 GB | 12 h | no | `NWB_UNITS` |
+| `process_low` | 4 | 32 GB | 12 h | no | `NWB_ECEPHYS` |
+| `process_medium` | 8 | 64 GB | 12 h | no | `EPHYS_QUALITYCONTROL` (its saturation check reads each job's whole raw recording) |
 | `process_high` | 16 | 64 GB | 12 h | no | `EPHYS_PREPROCESSING`, `SPYKINGCIRCUS2_SPIKESORT`, `LUPIN_SPIKESORT`, `EPHYS_POSTPROCESSING`, `NWB_LFP` (one per stream) |
 | `process_gpu` | 8 | 30 GB | 24 h | 1 | `KILOSORT25_SPIKESORT`, `KILOSORT4_SPIKESORT`, `DARTSORT_SPIKESORT` |
 

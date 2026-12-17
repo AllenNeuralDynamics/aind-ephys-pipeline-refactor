@@ -122,10 +122,11 @@ Refactor of the pipeline into the nf-core layout: how the pipeline is laid out, 
   image of every process is set in one place, the `CONTAINERS`
   section of `nextflow.config`, instead of in each module.
 - Exactly one compute label per process in `conf/base.config`, which sets its CPUs, memory, time and GPU:
-  `process_single` (1 CPU, 8 GB), `process_low` (4, 32 GB), `process_medium` (8, 64 GB), `process_high` (16, 64 GB),
-  `process_gpu` (8, 30 GB, 1 GPU), each step on the smallest label that holds its peak memory in a full-session run
-  (curation, visualization and quality control on `process_single`, NWB ecephys on `process_low`, NWB LFP on
-  `process_high`). Each step that runs parallel jobs is given its task's CPUs as an argument (`--n-jobs ${task.cpus}`)
+  `process_single` (1 CPU, 8 GB), `process_single_memory` (1, 16 GB), `process_low` (4, 32 GB), `process_medium`
+  (8, 64 GB), `process_high` (16, 64 GB), `process_gpu` (8, 30 GB, 1 GPU), each step on the smallest label that holds
+  its peak memory in a full-session run (curation and visualization on `process_single`, NWB units on
+  `process_single_memory`, NWB ecephys on `process_low`, quality control on `process_medium` for its saturation
+  check, NWB LFP on `process_high`). Each step that runs parallel jobs is given its task's CPUs as an argument (`--n-jobs ${task.cpus}`)
   instead of the `N_JOBS_EXT` environment variable; the results collector gets the pipeline URL and version as
   `--pipeline-url` / `--pipeline-version` instead of `PIPELINE_URL` / `PIPELINE_VERSION`. The modules no longer
   export `CODE_REPO` / `CODE_VERSION`; the steps record this pipeline's repository (`--pipeline-url`) as the code of
