@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # nwb_lfp step of the AIND ephys pipeline (from aind-ecephys-nwb)
 # MIT License, Copyright (c) 2023 Allen Institute for Neural Dynamics (see LICENSE at the repository root)
-# The LFP of one stream, computed in parallel with the other streams: for each recording segment, the stream's
+# The LFP of one sample sheet row, computed in parallel with the other rows: for each recording segment, the row's
 # shanks are recombined into the stream, its LFP is computed (filtered and resampled from the wide-band signal, or taken
 # from the LFP stream; agar-probe re-reference, spatial subsampling, decimation, highpass) and saved as
 # lfp_<block>_<stream>_<recording>.zarr with its timestamps. NWB_ECEPHYS writes these into the NWB files.

@@ -1,18 +1,17 @@
 // Quality control per job (aind-ephys-processing-qc)
 process EPHYS_QUALITYCONTROL {
     tag "${meta.id}"
-    label 'process_single'
+    label 'process_medium'
 
     input:
     // this job's own outputs (one recording), joined by meta
     tuple val(meta), path(job), path(preprocessed), path(motion), val(postprocessed), path(spikesorted_motion),
-          path(curation), path(unit_labels), path(visualization), path(data_process)
-    path session, stageAs: 'ecephys_session/*'   // the session's metadata files (data_description.json, ...)
-    path data, stageAs: 'ecephys_data/*'         // the raw session (staged; empty when its streams are read in place by URI)
+          path(curation), path(unit_labels), path(visualization), path(data_process),
+          path(session, stageAs: 'ecephys_session/*'), path(data, stageAs: 'ecephys_data/*')   // the row's metadata files and raw session
 
     output:
-    path 'quality_control_*.json', emit: json
-    path 'quality_control_*', type: 'dir', emit: figures
+    tuple val(meta), path('quality_control_*.json'), emit: json
+    tuple val(meta), path('quality_control_*', type: 'dir'), emit: figures
 
     script:
     def preprocessed_arg = preprocessed ? "--preprocessed ${preprocessed}" : ''

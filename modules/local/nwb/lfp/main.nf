@@ -5,8 +5,9 @@ process NWB_LFP {
     label 'process_high'
 
     input:
-    tuple val(meta), path(jobs)   // the stream's job_<recording>.json files (one per segment and shank)
-    path data, stageAs: 'ecephys_data/*'         // the raw session (staged; empty when its streams are read in place by URI)
+    // the stream's job_<recording>.json files (one per segment and shank) and the row's raw session (empty when read
+    // in place)
+    tuple val(meta), path(jobs), path(data, stageAs: 'ecephys_data/*')
 
     output:
     tuple val(meta), path('lfp_*.zarr', type: 'dir', arity: '1..*'), emit: lfp

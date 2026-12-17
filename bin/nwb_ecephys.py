@@ -526,15 +526,11 @@ def run() -> None:
                 configure_backend(nwbfile=nwbfile, backend_configuration=backend_configuration)
 
                 logging.info(f"Writing NWB file to {nwbfile_output_path}")
-                if NWB_BACKEND == "zarr":
-                    write_args = {"link_data": False}
-                else:
-                    write_args = {}
-
                 t_write_start = time.perf_counter()
                 # no input NWB file: we create a new one
                 nwbfile_output_path = results_folder / f"{nwb_file_name}.nwb"
-                # write the nwb file
+                # write the nwb file, one chunk at a time: hdmf-zarr's parallel write (number_of_jobs) skips iterators
+                # it cannot pickle, and neuroconv's SpikeInterfaceRecordingDataChunkIterator defines no pickling
                 with io_class(str(nwbfile_output_path), "w") as write_io:
                     write_io.write(nwbfile)
                 t_write_end = time.perf_counter()
