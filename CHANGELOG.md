@@ -55,6 +55,10 @@ is rebased on the 1.5.3 step pins.
   bucket does not allow deletes, so one failed object copy aborted every running task. The failure is now logged
   ("Failed to publish file") and that probe's published analyzer is incomplete; the later steps read the analyzer
   from the work directory and are unaffected.
+- Postprocessing computes the principal components on their own, with one job and one math-library thread
+  (`bin/postprocessing.py`). With several jobs, SpikeInterface 0.105.4 starts a new pool of worker processes for
+  every unit, which took 13 of postprocessing's 45 minutes on a 626-unit probe; one job gives identical results and
+  was 6.7x faster in a local benchmark. Its time is logged as `TIME principal_components`.
 
 ### Removed
 

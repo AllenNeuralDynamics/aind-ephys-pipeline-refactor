@@ -29,6 +29,7 @@ import time
 import logging
 from contextlib import contextmanager
 from datetime import datetime, timedelta
+from threadpoolctl import threadpool_limits
 
 # SPIKEINTERFACE
 import spikeinterface as si
@@ -438,11 +439,23 @@ def run() -> None:
                     extension_dict.pop(ext_name)
 
 
-        if len(extension_dict) > 0:
-            logging.info(f"\tComputing postprocessing extensions: {list(extension_dict.keys())}")
+        # principal components are computed on their own, in this process with one math-library thread: with several
+        # jobs, SpikeInterface starts a new pool of worker processes for every unit to fit its channels' PCA models,
+        # which took most of its time (13 min for 626 units at 16 jobs); one job with one thread gives identical
+        # results (the workers also use one thread each) and was 6.7x faster in a local benchmark
+        pca_params = extension_dict.get("principal_components")
+        other_extensions = {name: ext for name, ext in extension_dict.items() if name != "principal_components"}
+
+        if len(other_extensions) > 0:
+            logging.info(f"\tComputing postprocessing extensions: {list(other_extensions.keys())}")
             with timed("extensions"):
-                sorting_analyzer.compute(extension_dict)
-            log_extension_times(sorting_analyzer, extension_dict)
+                sorting_analyzer.compute(other_extensions)
+            log_extension_times(sorting_analyzer, other_extensions)
+
+        if pca_params is not None:
+            logging.info("\tComputing principal components (1 job, 1 thread)")
+            with timed("principal_components"), threadpool_limits(limits=1):
+                sorting_analyzer.compute("principal_components", **pca_params, n_jobs=1)
 
         if quality_metrics_ext_params is not None:
             logging.info("\tComputing quality metrics")
