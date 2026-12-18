@@ -47,6 +47,7 @@ process EPHYS_POSTPROCESSING {
         --extensions.isi_histograms.window_ms '${params.postprocessing_isi_histograms_window_ms}' \\
         --extensions.isi_histograms.bin_ms '${params.postprocessing_isi_histograms_bin_ms}' \\
         --extensions.spike_locations.method '${params.postprocessing_spike_locations_method}' \\
+        --extensions.amplitude_scalings.handle_collisions '${params.postprocessing_amplitude_scalings_handle_collisions}' \\
         --extensions.template_metrics.include_multi_channel_metrics '${params.postprocessing_template_metrics_include_multi_channel_metrics}' \\
         --extensions.quality_metrics.metric_names ${params.postprocessing_qm_metric_names?.tokenize(', ')?.join(' ') ?: 'null'} \\
         --extensions.quality_metrics.metric_params.silhouette.method ${params.postprocessing_qm_silhouette_method?.tokenize(', ')?.join(' ') ?: 'null'}

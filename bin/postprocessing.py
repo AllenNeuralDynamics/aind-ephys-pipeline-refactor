@@ -89,6 +89,7 @@ cli.add_argument("--extensions.template_similarity.method", type=value, required
 cli.add_argument("--extensions.isi_histograms.window_ms", type=value, required=True)
 cli.add_argument("--extensions.isi_histograms.bin_ms", type=value, required=True)
 cli.add_argument("--extensions.spike_locations.method", type=value, required=True)
+cli.add_argument("--extensions.amplitude_scalings.handle_collisions", type=value, required=True)
 cli.add_argument("--extensions.template_metrics.include_multi_channel_metrics", type=value, required=True)
 cli.add_argument("--extensions.quality_metrics.metric_names", type=value, nargs="+", required=True)
 cli.add_argument("--extensions.quality_metrics.metric_params.silhouette.method", type=value, nargs="+", required=True)
@@ -177,7 +178,9 @@ def run() -> None:
                 "include_multi_channel_metrics": args["extensions.template_metrics.include_multi_channel_metrics"],
             },
             "principal_components": {},
-            "amplitude_scalings": {},
+            "amplitude_scalings": {
+                "handle_collisions": args["extensions.amplitude_scalings.handle_collisions"],
+            },
             "valid_unit_periods": {},
             "quality_metrics": {
                 "metric_names": listval(args["extensions.quality_metrics.metric_names"]),
