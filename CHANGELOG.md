@@ -59,6 +59,11 @@ is rebased on the 1.5.3 step pins.
   (`bin/postprocessing.py`). With several jobs, SpikeInterface 0.105.4 starts a new pool of worker processes for
   every unit, which took 13 of postprocessing's 45 minutes on a 626-unit probe; one job gives identical results and
   was 6.7x faster in a local benchmark. Its time is logged as `TIME principal_components`.
+- Every script logs the CPU it used, at the end of its log: `TIME cpu: <core-s> over <s> = <cores> cores on average
+  of <task CPUs> requested` (`exit_codes.run` in `bin/exit_codes.py`). It is read from the container's own CPU counter
+  (cgroup), so it includes the worker processes that SpikeInterface starts with `mp_context` `forkserver`, which
+  Nextflow's `%cpu` (trace, report) misses: for preprocessing, postprocessing, the NWB steps, QC and the CPU sorters,
+  `%cpu` understates the CPU used.
 
 ### Removed
 
