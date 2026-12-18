@@ -305,6 +305,7 @@ python tests/export_default_params.py -o defaults.json
 | `postprocessing_use_motion_corrected` | `false` | Apply the estimated motion before computing the extensions. |
 | `postprocessing_duplicate_threshold` | `0.9` | Template similarity above which units are duplicates (the unit with fewer spikes is removed). |
 | `postprocessing_sparsity_radius_um` | `100` | Radius of the channels kept for each unit. |
+| `postprocessing_amplitude_scalings_handle_collisions` | `true` | Fit the amplitude scalings of overlapping spikes jointly. On dense probes this is most of postprocessing's time, and it grows faster than the spike count; `false` scales each spike on its own (faster, but changes the scalings of overlapping spikes and what is built on them, e.g. `valid_unit_periods`). |
 | `postprocessing_extensions` | all | Extensions to compute (see [Postprocessing extensions](#postprocessing-extensions)). |
 | `postprocessing_qm_metric_names` | see `nextflow.config` | Quality metrics to compute. |
 | `curation_qc_thresholds_*` | `rp_contamination < 0.5`, `presence_ratio > 0.8`, `amplitude_cutoff < 0.1` | Thresholds for the `default_qc` unit label. |
