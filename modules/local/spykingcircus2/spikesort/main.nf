@@ -19,6 +19,7 @@ process SPYKINGCIRCUS2_SPIKESORT {
     """
     #!/usr/bin/env bash
     set -e
+    export OMP_NUM_THREADS=${task.cpus} MKL_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus} NUMBA_NUM_THREADS=${task.cpus}
 
     echo "[${task.tag}] running spikesort_spykingcircus2.py..."
     spikesort_spykingcircus2.py \\

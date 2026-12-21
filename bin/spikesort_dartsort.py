@@ -163,10 +163,6 @@ def run() -> None:
     job_kwargs = {**global_job_kwargs, **spikesorting_params.pop("job_kwargs", {})}
     job_kwargs["n_jobs"] = N_JOBS
     si.set_global_job_kwargs(**job_kwargs)
-    # PyTorch's CPU threads (DARTsort runs its CPU work in torch) sized by the task's CPUs: by default torch
-    # starts one per core of the host, not of the task
-    import torch
-    torch.set_num_threads(N_JOBS)
 
     sorter_params = spikesorting_params["sorter"]
 

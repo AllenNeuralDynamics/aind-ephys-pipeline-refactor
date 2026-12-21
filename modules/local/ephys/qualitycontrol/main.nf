@@ -26,6 +26,7 @@ process EPHYS_QUALITYCONTROL {
     """
     #!/usr/bin/env bash
     set -e
+    export OMP_NUM_THREADS=${task.cpus} MKL_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus} NUMBA_NUM_THREADS=${task.cpus}
 
     echo "[${task.tag}] running quality_control.py..."
     quality_control.py \\
