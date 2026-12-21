@@ -10,3 +10,20 @@ repos:
         language: python
         pass_filenames: false
         files: ^(pipeline/nextflow_schema\.json|pipeline/assets/default_params\.json|tests/build_app_panel\.py|\.codeocean/app-panel\.json)$
+      # Update the modules and subworkflows installed from aind-ephys-modules (pipeline/modules.json) to the latest
+      # commit of its main branch. Needs the network and Nextflow; runs on every commit. If anything changes, the commit
+      # stops: git add pipeline/ and commit again (CI runs the same check: .github/workflows/modules.yml)
+      - id: nf-core-update
+        name: nf-core modules and subworkflows update (aind-ephys-modules)
+        entry: bash -c 'nf-core modules update --all --no-preview --update-deps --dir pipeline && nf-core subworkflows update --all --no-preview --update-deps --dir pipeline'
+        language: python
+        additional_dependencies: ["nf-core==4.2.2"]
+        pass_filenames: false
+        always_run: true
+      # Copy the modules' scripts into pipeline/bin/ (staged on every executor, unlike module binaries: see the script)
+      - id: sync-module-bin
+        name: Module scripts in pipeline/bin (tests/sync_module_bin.py)
+        entry: python tests/sync_module_bin.py
+        language: python
+        pass_filenames: false
+        always_run: true
