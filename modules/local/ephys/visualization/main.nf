@@ -23,6 +23,7 @@ process EPHYS_VISUALIZATION {
     """
     #!/usr/bin/env bash
     set -e
+    export OMP_NUM_THREADS=${task.cpus} MKL_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus} NUMBA_NUM_THREADS=${task.cpus}
 
     echo "[${task.tag}] running visualization.py..."
     visualization.py \\

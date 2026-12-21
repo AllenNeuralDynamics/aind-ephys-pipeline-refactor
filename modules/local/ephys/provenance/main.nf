@@ -14,6 +14,7 @@ process EPHYS_PROVENANCE {
     """
     #!/usr/bin/env bash
     set -e
+    export OMP_NUM_THREADS=${task.cpus} MKL_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus} NUMBA_NUM_THREADS=${task.cpus}
 
     cat > provenance.json <<'PROVENANCE_EOF'
 ${groovy.json.JsonOutput.prettyPrint(provenance_json)}
