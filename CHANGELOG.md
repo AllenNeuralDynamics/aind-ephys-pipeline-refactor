@@ -7,6 +7,44 @@ All notable changes to the pipeline are documented in this file. The format is b
 Alignment with the 1.5.3 pipeline: one sample sheet row per session, the job dispatch step is back, and the step code
 is rebased on the 1.5.3 step pins.
 
+### Parameters: the 1.5 layout is back
+
+The flat, prefixed parameters (`kilosort4_batch_size`, `preprocessing_filter_type`, ...) mentioned below are replaced
+by the 1.5 parameters, nested by step. The flat names below are those of the earlier refactor.
+
+- The pipeline's Nextflow files are in `pipeline/` (Code Ocean's layout): run `nextflow run pipeline/main.nf`.
+- Every parameter and its default is in `pipeline/assets/default_params.json` (the 1.5.3 `default_params.json`, all
+  ~380 values instead of 86), described and validated by `pipeline/nextflow_schema.json` (the 1.5.3
+  `default_params_schema.json`, plus `input` and `input_url`). A 1.5 parameter file runs as it is.
+- Set a value with its dotted name (`--preprocessing.filter_type bandpass`,
+  `--spikesorting.kilosort4.sorter.batch_size 30000`) or with a nested `-params-file`, both merged over the defaults
+  key by key. Text values are converted to the schema's types (lists as comma-separated text, objects as JSON text).
+- The sorter is `spikesorting.sorter` (`--spikesorting.sorter kilosort25`); `--sorter` is gone.
+- Each step gets its own sections (and `global_job_kwargs`) as a `params.json` in its task directory, read by its
+  script as the 1.5 step code did, instead of one flag per value; only those sections are in the task's hash, so
+  changing a step's parameters reruns only that step and the ones after it on `-resume`. `provenance.json` records
+  every parameter.
+- The steps read again every value of their section that the refactor had hard-coded or left to the library: the
+  default preprocessing pipeline settings and `custom_preprocessing_pipeline`, the whole `sorter` section of each
+  sorter (passed to `run_sorter`), every postprocessing extension and metric parameter, the Bombcell thresholds, the
+  visualization settings and `results_collector.process_name`. With the defaults the values are the ones used before,
+  except DARTsort, which gets `matching_threshold` 6.0, `initial_threshold` 9.0, `subsampling_presence` 0.025 and
+  `postprocessing: agglomerate_and_clean` from the 1.5 defaults instead of DARTsort's own.
+- `postprocessing.extensions` is the 1.5 dict again: an extension set to `null` is not computed (replaces
+  `postprocessing_extensions`).
+- Keys of the 1.5 parameters that this pipeline does not use (`job_dispatch.debug`, `streaming`, ...: the sample
+  sheet replaced them; `logging`; `nwb_ecephys.lfp`; the `pipeline_*_path` keys) are accepted and ignored,
+  marked `"hidden": true` in the schema.
+- `spikesorting.dartsort.tmpdir_parent` defaults to `scratch` (the task's own folder), as below.
+- `curation.slay` uses SpikeInterface's step and parameter names: `template_similarity.template_diff_thresh` (was
+  `templates_diff`) and `slay_score` (was `slay`). The old names did not match `compute_merge_unit_groups`' steps, so
+  they were ignored, in 1.5.3 too, and SpikeInterface's defaults applied (0.25 and 0.5). The pipeline's values now
+  apply: template difference below 0.35 and SLAy score above 0.4, so SLAy suggests more merges. A parameter file
+  with the old names fails validation.
+- The Code Ocean App Panel, `.codeocean/app-panel.json`, is generated from the schema and the defaults by
+  `tests/build_app_panel.py` (one field per value, named by its dotted path); CI checks it is up to date.
+  `tests/export_default_params.py` is removed: `tests/check_*_params.py` read `pipeline/assets/default_params.json`.
+
 ### Changed
 
 - The sample sheet has one row per session: `id,input,path,skip_streams,start,end` (`assets/schema_input.json`).
@@ -71,6 +109,25 @@ is rebased on the 1.5.3 step pins.
 - The per-row planner: `EPHYS_PLAN`, `bin/plan_jobs.py` and `bin/recording_jobs.py`.
 - The sample sheet columns `format` (now `input`) and `stream` (now `skip_streams`).
 - `preprocessing_motion_win_step_norm` and `preprocessing_motion_win_scale_norm`.
+
+### Added
+
+- One session without a sample sheet: `--input` is optional. Without it, the session at `--input_url` (an `s3://` URI
+  or an absolute path) or else at the `DATA_PATH` environment variable is processed, in the format
+  `job_dispatch.input` (visible and used again, `aind` by default). On Code Ocean the data asset is mounted as `input`
+  and its S3 location arrives as `--input_url`. The App Panel has no sample sheet field anymore, and
+  `job_dispatch.input` is its second field.
+
+### Fixed
+
+- Curation reported any failure to open an analyzer as "Spike sorting failed" and went on. It now skips a job only
+  when postprocessing left its placeholder (`placeholder.npy`, a failed sort); any other failure fails the task.
+- Local runs (Docker, Apptainer): curation skipped every recording ("Spike sorting failed") and wrote no `curated/`.
+  It opens each analyzer in place, from another task's work folder, which its container did not mount. A local work
+  directory is now mounted whole into every task (`conf/base.config`); QC, visualization and NWB units saw it only
+  because their other inputs happened to span it. On AWS Batch the analyzers are `s3://` URIs, unchanged.
+- Postprocessing crashed on NWB input (`No such file or directory: 'ecephys_session'`): no metadata files are staged
+  for it, so the folder does not exist.
 
 ## [Unreleased]
 
