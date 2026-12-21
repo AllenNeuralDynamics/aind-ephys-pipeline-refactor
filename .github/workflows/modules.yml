@@ -33,8 +33,9 @@ jobs:
           nf-core subworkflows update --all --no-preview --update-deps --dir pipeline
       - name: Check the modules
         run: |
-          if [ -n "$(git status --porcelain)" ]; then
-            git status --short
+          # only pipeline/: nf-core changes nothing else (setup-nextflow leaves its download in the checkout)
+          if [ -n "$(git status --porcelain -- pipeline)" ]; then
+            git status --short -- pipeline
             echo "::error::The modules are behind aind-ephys-modules: run pre-commit run --all-files and commit the changes"
             exit 1
           fi
