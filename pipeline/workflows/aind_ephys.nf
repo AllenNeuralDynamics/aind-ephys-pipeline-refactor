@@ -41,8 +41,8 @@ workflow AIND_EPHYS {
     def sorter = params.spikesorting.sorter
     println "SORTER: ${sorter}"
 
-    // Each row: [ meta [id, out], input type, the s3:// session read in place (AIND on S3, otherwise null), streams to
-    // skip, start, end, its metadata files, its raw session (none when read in place) ]
+    // Each row: [ meta [id, out, acquisition], input type, the s3:// session read in place (AIND on S3, otherwise
+    // null), streams to skip, start, end, its metadata files, its raw session (none when read in place) ]
     def multi = samplesheet.size() > 1
     def rows = samplesheet.collect { row, input_type, input_path, skip_streams_field, start_field, end_field ->
         def session = input_path.toString().replaceAll('/+$', '')
@@ -65,7 +65,11 @@ workflow AIND_EPHYS {
             error "No metadata files (*.json) in the AIND session ${session} (row ${row.id})"
         }
         def data = streaming ? [] : file(session, checkIfExists: true)
-        def meta = row + [ out: multi ? "${row.id}/".toString() : '' ]
+        // the acquisition name of the steps' log-schema records: the session's data_description.json name (as in
+        // 1.5.3), else the row id
+        def data_description = metadata.find { f -> f.name == 'data_description.json' }
+        def acquisition = data_description ? new groovy.json.JsonSlurper().parseText( data_description.text ).name : null
+        def meta = row + [ out: multi ? "${row.id}/".toString() : '', acquisition: acquisition ?: row.id ]
         [ meta, input_type, streaming ? session : null, skip_streams, start, end, metadata, data ]
     }
     // by row id: the row's meta, and its metadata files and raw session (staged into every task that reads them)
@@ -91,8 +95,9 @@ workflow AIND_EPHYS {
     // Job dispatch (one task per row): its streams, split per recording segment and shank (job_<recording>.json)
     EPHYS_JOB_DISPATCH ( ch_rows, stepParams( [ 'job_dispatch' ] ) )
     // one item per job, so every following step runs per shank. meta: id (the recording, which names every output),
-    // row (the sample sheet row's id), out (its results prefix), stream, segment and shank (null when not split),
-    // row_jobs and stream_jobs (the row's and the stream's number of jobs) and row_streams (the row's number of streams)
+    // row (the sample sheet row's id), out (its results prefix), acquisition (its log-schema acquisition name),
+    // stream, segment and shank (null when not split), row_jobs and stream_jobs (the row's and the stream's number of
+    // jobs) and row_streams (the row's number of streams)
     def ch_jobs = EPHYS_JOB_DISPATCH.out.jobs.flatMap { meta, jobs ->
         def row_jobs = [jobs].flatten()
         def metas = row_jobs.collect { job -> jobMeta( meta, job, row_jobs.size() ) }
@@ -191,7 +196,8 @@ workflow AIND_EPHYS {
 
     // Quality control collection: one quality_control.json per row
     EPHYS_QCCOLLECTOR (
-        perRow( EPHYS_QUALITYCONTROL.out.json, rowMeta ).join( perRow( EPHYS_QUALITYCONTROL.out.figures , rowMeta ), failOnMismatch: true )
+        perRow( EPHYS_QUALITYCONTROL.out.json, rowMeta ).join( perRow( EPHYS_QUALITYCONTROL.out.figures , rowMeta ), failOnMismatch: true ),
+        stepParams( [] )
     )
 
     // NWB: the LFP per stream in parallel (alongside sorting), one NWB file per block/segment, then the units added
@@ -202,7 +208,7 @@ workflow AIND_EPHYS {
         NWB_LFP (
             ch_jobs
                 .map { meta, job ->
-                    [ groupKey( [ id: meta.stream, row: meta.row, row_streams: meta.row_streams ], meta.stream_jobs ), job ]
+                    [ groupKey( [ id: meta.stream, row: meta.row, acquisition: meta.acquisition, row_streams: meta.row_streams ], meta.stream_jobs ), job ]
                 }
                 .groupTuple()
                 .map { key, jobs -> [ key.getGroupTarget(), jobs.sort { f -> f.name }, rowFiles[key.getGroupTarget().row][1] ] },
@@ -288,5 +294,5 @@ def jobMeta(row, job, int row_jobs) {
     def shank = parts.last().startsWith('group') ? parts.last().substring(5) : null
     def segment = parts.findAll { part -> part.startsWith('recording') }.last().substring(9)
     def stream = recording.replaceFirst(~'_recording\\d*(_group\\d+)?$', '')
-    return [ id: recording, row: row.id, out: row.out, stream: stream, segment: segment ?: null, shank: shank, row_jobs: row_jobs ]
+    return [ id: recording, row: row.id, out: row.out, acquisition: row.acquisition, stream: stream, segment: segment ?: null, shank: shank, row_jobs: row_jobs ]
 }

@@ -26,6 +26,14 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
   to 96).
 - The schema's defaults match `default_params.json` (`logging.logging_cfg` and three `spikesorting.spykingcircus2` values
   differed).
+- Logging as in 1.5.3: every step gets the `logging` section. `logging.package` `logging` configures the standard
+  logging module with `logging_cfg`; `log-schema` (Code Ocean's default, in `codeocean_params.json`) writes aind
+  log-schema's structured records with the pipeline, acquisition and process names. The acquisition name is the
+  session's `data_description.json` name per sample sheet row (`meta.acquisition`, passed as `--acquisition-name`),
+  else the row id. Every step logs `stage_start`, then `stage_complete` or `stage_error`. The QC collector now gets a
+  `params.json` too. `bin/exit_codes.py` is renamed `bin/utils.py`, which also holds the logging setup.
+- aind-ephys-pipeline #185 and #186 (1.5.3: another session's metadata, or another run's parameters, reused on Code
+  Ocean) don't apply: each task writes its own `params.json`, and each session's metadata is staged from the session.
 - Set a value with its dotted name (`--preprocessing.filter_type bandpass`,
   `--spikesorting.kilosort4.sorter.batch_size 30000`) or with a nested `-params-file`, both merged over the defaults
   key by key. Text values are converted to the schema's types (lists as comma-separated text, objects as JSON text).
@@ -108,7 +116,7 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
   every unit, which took 13 of postprocessing's 45 minutes on a 626-unit probe; one job gives identical results and
   was 6.7x faster in a local benchmark. Its time is logged as `TIME principal_components`.
 - Every script logs the CPU it used, at the end of its log: `TIME cpu: <core-s> over <s> = <cores> cores on average
-  of <task CPUs> requested` (`exit_codes.run` in `bin/exit_codes.py`). It is read from the container's own CPU counter
+  of <task CPUs> requested` (`utils.run` in `bin/utils.py`). It is read from the container's own CPU counter
   (cgroup), so it includes the worker processes that SpikeInterface starts with `mp_context` `forkserver`, which
   Nextflow's `%cpu` (trace, report) misses: for preprocessing, postprocessing, the NWB steps, QC and the CPU sorters,
   `%cpu` understates the CPU used.

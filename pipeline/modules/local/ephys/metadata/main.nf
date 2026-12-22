@@ -30,6 +30,7 @@ PARAMS_EOF
     echo "[${task.tag}] running aind_metadata.py..."
     aind_metadata.py \\
         --params params.json \\
+        --acquisition-name '${meta.acquisition ?: meta.id}' \\
         --session ecephys_session \\
         ${job_arg} \\
         ${data_process_arg} \\

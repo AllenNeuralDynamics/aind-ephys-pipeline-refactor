@@ -143,10 +143,10 @@ def singleSession(Map values) {
 }
 
 //
-// A step's params.json (JSON text): global_job_kwargs and the given sections of the parameters, in the layout of
+// A step's params.json (JSON text): global_job_kwargs, logging and the given sections of the parameters, in the layout of
 // assets/default_params.json, plus any extra entries. Only these go into the task's hash, so changing another step's
 // parameters does not invalidate it on -resume.
 //
 def stepParams(List sections, Map extra = [:]) {
-    return groovy.json.JsonOutput.prettyPrint( groovy.json.JsonOutput.toJson( params.subMap( [ 'global_job_kwargs' ] + sections ) + extra ) )
+    return groovy.json.JsonOutput.prettyPrint( groovy.json.JsonOutput.toJson( params.subMap( [ 'global_job_kwargs', 'logging' ] + sections ) + extra ) )
 }

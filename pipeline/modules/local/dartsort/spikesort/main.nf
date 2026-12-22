@@ -30,6 +30,7 @@ PARAMS_EOF
     echo "[${task.tag}] running spikesort_dartsort.py..."
     spikesort_dartsort.py \\
         --params params.json \\
+        --acquisition-name '${meta.acquisition ?: meta.id}' \\
         --preprocessed ${preprocessed} \\
         ${binary_arg} \\
         ${motion_arg} \\

@@ -158,6 +158,10 @@ expected.
 > run's labels. On Code Ocean the work directory is shared by every run of the pipeline. Run them one after the
 > other (each run overwrites the labels; published results are copies and stay as they were), or give each its own
 > work directory with `-w <work dir>/<run name>`, which loses `-resume` for those runs.
+>
+> Parameters and session metadata can't mix between runs: each task writes its parameters into its own `params.json`,
+> each session's metadata files are staged from the session itself, and the session's location is part of job
+> dispatch's task hash (what 1.5.3 fixed in aind-ephys-pipeline #185 and #186).
 
 > [!NOTE]
 > The parameters are validated against `nextflow_schema.json` when the pipeline starts. If any is invalid, the
@@ -209,12 +213,13 @@ schema (types, allowed values); an unknown parameter, e.g. a typo, stops the pip
   key by key), `job_dispatch`, `preprocessing`, `spikesorting.<sorter>`, `postprocessing`, `curation`,
   `visualization`, `quality_control`, `results_collector`, `nwb_ecephys` and `nwb_units`.
 
-Each step receives only its own sections (and `global_job_kwargs`) as a `params.json` in its task directory, so the
+Each step receives only its own sections (and `global_job_kwargs` and `logging`) as a `params.json` in its task
+directory, so the
 task's `params.json` shows every value the step used, and changing one step's parameters reruns only that step and the
 ones after it on `-resume`. `provenance.json` records the full set.
 
 A few 1.5 keys are accepted but not used: the sample sheet replaced them (`job_dispatch.input`, `debug`, `streaming`,
-...), or the pipeline has no equivalent (`logging`, `nwb_ecephys.lfp`, the `pipeline_*_path` keys). They are marked
+...), or the pipeline has no equivalent (`nwb_ecephys.lfp`, the `pipeline_*_path` keys). They are marked
 `"hidden": true` in the schema, so a 1.5 parameter file still runs.
 
 ### Setting parameters
@@ -248,6 +253,21 @@ Later ones win, key by key:
    (`--postprocessing.extensions.quality_metrics.metric_names snr,firing_rate`) and objects as JSON text
    (`--preprocessing.job_kwargs '{"chunk_duration": "2s"}'`). Don't pass an empty value: Nextflow reads `--<name> ''`
    as `true`.
+
+### Logging
+
+Every step logs as the 1.5.3 steps did, set by the `logging` section:
+
+- `logging.package` `logging` (the default): the standard logging module, configured with `logging.logging_cfg`
+  (`logging.basicConfig` arguments; default: INFO, message only).
+- `logging.package` `log-schema` (Code Ocean's default, `pipeline/assets/codeocean_params.json`): aind log-schema's
+  structured records, each with the pipeline name, the acquisition name and the step's process name (e.g.
+  `Preprocessing`). The acquisition name is the session's `data_description.json` name, per sample sheet row, else the
+  row id; `logging.acquisition_name` sets one name for every row. `logging.logging_cfg` is used only when it is a
+  `logging.config.dictConfig` (it has `version`); otherwise log-schema's default configuration.
+
+Each step logs a `stage_start` event when it starts, then `stage_complete`, or `stage_error` with the traceback when it
+fails (`setup_logging` and `run` in `bin/utils.py`).
 
 ### Code Ocean App Panel
 
@@ -356,7 +376,7 @@ task may use idle cores of its instance) while memory is a hard limit, so memory
 - **Shared memory**: with Docker and on AWS Batch every task gets a 16 GB `/dev/shm` and `--memory-swappiness 20`
   (`containerOptions` in `conf/base.config`); SpikeInterface's multiprocessing needs more than Docker's 64 MB
   default. AWS Batch reads them from `containerOptions`, not `docker.runOptions`.
-- **Retries**: every step turns its failure into an exit code (`bin/exit_codes.py`) that tells Nextflow whether a
+- **Retries**: every step turns its failure into an exit code (`bin/utils.py`) that tells Nextflow whether a
   retry can help; retried tasks get more memory and time, up to 3 retries (`conf/base.config`):
 
   | Exit code | Meaning | What happens |

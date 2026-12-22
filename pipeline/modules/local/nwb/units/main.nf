@@ -29,6 +29,7 @@ PARAMS_EOF
     echo "[${task.tag}] running nwb_units.py..."
     nwb_units.py \\
         --params params.json \\
+        --acquisition-name '${meta.acquisition ?: meta.id}' \\
         --session ecephys_session \\
         --job ${jobs} \\
         ${postprocessed_arg} \\

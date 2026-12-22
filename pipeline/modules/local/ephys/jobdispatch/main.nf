@@ -27,6 +27,7 @@ PARAMS_EOF
     echo "[${task.tag}] running job_dispatch.py..."
     job_dispatch.py \\
         --params params.json \\
+        --acquisition-name '${meta.acquisition ?: meta.id}' \\
         --input '${input_type}' \\
         --data ecephys_data \\
         --remote-path '${remote_path}' \\

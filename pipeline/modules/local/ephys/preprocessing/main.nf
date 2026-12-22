@@ -33,6 +33,7 @@ PARAMS_EOF
     echo "[${task.tag}] running preprocessing.py..."
     preprocessing.py \\
         --params params.json \\
+        --acquisition-name '${meta.acquisition ?: meta.id}' \\
         --session ecephys_session \\
         --job ${job} \\
         --n-jobs ${task.cpus} \\

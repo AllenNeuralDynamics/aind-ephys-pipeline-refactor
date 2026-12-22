@@ -37,7 +37,7 @@
         },
         "logging": {
             "type": "object",
-            "description": "Not used (steps log with the standard logging module). Logging configuration for the pipeline.",
+            "description": "Logging of every step: the standard logging module, or aind log-schema's structured records (pipeline, acquisition and process names, and stage_start / stage_complete / stage_error events).",
             "additionalProperties": false,
             "required": [
                 "package"
@@ -45,12 +45,16 @@
             "properties": {
                 "package": {
                     "type": "string",
+                    "enum": [
+                        "logging",
+                        "log-schema"
+                    ],
                     "default": "logging",
-                    "description": "The package name for which to configure logging."
+                    "description": "logging: the standard logging module, configured with logging_cfg (logging.basicConfig arguments). log-schema: aind log-schema's structured records (Code Ocean's default)."
                 },
                 "logging_cfg": {
                     "type": "object",
-                    "description": "Logging configuration for the pipeline.",
+                    "description": "Logging configuration: logging.basicConfig arguments with package logging; with log-schema, a logging.config.dictConfig (with \"version\"), else log-schema's default configuration.",
                     "default": {
                         "level": "INFO",
                         "format": "%(message)s"
@@ -58,15 +62,15 @@
                 },
                 "acquisition_name": {
                     "type": "string",
-                    "description": "Name of the acquisition being processed (set by the pipeline from data_description.json)."
+                    "description": "Name of the acquisition in log-schema records. Default: per sample sheet row, its data_description.json name, else the row id. Set it to use one name for every row."
                 },
                 "pipeline_name": {
                     "type": "string",
                     "default": "AIND Ephys Pipeline",
-                    "description": "Name of the pipeline (set by the pipeline)."
+                    "description": "Name of the pipeline in log-schema records.",
+                    "hidden": true
                 }
-            },
-            "hidden": true
+            }
         },
         "global_job_kwargs": {
             "type": "object",
