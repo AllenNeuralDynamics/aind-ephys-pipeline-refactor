@@ -19,8 +19,10 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
   parameter file runs as it is once its `pipeline_version` is removed.
 - The Code Ocean App Panel has an optional `input` field (sample sheet CSV, default `null`).
 - Code Ocean overrides of the defaults are in `pipeline/assets/codeocean_params.json` (as `params_co.json` in 1.5):
-  `job_dispatch.timestamps_strategy` `drop`, `job_dispatch.min_recording_duration` 300,
-  `spikesorting.dartsort.min_drift_channels` 96. They are the App Panel's field defaults.
+  `job_dispatch.timestamps_strategy` `drop`, `job_dispatch.min_recording_duration` 300. They are the App Panel's field
+  defaults.
+- `min_drift_channels` is 64 for every sorter, also when a parameter file leaves it out (the step scripts fell back
+  to 96).
 - The schema's defaults match `default_params.json` (`logging.logging_cfg` and three `spikesorting.spykingcircus2` values
   differed).
 - Set a value with its dotted name (`--preprocessing.filter_type bandpass`,

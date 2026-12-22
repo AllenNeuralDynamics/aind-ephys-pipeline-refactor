@@ -64,7 +64,7 @@ def run() -> None:
 
     SKIP_MOTION_CORRECTION = spikesorting_params.get("skip_motion_correction", False)
     RAISE_IF_FAILS = spikesorting_params.get("raise_if_fails", True)
-    MIN_DRIFT_CHANNELS = int(spikesorting_params.get("min_drift_channels", 96))
+    MIN_DRIFT_CHANNELS = int(spikesorting_params.get("min_drift_channels", 64))
     N_JOBS = spikesorting_params.get("n_jobs", -1)
     N_JOBS = float(N_JOBS) if isinstance(N_JOBS, str) and N_JOBS.startswith("0.") else int(N_JOBS)
 

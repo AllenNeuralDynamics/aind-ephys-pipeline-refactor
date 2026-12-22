@@ -2,10 +2,5 @@
     "job_dispatch": {
         "timestamps_strategy": "drop",
         "min_recording_duration": 300
-    },
-    "spikesorting": {
-        "dartsort": {
-            "min_drift_channels": 96
-        }
     }
 }

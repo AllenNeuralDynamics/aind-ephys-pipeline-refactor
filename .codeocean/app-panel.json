@@ -3475,7 +3475,7 @@
             "description": "Minimum number of channels required to enable drift correction.",
             "type": "text",
             "value_type": "string",
-            "default_value": "96"
+            "default_value": "64"
         },
         {
             "id": "de6e4463434dfba9",
