@@ -86,7 +86,8 @@ workflow AIND_EPHYS {
         container_tag: workflow.manifest.version,
         sorter: sorter,
         command_line: workflow.commandLine,
-        parameters: params
+        // this workflow's copy of params predates nestParams: leave out the dotted keys it nested (-params-file, App Panel)
+        parameters: params.findAll { k, v -> !k.contains('.') }
     ]
     EPHYS_PROVENANCE (
         ch_rows.map { r -> [ r[0], groovy.json.JsonOutput.toJson( provenance + [ session: r[0].id ] ) ] }
