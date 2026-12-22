@@ -138,6 +138,26 @@
             ]
         },
         {
+            "id": "ecf9b99aa78cc898",
+            "category": "job_dispatch",
+            "name": "job_dispatch.start",
+            "param_name": "job_dispatch.start",
+            "description": "Start of the interval to process, in seconds from the start of each recording segment (null: from the start). Without a sample sheet only: with one, each row sets its own start. (null: none)",
+            "type": "text",
+            "value_type": "string",
+            "default_value": "null"
+        },
+        {
+            "id": "be2c1539ff15ad15",
+            "category": "job_dispatch",
+            "name": "job_dispatch.end",
+            "param_name": "job_dispatch.end",
+            "description": "End of the interval to process, in seconds (null: to the end). Without a sample sheet only: with one, each row sets its own end. (null: none)",
+            "type": "text",
+            "value_type": "string",
+            "default_value": "null"
+        },
+        {
             "id": "184a69577a2aa11c",
             "category": "job_dispatch",
             "name": "job_dispatch.timestamps_strategy",

@@ -129,7 +129,8 @@ def orderParams(Map values, Map order) {
 
 // One session without a sample sheet, as a sample sheet row: the data at input_url (Code Ocean passes the data asset
 // mounted as `input` this way) or else at the DATA_PATH environment variable (as in 1.5), in the format
-// job_dispatch.input. [] is an empty field, as nf-schema gives it.
+// job_dispatch.input, over the interval job_dispatch.start / end (as 1.5, job_dispatch.debug clips it to the first
+// debug_duration seconds when both are null). [] is an empty field, as nf-schema gives it.
 def singleSession(Map values) {
     def path = values.input_url ?: System.getenv('DATA_PATH')
     if( !path ) {
@@ -139,7 +140,9 @@ def singleSession(Map values) {
     if( !(path ==~ /^(\w+:\/\/|\/)\S.*$/) ) {
         error "input_url / DATA_PATH must be an s3:// URI or an absolute path: ${path}"
     }
-    return [ [ [ id: path.tokenize('/')[-1] ], values.job_dispatch.input, path, [], [], [] ] ]
+    def jd = values.job_dispatch
+    def (start, end) = jd.debug && jd.start == null && jd.end == null ? [ 0, jd.debug_duration ] : [ jd.start, jd.end ]
+    return [ [ [ id: path.tokenize('/')[-1] ], jd.input, path, [], start == null ? [] : start, end == null ? [] : end ] ]
 }
 
 //

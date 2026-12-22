@@ -50,9 +50,12 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
   `postprocessing: agglomerate_and_clean` from the 1.5 defaults instead of DARTsort's own.
 - `postprocessing.extensions` is the 1.5 dict again: an extension set to `null` is not computed (replaces
   `postprocessing_extensions`).
-- Keys of the 1.5 parameters that this pipeline does not use (`job_dispatch.debug`, `streaming`, ...: the sample
-  sheet replaced them; `logging`; `nwb_ecephys.lfp`; the `pipeline_*_path` keys) are accepted and ignored,
-  marked `"hidden": true` in the schema.
+- Keys of the 1.5 parameters that this pipeline does not use (`streaming`, ...: the sample sheet replaced them;
+  `nwb_ecephys.lfp`; the `pipeline_*_path` keys) are accepted and ignored, marked `"hidden": true` in the schema.
+- `job_dispatch.start` / `job_dispatch.end` (seconds, `null` by default) clip the session processed without a sample
+  sheet (`--input_url`, `DATA_PATH`, the Code Ocean data asset), as a row's `start` / `end` do; with a sample sheet
+  they are not used (a warning says so). The 1.5 `job_dispatch.debug` / `debug_duration` work again there: `debug`
+  clips the session to its first `debug_duration` seconds when start and end are not set.
 - `spikesorting.dartsort.tmpdir_parent` defaults to `scratch` (the task's own folder), as below.
 - `curation.slay` uses SpikeInterface's step and parameter names: `template_similarity.template_diff_thresh` (was
   `templates_diff`) and `slay_score` (was `slay`). The old names did not match `compute_merge_unit_groups`' steps, so
