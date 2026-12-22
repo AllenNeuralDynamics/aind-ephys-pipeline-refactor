@@ -1,0 +1,12 @@
+# Git hooks (https://pre-commit.com). Enable once per clone: pip install pre-commit && pre-commit install
+repos:
+  - repo: local
+    hooks:
+      # Regenerate the Code Ocean App Panel when the parameters change. If the panel changes, the commit stops:
+      # git add .codeocean/app-panel.json and commit again (CI runs the same check: .github/workflows/app-panel.yml)
+      - id: build-app-panel
+        name: Code Ocean App Panel (tests/build_app_panel.py)
+        entry: python tests/build_app_panel.py
+        language: python
+        pass_filenames: false
+        files: ^(pipeline/nextflow_schema\.json|pipeline/assets/default_params\.json|tests/build_app_panel\.py|\.codeocean/app-panel\.json)$

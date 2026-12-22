@@ -74,27 +74,20 @@ Run the pipeline from a sample sheet (one row per session, with the streams to s
 git clone https://github.com/AllenNeuralDynamics/aind-ephys-pipeline-refactor.git
 cd aind-ephys-pipeline-refactor
 
-nextflow run main.nf \
-    -profile docker \
-    --input samplesheet.csv \
-    -output-dir /path/to/results
-```
-
-or without cloning, from GitHub:
-
-```bash
-nextflow run AllenNeuralDynamics/aind-ephys-pipeline-refactor -r <version> \
+nextflow run pipeline/main.nf \
     -profile docker \
     --input samplesheet.csv \
     -output-dir /path/to/results
 ```
 
 The results go to `RESULTS_PATH`, or to `-output-dir` when given (see [docs/usage.md](docs/usage.md#running-the-pipeline)).
-Choose the sorter with `--sorter` (`kilosort4` by default). Every parameter
-and its default is in [`nextflow.config`](nextflow.config) and described in
-[`nextflow_schema.json`](nextflow_schema.json); override them on the command line
-(`--preprocessing_filter_type bandpass`) or with `-params-file my_params.json`. Parameters are
-grouped by step, and each sorter's parameters (`kilosort4_*`, ...) are used only when that sorter is chosen.
+Choose the sorter with `--spikesorting.sorter` (`kilosort4` by default). Every parameter and its default is in
+[`pipeline/assets/default_params.json`](pipeline/assets/default_params.json), one section per step as in the 1.5
+pipeline, described in [`pipeline/nextflow_schema.json`](pipeline/nextflow_schema.json); override them with dotted
+names on the command line (`--preprocessing.filter_type bandpass`) or with `-params-file my_params.json`. On Code
+Ocean, every parameter is a field of the generated App Panel ([`.codeocean/app-panel.json`](.codeocean/app-panel.json)). There,
+the session is the data asset mounted as `input` (read from `--input_url`), in the format `job_dispatch.input`, or the
+sessions of the sample sheet CSV given in the optional `input` field.
 
 For input layouts, profiles, parameters, compute resources and troubleshooting, see the
 [usage documentation](docs/usage.md).
