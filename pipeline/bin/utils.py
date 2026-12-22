@@ -173,7 +173,8 @@ def setup_logging(logging_params, process_name, acquisition_name):
     - package "log-schema": aind log-schema's structured records, carrying the pipeline, acquisition and process names.
       logging_cfg is its logging.config.dictConfig only when it is one (it has "version"); otherwise log-schema's
       default configuration (the defaults' logging_cfg is basicConfig arguments, which dictConfig rejects).
-    logging.acquisition_name, when set, overrides acquisition_name (the session's, passed by the workflow).
+    The acquisition name: logging.acquisition_name if set, else acquisition_name (the session's, which the workflow
+    passes as --acquisition-name), else "unknown" (as in 1.5.3).
     """
     logging_params = logging_params or {}
     logging_cfg = logging_params.get("logging_cfg") or {}
@@ -184,7 +185,7 @@ def setup_logging(logging_params, process_name, acquisition_name):
             config=logging_cfg if "version" in logging_cfg else None,
             model={
                 "pipeline_name": logging_params.get("pipeline_name") or "AIND Ephys Pipeline",
-                "acquisition_name": logging_params.get("acquisition_name") or acquisition_name,
+                "acquisition_name": logging_params.get("acquisition_name") or acquisition_name or "unknown",
                 "process_name": process_name,
             },
         )

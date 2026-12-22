@@ -55,7 +55,7 @@ cli.add_argument("--skip-streams", dest="skip_streams", type=value, required=Tru
 cli.add_argument("--start", dest="start", type=value, required=True)     # seconds, or null: from the start
 cli.add_argument("--end", dest="end", type=value, required=True)         # seconds, or null: to the end
 cli.add_argument("--params", dest="params", required=True)   # this step's parameters (params.json written by the module)
-cli.add_argument("--acquisition-name", dest="acquisition_name", required=True)   # the session's acquisition name (data_description.json), in log-schema records
+cli.add_argument("--acquisition-name", dest="acquisition_name", default=None)   # the session's acquisition name in log-schema records (passed by the pipeline)
 cli_args = cli.parse_args()
 
 data_folder = Path(cli_args.data)

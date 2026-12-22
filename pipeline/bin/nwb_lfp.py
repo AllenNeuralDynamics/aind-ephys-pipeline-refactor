@@ -32,7 +32,7 @@ lfp_gap_tolerance_ms = 1
 cli = argparse.ArgumentParser(description="nwb_lfp step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--job", dest="job", nargs="+", required=True)   # the stream's job_<recording>.json files (all segments and shanks)
 cli.add_argument("--params", dest="params", required=True)   # this step's parameters, params.json written by the module
-cli.add_argument("--acquisition-name", dest="acquisition_name", required=True)   # the session's acquisition name (data_description.json), in log-schema records
+cli.add_argument("--acquisition-name", dest="acquisition_name", default=None)   # the session's acquisition name in log-schema records (passed by the pipeline)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli_args = cli.parse_args()
 

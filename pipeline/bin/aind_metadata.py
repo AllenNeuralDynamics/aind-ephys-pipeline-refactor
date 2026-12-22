@@ -44,7 +44,7 @@ PIPELINE_NAME = "AIND Ephys Pipeline"
 
 cli = argparse.ArgumentParser(description="AIND metadata step of the AIND ephys pipeline", allow_abbrev=False)
 cli.add_argument("--params", dest="params", required=True)                          # this step's parameters (params.json written by the module)
-cli.add_argument("--acquisition-name", dest="acquisition_name", required=True)   # the session's acquisition name (data_description.json), in log-schema records
+cli.add_argument("--acquisition-name", dest="acquisition_name", default=None)   # the session's acquisition name in log-schema records (passed by the pipeline)
 cli.add_argument("--session", dest="session", required=True)                        # the staged session metadata
 cli.add_argument("--job", dest="job", nargs="*", default=[])                         # job JSONs (session name)
 cli.add_argument("--data-process", dest="data_process", nargs="*", default=[])       # every step's data_process_*.json

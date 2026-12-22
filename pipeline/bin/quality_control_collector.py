@@ -21,7 +21,7 @@ cli = argparse.ArgumentParser(description="quality_control_collector step of the
 cli.add_argument("--qc-json", dest="qc_json", nargs="+", required=True)
 cli.add_argument("--qc-figures", dest="qc_figures", nargs="+", required=True)
 cli.add_argument("--params", dest="params", required=True)   # this step's parameters (params.json written by the module): logging
-cli.add_argument("--acquisition-name", dest="acquisition_name", required=True)   # the session's acquisition name (data_description.json), in log-schema records
+cli.add_argument("--acquisition-name", dest="acquisition_name", default=None)   # the session's acquisition name in log-schema records (passed by the pipeline)
 cli_args = cli.parse_args()
 
 # Nextflow stages every input into the task directory; outputs are written there too

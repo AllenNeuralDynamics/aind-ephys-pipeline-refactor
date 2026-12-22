@@ -47,7 +47,7 @@ cli.add_argument("--unit-labels", dest="unit_labels", nargs="*", default=[])
 cli.add_argument("--visualization", dest="visualization", nargs="*", default=[])
 cli.add_argument("--data-process", dest="data_process", nargs="*", default=[])
 cli.add_argument("--params", dest="params", required=True)   # this step's parameters (params.json written by the module)
-cli.add_argument("--acquisition-name", dest="acquisition_name", required=True)   # the session's acquisition name (data_description.json), in log-schema records
+cli.add_argument("--acquisition-name", dest="acquisition_name", default=None)   # the session's acquisition name in log-schema records (passed by the pipeline)
 cli.add_argument("--n-jobs", dest="n_jobs", type=int, required=True)   # the task's CPUs (Nextflow task.cpus)
 cli_args = cli.parse_args()
 
