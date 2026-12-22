@@ -214,11 +214,12 @@ workflow AIND_EPHYS {
                 .map { key, jobs -> [ key.getGroupTarget(), jobs.sort { f -> f.name }, rowFiles[key.getGroupTarget().row][1] ] },
             stepParams( [ 'nwb_ecephys' ] )
         )
-        // the row's LFP Zarrs (locations, read in place), once all its streams are done
+        // the row's LFP Zarrs (locations, read in place), once all its streams are done; sorted, as they arrive in any
+        // order and NWB_ECEPHYS hashes the list: unsorted, it reran (and NWB_UNITS after it) on -resume
         ch_lfp = NWB_LFP.out.lfp
             .map { meta, zarrs -> [ groupKey( rowMeta[meta.row], meta.row_streams ), [zarrs].flatten().collect { zarr -> zarr.toUriString() } ] }
             .groupTuple()
-            .map { key, zarrs -> [ key.getGroupTarget(), zarrs.flatten() ] }
+            .map { key, zarrs -> [ key.getGroupTarget(), zarrs.flatten().sort() ] }
     }
     NWB_ECEPHYS (
         ch_rows.map { r -> [ r[0], r[6], r[7] ] }
@@ -227,9 +228,10 @@ workflow AIND_EPHYS {
         stepParams( [ 'nwb_ecephys' ] )
     )
     // the analyzers of the row's sorted jobs (a skipped job has a placeholder instead), once curation has written their
-    // unit labels, and every job's unit labels
+    // unit labels, and every job's unit labels. The analyzers are sorted, as they arrive in any order and NWB_UNITS
+    // hashes the list (a val): unsorted, it reran on -resume
     def ch_row_analyzers = perRow( EPHYS_CURATION.out.analyzer.map { meta, analyzer -> [ meta, meta.status == 'ok' ? analyzer : null ] }, rowMeta )
-        .map { meta, analyzers -> [ meta, analyzers.findAll { a -> a != null } ] }
+        .map { meta, analyzers -> [ meta, analyzers.findAll { a -> a != null }.sort { a -> a.toString() } ] }
     def ch_row_unit_labels = perRow( EPHYS_CURATION.out.curated.map { meta, unit_labels, _curation, _curated -> [ meta, unit_labels ] }, rowMeta )
         .map { meta, unit_labels -> [ meta, unit_labels.flatten() ] }
     NWB_UNITS (
