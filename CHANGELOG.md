@@ -21,6 +21,9 @@ is rebased on the 1.5.3 step pins.
 - The step scripts are the modules' scripts: `pipeline/bin/` is a copy of them, written by `tests/sync_module_bin.py`
   (module binaries aren't staged on AWS Batch with an S3 work directory, i.e. Code Ocean).
 - The modules emit their package versions in the `versions` topic and accept `ext.args` and `ext.when`.
+- Each module runs with a private, per-task `HOME` (`mktemp -d /tmp/home.XXXXXX`, removed on exit), as in 1.5.3: the
+  images' home is not world-writable, so steps run as another UID (`docker -u`, Apptainer/Singularity, which Nextflow
+  starts with `--no-home`) failed with a `PermissionError` as soon as Python wrote to `~` (aind-ephys-modules #4).
 - Pre-commit hooks update the modules (`nf-core modules update --all`, `nf-core subworkflows update --all`) and
   `pipeline/bin/` on every commit; CI (`.github/workflows/modules.yml`) fails when they are behind aind-ephys-modules.
 

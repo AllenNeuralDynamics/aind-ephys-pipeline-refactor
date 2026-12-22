@@ -33,6 +33,8 @@ process EPHYS_PREPROCESSING {
     #!/usr/bin/env bash
     set -e
     export OMP_NUM_THREADS=${task.cpus} MKL_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus} NUMBA_NUM_THREADS=${task.cpus}
+    # private HOME owned by the running UID (docker -u, Apptainer --no-home): the images' home is not world-writable
+    export HOME=\$(mktemp -d /tmp/home.XXXXXX); trap 'rm -rf "\$HOME"' EXIT
 
     cat > params.json <<'PARAMS_EOF'
 ${step_params}
