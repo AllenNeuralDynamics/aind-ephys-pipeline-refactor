@@ -1,0 +1,43 @@
+# The modules and subworkflows under pipeline/modules/aind and pipeline/subworkflows/aind are installed from
+# aind-ephys-modules with nf-core, and pipeline/bin/ is a copy of their scripts: fail when either is behind the main
+# branch of aind-ephys-modules (fix: pre-commit run --all-files, or the two steps below, then commit the result)
+name: Modules
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  NXF_VER: "26.10.4"
+
+jobs:
+  up-to-date:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: ${{ env.NXF_VER }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install nf-core==4.2.2
+      - name: nf-core update
+        run: |
+          nf-core modules update --all --no-preview --update-deps --dir pipeline
+          nf-core subworkflows update --all --no-preview --update-deps --dir pipeline
+      - name: Check the modules
+        run: |
+          # only pipeline/: nf-core changes nothing else (setup-nextflow leaves its download in the checkout)
+          if [ -n "$(git status --porcelain -- pipeline)" ]; then
+            git status --short -- pipeline
+            echo "::error::The modules are behind aind-ephys-modules: run pre-commit run --all-files and commit the changes"
+            exit 1
+          fi
+      - name: Check pipeline/bin
+        run: python tests/sync_module_bin.py --check
