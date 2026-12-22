@@ -1,4 +1,5 @@
 {
+    "pipeline_version": "1.5.0",
     "input": null,
     "logging": {
         "package": "logging",

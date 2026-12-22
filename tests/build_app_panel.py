@@ -10,7 +10,7 @@ converts the text to the schema's types.
 
 - enums and booleans: a list to pick from; everything else: text
 - lists: comma-separated text; free-form objects (e.g. job_kwargs) and nested lists: JSON text
-- left out: keys marked "hidden" in the schema (not used by this pipeline), keys with no default (e.g. optional metric
+- left out: keys marked "hidden" in the schema (not used by this pipeline, and pipeline_version), keys with no default (e.g. optional metric
   params: set them with -params-file) and empty-text defaults: Nextflow reads `--<name> ''` as `true`, so a field must
   never be blank
 - the session is the data asset mounted as `input` (Code Ocean passes its S3 location as --input_url), in the format

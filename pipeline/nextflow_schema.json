@@ -6,6 +6,7 @@
     "type": "object",
     "additionalProperties": false,
     "required": [
+        "pipeline_version",
         "logging"
     ],
     "properties": {
@@ -25,6 +26,13 @@
             "type": "string",
             "pattern": "^(\\w+://|/)\\S.*$",
             "description": "One session to process when no sample sheet is given (--input): an s3:// URI or an absolute path, in the format job_dispatch.input. On Code Ocean it is the S3 location of the data asset mounted as `input`. Default: the DATA_PATH environment variable.",
+            "hidden": true
+        },
+        "pipeline_version": {
+            "type": "string",
+            "pattern": "^1\\.5\\.[0-9]+$",
+            "default": "1.5.0",
+            "description": "Version of the pipeline the parameters are compatible with. This should be updated when default parameters are changed in a way that is not backward compatible.",
             "hidden": true
         },
         "logging": {

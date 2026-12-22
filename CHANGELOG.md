@@ -15,8 +15,9 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
 - The pipeline's Nextflow files are in `pipeline/` (Code Ocean's layout): run `nextflow run pipeline/main.nf`.
 - Every parameter and its default is in `pipeline/assets/default_params.json` (the 1.5.3 `default_params.json`, all
   ~380 values instead of 86), described and validated by `pipeline/nextflow_schema.json` (the 1.5.3
-  `default_params_schema.json`, plus `input` and `input_url`, without `pipeline_version`, which nothing read). A 1.5
-  parameter file runs as it is once its `pipeline_version` is removed.
+  `default_params_schema.json`, plus `input` and `input_url`). A 1.5 parameter file runs as it is.
+- `pipeline_version` (`1.5.0`) is validated as in 1.5: a parameter file must give a `1.5.x` version, and a release
+  that breaks the parameters changes the pattern and the default together. It is not in the App Panel.
 - The Code Ocean App Panel has an optional `input` field (sample sheet CSV, default `null`).
 - Code Ocean overrides of the defaults are in `pipeline/assets/codeocean_params.json` (as `params_co.json` in 1.5):
   `job_dispatch.timestamps_strategy` `drop`, `job_dispatch.min_recording_duration` 300. They are the App Panel's field
