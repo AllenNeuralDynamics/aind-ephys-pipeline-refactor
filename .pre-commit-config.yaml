@@ -15,7 +15,9 @@ repos:
       # stops: git add pipeline/ and commit again (CI runs the same check: .github/workflows/modules.yml)
       - id: nf-core-update
         name: nf-core modules and subworkflows update (aind-ephys-modules)
-        entry: bash -c 'nf-core modules update --all --no-preview --update-deps --dir pipeline && nf-core subworkflows update --all --no-preview --update-deps --dir pipeline'
+        # git exports GIT_INDEX_FILE (this repo's index) to hooks: unset it, or nf-core's git calls in its module cache
+        # (~/.config/nfcore) read the wrong index and fail with "local changes would be overwritten by merge"
+        entry: env -u GIT_INDEX_FILE bash -c 'nf-core modules update --all --no-preview --update-deps --dir pipeline && nf-core subworkflows update --all --no-preview --update-deps --dir pipeline'
         language: python
         additional_dependencies: ["nf-core==4.2.2"]
         pass_filenames: false

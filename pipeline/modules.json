@@ -22,7 +22,7 @@
           },
           "ephys/metadata": {
             "branch": "main",
-            "git_sha": "242e7373896852e375f1cf9567f7c4991e11b7ae",
+            "git_sha": "930f9d66fc26f0083021e6af546f8209654df8ed",
             "installed_by": ["modules"]
           },
           "ephys/postprocessing": {
