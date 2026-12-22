@@ -35,7 +35,10 @@ in parallel.
 
 Without a sample sheet the pipeline processes **one session**: the one at `--input_url` (an `s3://` URI or an absolute
 path), or else at the `DATA_PATH` environment variable, as in 1.5. Its input type is `--job_dispatch.input` (`aind` by
-default), and it is processed whole, with no stream left out. On Code Ocean this is how the run's data asset is read:
+default), with no stream left out, over the interval `--job_dispatch.start` / `--job_dispatch.end` (seconds; by
+default the whole session). As in 1.5, `job_dispatch.debug` clips it to its first `job_dispatch.debug_duration`
+seconds when start and end are not set. With a sample sheet these are not used: each row sets its own interval. On
+Code Ocean this is how the run's data asset is read:
 mount it as `input`, and Code Ocean passes its S3 location as `--input_url`.
 
 ```bash
@@ -109,10 +112,12 @@ parallel.
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `job_dispatch_split_segments` | `true` | Process each recording segment independently; `false` concatenates the segments. |
-| `job_dispatch_split_groups` | `true` | Process electrode groups (e.g. shanks) as separate jobs; `false` combines them. |
-| `job_dispatch_timestamps_strategy` | `reset` | Faulty sample timestamps: `skip` the check, `reset` the timestamps of every stream of the session when one stream has faulty timestamps, or `drop` the recording segments with faulty timestamps. |
-| `job_dispatch_min_recording_duration` | `-1` | Streams shorter than this (seconds, before the interval is applied) are not processed; `-1` keeps every stream. |
+| `job_dispatch.split_segments` | `true` | Process each recording segment independently; `false` concatenates the segments. |
+| `job_dispatch.split_groups` | `true` | Process electrode groups (e.g. shanks) as separate jobs; `false` combines them. |
+| `job_dispatch.timestamps_strategy` | `reset` | Faulty sample timestamps: `skip` the check, `reset` the timestamps of every stream of the session when one stream has faulty timestamps, or `drop` the recording segments with faulty timestamps. |
+| `job_dispatch.min_recording_duration` | `-1` | Streams shorter than this (seconds, before the interval is applied) are not processed; `-1` keeps every stream. |
+| `job_dispatch.start` | `null` | Without a sample sheet: start of the interval, in seconds; `null`: from the start. |
+| `job_dispatch.end` | `null` | Without a sample sheet: end of the interval, in seconds; `null`: to the end. |
 
 ## Running the pipeline
 
@@ -218,7 +223,7 @@ directory, so the
 task's `params.json` shows every value the step used, and changing one step's parameters reruns only that step and the
 ones after it on `-resume`. `provenance.json` records the full set.
 
-A few 1.5 keys are accepted but not used: the sample sheet replaced them (`job_dispatch.input`, `debug`, `streaming`,
+A few 1.5 keys are accepted but not used: the sample sheet replaced them (`job_dispatch.input`, `streaming`,
 ...), or the pipeline has no equivalent (`nwb_ecephys.lfp`, the `pipeline_*_path` keys). They are marked
 `"hidden": true` in the schema, so a 1.5 parameter file still runs.
 

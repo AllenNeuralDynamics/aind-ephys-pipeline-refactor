@@ -31,6 +31,9 @@ workflow {
     // the sessions, [ meta [id], input, path, skip_streams, start, end ] each: the sample sheet's rows (several per run),
     // or without one the session at input_url / DATA_PATH (Code Ocean: the data asset mounted as `input`)
     def sessions = params.input ? samplesheetToList(params.input, "${projectDir}/assets/schema_input.json") : singleSession( params )
+    if( params.input && [ params.job_dispatch.start, params.job_dispatch.end ].any { v -> v != null } ) {
+        log.warn "job_dispatch.start / end are not used with a sample sheet: set each row's start / end"
+    }
     AIND_EPHYS ( sessions )
 
     publish:
