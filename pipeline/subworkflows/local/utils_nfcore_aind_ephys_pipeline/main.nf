@@ -1,6 +1,7 @@
 /*
  * Parameter helpers called from main.nf: dotted/App Panel text values converted to the schema's types, unknown keys
- * in open sections reported, and the key order Nextflow loses when merging a -params-file restored.
+ * in open sections reported, and the key order Nextflow loses when merging a -params-file restored; and stepParams, each
+ * step's parameters, called from workflows/aind_ephys.nf.
  */
 
 // Dotted names that arrive as flat top-level keys moved into the nested parameters, in place: Nextflow nests dotted
@@ -139,4 +140,13 @@ def singleSession(Map values) {
         error "input_url / DATA_PATH must be an s3:// URI or an absolute path: ${path}"
     }
     return [ [ [ id: path.tokenize('/')[-1] ], values.job_dispatch.input, path, [], [], [] ] ]
+}
+
+//
+// A step's params.json (JSON text): global_job_kwargs and the given sections of the parameters, in the layout of
+// assets/default_params.json, plus any extra entries. Only these go into the task's hash, so changing another step's
+// parameters does not invalidate it on -resume.
+//
+def stepParams(List sections, Map extra = [:]) {
+    return groovy.json.JsonOutput.prettyPrint( groovy.json.JsonOutput.toJson( params.subMap( [ 'global_job_kwargs' ] + sections ) + extra ) )
 }

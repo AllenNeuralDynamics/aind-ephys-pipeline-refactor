@@ -471,7 +471,7 @@ postprocessing.py \
 
 `--n-jobs` is the task's CPUs (`task.cpus`); `--pipeline-url` and `--pipeline-version` (`manifest.homePage`,
 `manifest.version`) are recorded as the code URL and version of the step's processing metadata. `--params` is the
-step's parameters: the workflow passes each module its sections (`stepParams` in `workflows/aind_ephys.nf`), the module
+step's parameters: the workflow passes each module its sections (`stepParams` in `subworkflows/local/utils_nfcore_aind_ephys_pipeline`), the module
 writes them to `params.json`, and the script reads them as the 1.5 step code did (`params["postprocessing"]`,
 `params["global_job_kwargs"]`). To add a parameter, add it with its default to `assets/default_params.json`, describe
 it in `nextflow_schema.json`, read it in the script and regenerate the App Panel (`python tests/build_app_panel.py`).

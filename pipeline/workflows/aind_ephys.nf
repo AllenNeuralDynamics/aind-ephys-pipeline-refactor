@@ -25,6 +25,7 @@ include { NWB_LFP                } from '../modules/local/nwb/lfp'
 include { NWB_ECEPHYS            } from '../modules/local/nwb/ecephys'
 include { NWB_UNITS              } from '../modules/local/nwb/units'
 include { SPIKESORT              } from '../subworkflows/local/spikesort'
+include { stepParams             } from '../subworkflows/local/utils_nfcore_aind_ephys_pipeline'
 
 workflow AIND_EPHYS {
 
@@ -258,15 +259,6 @@ workflow AIND_EPHYS {
         .flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
     nwb               = NWB_UNITS.out.nwb.mix( NWB_UNITS.out.error )
         .flatMap { meta, files -> [files].flatten().collect { f -> [ meta, f ] } }
-}
-
-//
-// A step's params.json (JSON text): global_job_kwargs and the given sections of the parameters, in the layout of
-// assets/default_params.json, plus any extra entries. Only these go into the task's hash, so changing another step's
-// parameters does not invalidate it on -resume.
-//
-def stepParams(List sections, Map extra = [:]) {
-    return groovy.json.JsonOutput.prettyPrint( groovy.json.JsonOutput.toJson( params.subMap( [ 'global_job_kwargs' ] + sections ) + extra ) )
 }
 
 //
