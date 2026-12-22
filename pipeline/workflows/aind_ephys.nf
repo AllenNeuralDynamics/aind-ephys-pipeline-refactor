@@ -97,14 +97,16 @@ workflow AIND_EPHYS {
     EPHYS_JOBDISPATCH ( ch_rows, stepParams( [ 'job_dispatch' ] ) )
     // one item per job, so every following step runs per shank. meta: id (the recording, which names every output),
     // row (the sample sheet row's id), out (its results prefix), acquisition (its log-schema acquisition name),
-    // stream, segment and shank (null when not split), row_jobs and stream_jobs (the row's and the stream's number of
-    // jobs) and row_streams (the row's number of streams)
+    // stream, segment and shank (null when not split), duration (seconds; the job file's), row_jobs and stream_jobs (the
+    // row's and the stream's number of jobs), stream_duration (its longest job) and row_streams (the row's number of
+    // streams). The durations scale the time limits of the slurm profile (nextflow.config)
     def ch_jobs = EPHYS_JOBDISPATCH.out.jobs.flatMap { meta, jobs ->
         def row_jobs = [jobs].flatten()
         def metas = row_jobs.collect { job -> jobMeta( meta, job, row_jobs.size() ) }
         def stream_jobs = metas.countBy { m -> m.stream }
+        def stream_duration = metas.groupBy { m -> m.stream }.collectEntries { stream, ms -> [ (stream): ms*.duration.findAll { d -> d != null }.max() ] }
         [ metas, row_jobs ].transpose().collect { m, job ->
-            [ m + [ stream_jobs: stream_jobs[m.stream], row_streams: stream_jobs.size() ], job ]
+            [ m + [ stream_jobs: stream_jobs[m.stream], stream_duration: stream_duration[m.stream], row_streams: stream_jobs.size() ], job ]
         }
     }
     // every job file of a row, for the steps that run once per row (metadata, NWB)
@@ -209,7 +211,7 @@ workflow AIND_EPHYS {
         NWB_LFP (
             ch_jobs
                 .map { meta, job ->
-                    [ groupKey( [ id: meta.stream, row: meta.row, acquisition: meta.acquisition, row_streams: meta.row_streams ], meta.stream_jobs ), job ]
+                    [ groupKey( [ id: meta.stream, row: meta.row, acquisition: meta.acquisition, duration: meta.stream_duration, row_streams: meta.row_streams ], meta.stream_jobs ), job ]
                 }
                 .groupTuple()
                 .map { key, jobs -> [ key.getGroupTarget(), jobs.sort { f -> f.name }, rowFiles[key.getGroupTarget().row][1] ] },
@@ -297,5 +299,7 @@ def jobMeta(row, job, int row_jobs) {
     def shank = parts.last().startsWith('group') ? parts.last().substring(5) : null
     def segment = parts.findAll { part -> part.startsWith('recording') }.last().substring(9)
     def stream = recording.replaceFirst(~'_recording\\d*(_group\\d+)?$', '')
-    return [ id: recording, row: row.id, out: row.out, acquisition: row.acquisition, stream: stream, segment: segment ?: null, shank: shank, row_jobs: row_jobs ]
+    // the job's duration (seconds, after the row's interval); none in stub runs, whose job files are empty
+    def duration = job.size() > 0 ? new groovy.json.JsonSlurper().parseText( job.text ).duration : null
+    return [ id: recording, row: row.id, out: row.out, acquisition: row.acquisition, stream: stream, segment: segment ?: null, shank: shank, duration: duration, row_jobs: row_jobs ]
 }

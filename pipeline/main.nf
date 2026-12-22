@@ -10,7 +10,7 @@
  *
  * Every parameter and its default is in assets/default_params.json (described in nextflow_schema.json); override with
  * dotted parameters (--preprocessing.filter_type bandpass) or a nested -params-file.
- * Results go to outputDir (RESULTS_PATH, or -output-dir <dir>).
+ * Results go to outputDir (--outdir, else RESULTS_PATH; -output-dir <dir> overrides both).
  */
 
 include { validateParameters; samplesheetToList                             } from 'plugin/nf-schema'

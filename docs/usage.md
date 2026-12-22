@@ -136,11 +136,11 @@ results/             # Pipeline results (outputDir, see below)
 .nextflow.log        # Nextflow log file
 ```
 
-The results directory is the pipeline's `outputDir` in `nextflow.config`: the `RESULTS_PATH` environment variable
-(set by launchers such as Code Ocean), or `-output-dir <dir>` (a local path or an `s3://` URI), which overrides it.
+The results directory is the pipeline's `outputDir` in `nextflow.config`: `--outdir <dir>`, else the `RESULTS_PATH`
+environment variable (set by launchers such as Code Ocean); `-output-dir <dir>` (a local path or an `s3://` URI)
+overrides both.
 Every published output (see [output.md](output.md)) is copied there, as declared in the `output {}` block of
-`main.nf`. With neither, the pipeline stops before running a task. `--outdir` is not used; a launcher that still
-passes it is not stopped (`validation.ignoreParams`).
+`main.nf`. With none of them, the pipeline stops before running a task.
 
 Since `main.nf` is at the repository root, the pipeline can also be run straight from GitHub. Pin a release with
 `-r` so that the same code and containers are used every time:
@@ -181,15 +181,18 @@ with a `withName` selector in a `-c` config.
 
 ## Profiles
 
-Select the container runtime with `-profile`. It is not detected automatically: always give one of `docker`,
-`apptainer` or `singularity`. Tasks run on the machine that runs Nextflow (local executor).
+Select where and how the tasks run with `-profile`. It is not detected automatically: always give one of `docker`,
+`apptainer`, `singularity` or `slurm`. With the first three, tasks run on the machine that runs Nextflow (local
+executor), and no task asks for more CPUs or memory than the machine has (`process.resourceLimits`, read from the
+machine), so a machine with less than the 64 GB of `process_high` needs no extra config.
 
 | Profile | Description |
 | --- | --- |
 | `docker` | Run every task with Docker on the local machine. Public S3 data is read anonymously. |
-| `apptainer` | Run every task with Apptainer. Sets `PYTHONNOUSERSITE=1` so user site-packages are not used. |
+| `apptainer` | Run every task with Apptainer on the local machine. Sets `PYTHONNOUSERSITE=1` so user site-packages are not used. |
 | `singularity` | Same as `apptainer`, with Singularity. |
-| `codeocean` | Code Ocean (AWS Batch), where there is no `envWhitelist`: sets the [Figpack](#figpack) variables in the task environment (`FIGPACK_API_KEY` from the launch environment, `FIGPACK_BUCKET=aind-figpack-client`, `FIGPACK_UPLOAD=1`), as the 1.5 pipeline did. It sets nothing else. |
+| `slurm` | Submit every task as a SLURM job, run with Apptainer (see [Running on SLURM](#running-on-slurm)). Untested. |
+| `codeocean` | Code Ocean (AWS Batch; Code Ocean's own config sets the executor and the queue). There is no `envWhitelist` there, so it sets the [Figpack](#figpack) variables in the task environment (`FIGPACK_API_KEY` from the launch environment, `FIGPACK_BUCKET=aind-figpack-client`, `FIGPACK_UPLOAD=1`), as the 1.5 pipeline did, and tags the jobs with 1.5's cost label (`allen-batch-pipeline: aind-ephys-pipeline`). |
 
 ### Running locally
 
@@ -202,6 +205,24 @@ nextflow -log ./results/nextflow/nextflow.log \
 ```
 
 Nextflow only runs as many tasks at once as fit in the machine's CPUs and memory.
+
+### Running on SLURM
+
+[`pipeline/assets/slurm_submit.sh`](../pipeline/assets/slurm_submit.sh) is a SLURM job that runs Nextflow with the
+`slurm` profile: fill in its paths and partitions and submit it with `sbatch`. Nextflow then submits each step as its
+own job, run with Apptainer:
+
+- **Queues**: from the environment (the profiles can't read `--` parameters under every Nextflow config parser):
+  `SLURM_QUEUE` for every step (unset: the cluster's default partition) and `SLURM_GPU_QUEUE` for the GPU sorters
+  (default: `SLURM_QUEUE`), which also ask for `--gres=gpu:1`.
+- **Time limits**: as in 1.5, they scale with the recording: preprocessing, sorting and postprocessing get 4 times the
+  job's duration, visualization and QC 2 times, curation a sixth, and the LFP 2 times its stream's longest job; at
+  least 1 hour, times the attempt number. The duration is the one job dispatch writes into each job file (after the
+  row's interval). The per-session steps keep the limits of [Compute resources](#compute-resources).
+- **Site settings** (e.g. `clusterOptions`, or Singularity instead of Apptainer: `apptainer.enabled = false`,
+  `singularity.enabled = true`): in `pipeline/slurm_custom.config`, which the script passes with `-c` when it exists.
+
+The `slurm` profile has not been tested on a cluster.
 
 ## Parameters
 

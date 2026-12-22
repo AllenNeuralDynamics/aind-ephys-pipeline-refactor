@@ -27,6 +27,19 @@ is rebased on the 1.5.3 step pins.
 - Pre-commit hooks update the modules (`nf-core modules update --all`, `nf-core subworkflows update --all`) and
   `pipeline/bin/` on every commit; CI (`.github/workflows/modules.yml`) fails when they are behind aind-ephys-modules.
 
+### Backends as profiles
+
+- `slurm` profile and `pipeline/assets/slurm_submit.sh` (from 1.5's `nextflow_slurm.config` and `slurm_submit.sh`;
+  untested): every step a SLURM job, run with Apptainer; queues from `SLURM_QUEUE` / `SLURM_GPU_QUEUE`
+  (environment: the profiles can't read `--` parameters under every config parser); the per-job steps' time limits
+  scale with the job's duration (4x preprocessing, sorting and postprocessing, 2x visualization and QC, a sixth for
+  curation; the LFP 2x its stream's longest job; at least 1 h, times the attempt). Each job's meta now carries its
+  `duration` (from its job file) and `stream_duration`.
+- The `docker`, `apptainer` and `singularity` profiles cap every task at the machine's CPUs and memory
+  (`process.resourceLimits`): a machine with less than 64 GB no longer needs a `-c` config.
+- `codeocean` tags the jobs with 1.5's cost label (`resourceLabels`, `allen-batch-pipeline: aind-ephys-pipeline`).
+- `--outdir` sets the results directory again, before `RESULTS_PATH` (`-output-dir` still overrides both).
+
 ### Parameters: the 1.5 layout is back
 
 The flat, prefixed parameters (`kilosort4_batch_size`, `preprocessing_filter_type`, ...) mentioned below are replaced

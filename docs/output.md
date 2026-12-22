@@ -4,7 +4,7 @@
 
 This document describes the output produced by the pipeline. The steps run in the Nextflow work directory, and the
 workflow outputs (the `output {}` block of `main.nf`) publish their results to the results directory: the
-pipeline's `outputDir`: `RESULTS_PATH`, or `-output-dir` when given (`nextflow.config`). Each job's results are
+pipeline's `outputDir`: `--outdir`, else `RESULTS_PATH`, or `-output-dir` when given (`nextflow.config`). Each job's results are
 published as soon as its task finishes, renamed into the layout below; the session-level files (AIND metadata, the
 quality control report, NWB files, provenance) when their step finishes. With one sample sheet row the layout is at
 the top of the results directory; with several, each session has its own copy of it under `<outputDir>/<id>/`.
