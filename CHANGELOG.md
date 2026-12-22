@@ -15,7 +15,14 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
 - The pipeline's Nextflow files are in `pipeline/` (Code Ocean's layout): run `nextflow run pipeline/main.nf`.
 - Every parameter and its default is in `pipeline/assets/default_params.json` (the 1.5.3 `default_params.json`, all
   ~380 values instead of 86), described and validated by `pipeline/nextflow_schema.json` (the 1.5.3
-  `default_params_schema.json`, plus `input` and `input_url`). A 1.5 parameter file runs as it is.
+  `default_params_schema.json`, plus `input` and `input_url`, without `pipeline_version`, which nothing read). A 1.5
+  parameter file runs as it is once its `pipeline_version` is removed.
+- The Code Ocean App Panel has an optional `input` field (sample sheet CSV, default `null`).
+- Code Ocean overrides of the defaults are in `pipeline/assets/codeocean_params.json` (as `params_co.json` in 1.5):
+  `job_dispatch.timestamps_strategy` `drop`, `job_dispatch.min_recording_duration` 300,
+  `spikesorting.dartsort.min_drift_channels` 96. They are the App Panel's field defaults.
+- The schema's defaults match `default_params.json` (`logging.logging_cfg` and three `spikesorting.spykingcircus2` values
+  differed).
 - Set a value with its dotted name (`--preprocessing.filter_type bandpass`,
   `--spikesorting.kilosort4.sorter.batch_size 30000`) or with a nested `-params-file`, both merged over the defaults
   key by key. Text values are converted to the schema's types (lists as comma-separated text, objects as JSON text).

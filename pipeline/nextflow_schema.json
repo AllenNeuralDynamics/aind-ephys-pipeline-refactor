@@ -6,12 +6,14 @@
     "type": "object",
     "additionalProperties": false,
     "required": [
-        "pipeline_version",
         "logging"
     ],
     "properties": {
         "input": {
-            "type": "string",
+            "type": [
+                "string",
+                "null"
+            ],
             "format": "file-path",
             "exists": true,
             "schema": "assets/schema_input.json",
@@ -24,11 +26,6 @@
             "pattern": "^(\\w+://|/)\\S.*$",
             "description": "One session to process when no sample sheet is given (--input): an s3:// URI or an absolute path, in the format job_dispatch.input. On Code Ocean it is the S3 location of the data asset mounted as `input`. Default: the DATA_PATH environment variable.",
             "hidden": true
-        },
-        "pipeline_version": {
-            "type": "string",
-            "pattern": "^1\\.5\\.[0-9]+$",
-            "description": "Version of the pipeline the parameters are compatible with. This should be updated when default parameters are changed in a way that is not backward compatible."
         },
         "logging": {
             "type": "object",
@@ -46,7 +43,10 @@
                 "logging_cfg": {
                     "type": "object",
                     "description": "Logging configuration for the pipeline.",
-                    "default": {}
+                    "default": {
+                        "level": "INFO",
+                        "format": "%(message)s"
+                    }
                 },
                 "acquisition_name": {
                     "type": "string",
@@ -2801,7 +2801,7 @@
                                 },
                                 "max_jitter_ms": {
                                     "type": "number",
-                                    "default": 0.1,
+                                    "default": 0.2,
                                     "minimum": 0,
                                     "description": "Maximum jitter in milliseconds."
                                 },
@@ -2810,7 +2810,7 @@
                                         "number",
                                         "null"
                                     ],
-                                    "default": null,
+                                    "default": 1,
                                     "description": "Threshold for sparsification. If null, no sparsification."
                                 },
                                 "mean_sd_ratio_threshold": {
@@ -2871,7 +2871,7 @@
                                         "folder",
                                         "no-cache"
                                     ],
-                                    "default": "memory",
+                                    "default": "no-cache",
                                     "description": "Caching mode."
                                 },
                                 "memory_limit": {

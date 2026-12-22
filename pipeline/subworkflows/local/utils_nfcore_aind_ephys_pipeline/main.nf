@@ -32,13 +32,17 @@ def typeParams(Map values, Map node, Map root) {
             values[kebab] = values[kebab] instanceof Map && value instanceof Map ? mergeOrder( values[kebab], value ) : value
         }
     }
-    values.each { key, value ->
+    values.keySet().toList().each { key ->
+        def value = values[key]
         def child = schemaNode( node?.properties?.get(key) ?: (node?.additionalProperties instanceof Map ? node.additionalProperties : null), root )
         if( value instanceof Map ) {
             typeParams( value, child, root )
         }
         else if( value instanceof String && child ) {
-            values[key] = fromText( value, child, root )
+            def typed = fromText( value, child, root )
+            // a top-level command-line value (e.g. --input null) is read-only: it is replaced only once removed
+            values.remove(key)
+            values[key] = typed
         }
     }
 }

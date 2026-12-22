@@ -252,14 +252,17 @@ Later ones win, key by key:
 ### Code Ocean App Panel
 
 Code Ocean passes only the parameters of its App Panel, [`.codeocean/app-panel.json`](../.codeocean/app-panel.json).
-It is generated from the schema and the defaults, with one field per value named by its dotted path (e.g.
+It is generated from the schema and the defaults, with the Code Ocean overrides of
+[`pipeline/assets/codeocean_params.json`](../pipeline/assets/codeocean_params.json) (e.g. `job_dispatch.timestamps_strategy
+drop`) as its field defaults: Code Ocean passes every field, so these are its defaults. Every override needs a panel
+field, or the build fails. There is one field per value named by its dotted path (e.g.
 `postprocessing.extensions.correlograms.window_ms`), grouped in sections: one per top-level section of the
-parameters, one per sorter, and "Pipeline options" (sorter, input format, pipeline version) first. Objects that are empty by default, such as a step's `job_kwargs`
+parameters, one per sorter, and "Pipeline options" (sorter, input format, sample sheet) first. Objects that are empty by default, such as a step's `job_kwargs`
 or `postprocessing.extensions.amplitude_scalings`, are one JSON field. Keys with no default (e.g. optional metric
 parameters), empty-text defaults and hidden keys are not in the panel: set them with a parameter file. The session is
-the data asset mounted as `input` (passed as `--input_url`), in the format chosen in the `job_dispatch.input` field;
-there is no sample sheet field, since a blank field would arrive as `true`. After changing
-the schema or the defaults, regenerate it (CI fails when it is out of date):
+the data asset mounted as `input` (passed as `--input_url`), in the format chosen in the `job_dispatch.input` field,
+unless the `input` field (default `null`) is set to a sample sheet CSV, e.g. one in an attached data asset. After changing
+the schema, the defaults or the Code Ocean overrides, regenerate it (CI fails when it is out of date):
 
 ```bash
 python tests/build_app_panel.py
