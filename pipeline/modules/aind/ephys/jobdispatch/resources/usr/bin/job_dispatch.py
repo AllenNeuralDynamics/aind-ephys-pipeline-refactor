@@ -15,6 +15,7 @@
 #     the session at the same place resolves them
 import utils
 import argparse
+import inspect
 import json
 import logging
 import sys
@@ -196,6 +197,103 @@ def is_skipped(stream_name, skip_streams):
     if skipped:
         logging.info(f"\t\tSkipping {stream_name} (skip_streams: {skip_streams})")
     return skipped
+
+
+def read_with_reader(spikeinterface_info, session, session_name, skip_streams):
+    """
+    The recordings of a session read by a SpikeInterface reader (spikeinterface_info, as in 1.5): reader_type,
+    reader_kwargs, keep_stream_substrings / skip_stream_substrings, probe_paths. One recording per block and stream
+    (neo readers), each named block<index>_<stream>_recording.
+
+    The session is the sample sheet's path (staged as ecephys_data/<name>): without a file_path / folder_path in
+    reader_kwargs, the reader opens it; relative paths in reader_kwargs (file_path(s), folder_path(s)) and probe_paths
+    are inside it (a folder). Absolute paths and URIs are used as given.
+    """
+    from spikeinterface.extractors import recording_extractor_full_dict
+    from spikeinterface.extractors.neoextractors import neo_recording_class_dict
+
+    reader_type = spikeinterface_info["reader_type"]
+    if reader_type not in recording_extractor_full_dict:
+        raise utils.InputError(
+            f"Reader type {reader_type} not supported. Available readers: {list(recording_extractor_full_dict)}"
+        )
+    reader = recording_extractor_full_dict[reader_type]
+    reader_kwargs = spikeinterface_info.get("reader_kwargs") or {}
+    if not isinstance(reader_kwargs, dict):
+        raise utils.InputError(
+            "spikeinterface_info.reader_kwargs must be a dict: one session per sample sheet row (add a row per session "
+            "instead of a list of reader_kwargs)"
+        )
+
+    def as_list(value):
+        return [value] if isinstance(value, str) else list(value or [])
+
+    keep_streams = as_list(spikeinterface_info.get("keep_stream_substrings"))
+    skip_info = as_list(spikeinterface_info.get("skip_stream_substrings"))
+    if keep_streams and skip_info:
+        raise utils.InputError("You cannot use both keep_stream_substrings and skip_stream_substrings")
+
+    session_folder = session if session.is_dir() else session.parent
+
+    def in_session(path):
+        return path if "://" in str(path) or Path(path).is_absolute() else str(session_folder / path)
+
+    # the readers' file arguments (not other *_path kwargs, e.g. NWB's electrical_series_path)
+    file_args = ("file_path", "folder_path", "file_paths", "folder_paths")
+    reader_kwargs = dict(reader_kwargs)
+    for k in [k for k in file_args if reader_kwargs.get(k) is not None]:
+        v = reader_kwargs[k]
+        reader_kwargs[k] = in_session(v) if k.endswith("_path") else [in_session(p) for p in as_list(v)]
+    path_kwargs = {k: reader_kwargs[k] for k in file_args if k in reader_kwargs}
+    if not path_kwargs:
+        path_arg = "folder_path" if session.is_dir() else "file_path"
+        if path_arg not in inspect.signature(reader).parameters:
+            raise utils.InputError(
+                f"The {reader_type} reader takes no {path_arg}: give its paths in spikeinterface_info.reader_kwargs "
+                f"(relative to the session {session.name})"
+            )
+        path_kwargs = {path_arg: str(session)}
+        reader_kwargs[path_arg] = str(session)
+
+    probe_paths = spikeinterface_info.get("probe_paths")
+    if probe_paths is not None and not isinstance(probe_paths, (str, dict)):
+        raise utils.InputError("spikeinterface_info.probe_paths must be a path, or a dict of stream name: path")
+
+    if reader_type in neo_recording_class_dict:
+        num_blocks = se.get_neo_num_blocks(reader_type, **path_kwargs)
+        stream_names, _ = se.get_neo_streams(reader_type, **path_kwargs)
+    else:
+        num_blocks = 1
+        stream_names = [None]
+    logging.info(f"\tReader {reader_type} - Num. blocks {num_blocks} - Streams: {stream_names}")
+
+    recordings = {}
+    for block_index in range(num_blocks):
+        for stream_name in stream_names:
+            if stream_name is not None:
+                if keep_streams and not any(s in stream_name for s in keep_streams):
+                    logging.info(f"\t\tSkipping {stream_name} (keep_stream_substrings: {keep_streams})")
+                    continue
+                if is_skipped(stream_name, skip_info + skip_streams):
+                    continue
+            kwargs = dict(reader_kwargs)
+            if stream_name is not None:
+                kwargs["stream_name"] = stream_name
+            if num_blocks > 1:
+                kwargs["block_index"] = block_index
+            recording = reader(**kwargs)
+            probe_path = probe_paths.get(stream_name) if isinstance(probe_paths, dict) else probe_paths
+            if probe_path is not None:
+                recording.set_probegroup(pi.read_probeinterface(in_session(probe_path)))
+            if not recording.has_probe():
+                raise utils.InputError(
+                    f"No probe for stream {stream_name}: give it in spikeinterface_info.probe_paths "
+                    "(a ProbeInterface file, or a dict of stream name: file)"
+                )
+            recording_name = f"block{block_index}_{stream_name or 'stream0'}_recording"
+            logging.info(f"\tLoaded {recording_name}")
+            recordings[(session_name, recording_name)] = {"raw": recording}
+    return recordings
 
 
 def the_one(paths, what):
@@ -489,26 +587,33 @@ def run() -> None:
                 )
 
     elif INPUT == "spikeinterface":
-        # a recording saved by SpikeInterface (folder, .json or .pkl), loaded with si.load; when the staged path does
-        # not load, its sub-folders are tried, each one a block (as job_dispatch's reader_type "spikeinterface")
-        # shortcut: the other spikeinterface_info readers (reader_type + reader_kwargs + probe_paths) are not ported;
-        # add a per-row reader JSON if they are needed
         si_path = the_one(staged, "SpikeInterface recordings")
         session_name = si_path.stem
         logging.info(f"\tSession name: {session_name}")
-        try:
-            candidates = [(si_path, si.load(str(si_path)))]
-        except Exception:
-            candidates = []
-            for sub_path in sorted(p for p in si_path.iterdir() if p.is_dir()) if si_path.is_dir() else []:
-                try:
-                    candidates.append((sub_path, si.load(str(sub_path))))
-                except Exception:
-                    logging.info(f"\t\t{sub_path.name} is not a SpikeInterface recording")
-        for block_index, (path, recording) in enumerate(candidates):
-            logging.info(f"\tLoaded SpikeInterface recording from {path}")
-            recording_name = f"block{block_index}_stream0_recording"
-            recording_dict[(session_name, recording_name)] = {"raw": recording}
+        # job_dispatch.spikeinterface_info (as in 1.5), for every spikeinterface row: a dict, or its JSON text
+        spikeinterface_info = job_dispatch_params.get("spikeinterface_info") or {"reader_type": "spikeinterface"}
+        if isinstance(spikeinterface_info, str):
+            spikeinterface_info = json.loads(spikeinterface_info)
+        reader_type = spikeinterface_info.get("reader_type", "spikeinterface")
+        logging.info(f"\tSPIKEINTERFACE_INFO: {spikeinterface_info}")
+        if reader_type == "spikeinterface":
+            # a recording saved by SpikeInterface (folder, .json or .pkl), loaded with si.load; when the staged path
+            # does not load, its sub-folders are tried, each one a block
+            try:
+                candidates = [(si_path, si.load(str(si_path)))]
+            except Exception:
+                candidates = []
+                for sub_path in sorted(p for p in si_path.iterdir() if p.is_dir()) if si_path.is_dir() else []:
+                    try:
+                        candidates.append((sub_path, si.load(str(sub_path))))
+                    except Exception:
+                        logging.info(f"\t\t{sub_path.name} is not a SpikeInterface recording")
+            for block_index, (path, recording) in enumerate(candidates):
+                logging.info(f"\tLoaded SpikeInterface recording from {path}")
+                recording_name = f"block{block_index}_stream0_recording"
+                recording_dict[(session_name, recording_name)] = {"raw": recording}
+        else:
+            recording_dict.update(read_with_reader(spikeinterface_info, si_path, session_name, SKIP_STREAMS))
 
     if len(recording_dict) == 0:
         raise utils.InputError("No recordings found to process after parsing the input folder!")

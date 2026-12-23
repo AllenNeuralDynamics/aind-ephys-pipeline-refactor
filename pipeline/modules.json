@@ -17,7 +17,7 @@
           },
           "ephys/jobdispatch": {
             "branch": "main",
-            "git_sha": "caff872751aba832377668bb9cdd3c2b859563aa",
+            "git_sha": "cba72bd40b196ffa5c01be5fbc0e599ea8245414",
             "installed_by": ["modules"]
           },
           "ephys/metadata": {

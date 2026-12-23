@@ -20,7 +20,7 @@
             "schema": "assets/schema_input.json",
             "mimetype": "text/csv",
             "pattern": "^\\S+\\.csv$",
-            "description": "Sample sheet (CSV) with one row per session: id,input,path,skip_streams,start,end. input: aind (path = the session folder: s3:// is read in place, a local folder is staged), spikeglx / openephys (path = the session folder), nwb (path = the .nwb file), spikeinterface (path = a recording saved by SpikeInterface). skip_streams: ';'-separated substrings of stream names not to process. start/end: seconds of every stream to work on (empty: whole recording). Several rows: each session's results under <outdir>/<id>/. Without it, the one session at input_url is processed."
+            "description": "Sample sheet (CSV) with one row per session: id,input,path,skip_streams,start,end. input: aind (path = the session folder: s3:// is read in place, a local folder is staged), spikeglx / openephys (path = the session folder), nwb (path = the .nwb file), spikeinterface (path = a recording saved by SpikeInterface, or a session read with job_dispatch.spikeinterface_info). skip_streams: ';'-separated substrings of stream names not to process. start/end: seconds of every stream to work on (empty: whole recording). Several rows: each session's results under <outdir>/<id>/. Without it, the one session at input_url is processed."
         },
         "input_url": {
             "type": "string",
@@ -184,7 +184,7 @@
                         "spikeinterface"
                     ],
                     "default": "aind",
-                    "description": "Format of the session at input_url (DATA_PATH): aind (the session folder), spikeglx / openephys (the session folder), nwb (the .nwb file), spikeinterface (a recording saved by SpikeInterface). Not used with a sample sheet (--input), whose rows give it."
+                    "description": "Format of the session at input_url (DATA_PATH): aind (the session folder), spikeglx / openephys (the session folder), nwb (the .nwb file), spikeinterface (a recording saved by SpikeInterface, or any format read with job_dispatch.spikeinterface_info). Not used with a sample sheet (--input), whose rows give it."
                 },
                 "nwb_files": {
                     "type": [
@@ -216,16 +216,16 @@
                         "null"
                     ],
                     "default": null,
-                    "description": "Not used (set per session by the sample sheet: input, path, start, end). Configuration for the spikeinterface loader. Only used when input is 'spikeinterface'.",
+                    "description": "The SpikeInterface reader of every 'spikeinterface' session (input 'spikeinterface'), as in 1.5. Null: the session is a recording saved by SpikeInterface. Each session's path (input_url, or the sample sheet's path) is what the reader opens unless reader_kwargs gives a file_path / folder_path; relative paths in reader_kwargs and probe_paths are inside the session folder. One reader for the whole run.",
                     "properties": {
                         "reader_type": {
                             "type": "string",
-                            "description": "The SpikeInterface reader type (e.g., 'plexon', 'neuralynx', 'intan')."
+                            "description": "The SpikeInterface reader (a key of spikeinterface.extractors.recording_extractor_full_dict, e.g. 'intan', 'openephysbinary', 'blackrock', 'binary', 'nwb'), or 'spikeinterface' for a recording saved by SpikeInterface."
                         },
                         "reader_kwargs": {
                             "type": "object",
                             "default": {},
-                            "description": "Keyword arguments passed to the reader (e.g., {'folder': '/path/to/folder'})."
+                            "description": "Keyword arguments passed to the reader (one session: a dict). Without file_path / folder_path, the session itself is opened; relative file_path(s) / folder_path(s) are inside the session folder (e.g. {'file_path': 'recording.rhd'}). A binary recording also needs gain_to_uV and offset_to_uV."
                         },
                         "keep_stream_substrings": {
                             "type": [
@@ -258,13 +258,12 @@
                                 "null"
                             ],
                             "default": null,
-                            "description": "Path(s) to ProbeInterface JSON file(s). If a dict, keys are stream names and values are probe paths."
+                            "description": "ProbeInterface file(s) for readers without a probe: one path, or a dict of stream name: path. Relative paths are inside the session folder. A stream without a probe stops the run."
                         }
                     },
                     "required": [
                         "reader_type"
-                    ],
-                    "hidden": true
+                    ]
                 }
             }
         },

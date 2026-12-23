@@ -65,7 +65,7 @@ ecephys_session,aind,s3://<bucket>/ecephys_<subject>_<date>_<time>,ProbeB;ProbeC
 | `spikeglx` | the SpikeGLX run folder (e.g. `…/run_g0`) | e.g. `imec0.ap` | staged |
 | `openephys` | the folder holding the `Record Node*` folders (or a folder above it) | `<experiment>_<stream>`, e.g. `experiment1_Record Node 101#Neuropix-PXI-100.ProbeA-AP` | staged |
 | `nwb` | the `.nwb` file (HDF5) | the electrical series path with `/` replaced by `-`, e.g. `acquisition-ElectricalSeriesAP` | staged |
-| `spikeinterface` | a recording saved by SpikeInterface (`save()` folder, `.json` or `.pkl`), loaded with `si.load`; a folder that does not load is searched for such recordings one level down, each one a block | `stream0` | staged |
+| `spikeinterface` | without `job_dispatch.spikeinterface_info`: a recording saved by SpikeInterface (`save()` folder, `.json` or `.pkl`), loaded with `si.load`; a folder that does not load is searched for such recordings one level down, each one a block. With it: the file or folder its reader opens (below) | `stream0`; with a reader that has streams, its stream names (e.g. `RHD2000 amplifier channel`) | staged |
 
 - **Job dispatch finds the streams.** `EPHYS_JOBDISPATCH` (a port of
   [aind-ephys-job-dispatch](https://github.com/AllenNeuralDynamics/aind-ephys-job-dispatch)) lists the session's
@@ -89,8 +89,30 @@ ecephys_session,aind,s3://<bucket>/ecephys_<subject>_<date>_<time>,ProbeB;ProbeC
   several, each session's are under `<id>/` (see [output.md](output.md#directory-structure)). A session's per-job
   steps start as soon as its job dispatch finishes, and its QC and NWB steps as soon as its own jobs are done; its
   AIND metadata waits for every session's tasks.
-- **`spikeinterface` input** covers recordings saved by SpikeInterface only; the other readers of job dispatch's
-  `spikeinterface_info` (`reader_type`, `reader_kwargs`, `probe_paths`) are not supported.
+- **`spikeinterface` input with a reader.** `job_dispatch.spikeinterface_info` (as in 1.5) reads the `spikeinterface`
+  sessions with any SpikeInterface reader (`spikeinterface.extractors.recording_extractor_full_dict`: Intan, Open
+  Ephys, Blackrock, binary, NWB, ...); it applies to every `spikeinterface` row of the run:
+  - `reader_type`: the reader; `reader_kwargs`: its arguments. Without a `file_path` / `folder_path`, the reader opens
+    the session itself (the row's `path`); relative `file_path(s)` / `folder_path(s)` are inside the session folder.
+    Absolute paths are used as given, but a container sees only the staged session: keep the files in the session.
+  - `keep_stream_substrings` / `skip_stream_substrings` (not both) select the reader's streams, before the row's
+    `skip_streams`; a reader with blocks (e.g. Open Ephys experiments) gives one recording per block and stream.
+  - `probe_paths`: a ProbeInterface file, or a dict of stream name: file, inside the session folder. A stream without
+    a probe stops the run with a bad-input error, as does a list of `reader_kwargs` (1.5's `multi_session`: add a
+    row per session instead).
+  - A binary recording also needs `gain_to_uV` and `offset_to_uV` in `reader_kwargs`.
+
+  ```json
+  {"job_dispatch": {"spikeinterface_info": {
+      "reader_type": "intan",
+      "reader_kwargs": {"file_path": "recording.rhd"},
+      "keep_stream_substrings": "amplifier",
+      "probe_paths": "probe.json"
+  }}}
+  ```
+
+  On the command line or the Code Ocean App Panel, give it as JSON text:
+  `--job_dispatch.spikeinterface_info '{"reader_type": "intan", ...}'`.
 - **Metadata.** The session's top-level `*.json` files (`data_description.json`, `subject.json`, ...) are staged
   into the steps that need them: required for AIND, optional for the other input types (any `*.json` next to the
   data). For AIND the session name comes from `data_description.json`, else from the folder name; for the other input

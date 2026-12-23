@@ -109,7 +109,7 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
   files and provenance (the session-level steps grouped per row). With several rows each session's results are
   under `<outputDir>/<id>/`; with one row the layout is unchanged.
 - `input` `spikeinterface`: a recording saved by SpikeInterface, loaded with `si.load` (job dispatch's
-  `reader_type: spikeinterface`; the other `spikeinterface_info` readers are not ported).
+  `reader_type: spikeinterface`), or any SpikeInterface reader with `job_dispatch.spikeinterface_info` (Added).
 - `NWB_LFP` runs once per stream (job dispatch's jobs grouped by stream), so the probes' LFP is computed in
   parallel.
 - Job dispatch (`EPHYS_JOB_DISPATCH`, `bin/job_dispatch.py`, a port of aind-ephys-job-dispatch) replaces the per-row
@@ -171,6 +171,13 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
   `job_dispatch.input` (visible and used again, `aind` by default). On Code Ocean the data asset is mounted as `input`
   and its S3 location arrives as `--input_url`. The App Panel has no sample sheet field anymore, and
   `job_dispatch.input` is its second field.
+- `job_dispatch.spikeinterface_info` reads `spikeinterface` sessions with any SpikeInterface reader again, as in 1.5
+  (aind-ephys-modules #6): `reader_type`, `reader_kwargs`, `keep_stream_substrings` / `skip_stream_substrings`,
+  `probe_paths`; visible in the schema and the App Panel (JSON text), `null` by default (a recording saved by
+  SpikeInterface). The reader opens the row's `path` unless `reader_kwargs` gives a `file_path` / `folder_path`;
+  relative paths are inside the session. One session per row: a list of `reader_kwargs` (1.5's `multi_session`) is
+  refused. Fixed from 1.5: multi-stream readers (e.g. Intan) are read per stream (1.5 never matched them as neo
+  readers), and readers with several blocks get `block_index`.
 
 ### Fixed
 
