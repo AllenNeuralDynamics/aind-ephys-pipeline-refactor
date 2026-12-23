@@ -182,6 +182,13 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
   because their other inputs happened to span it. On AWS Batch the analyzers are `s3://` URIs, unchanged.
 - Postprocessing crashed on NWB input (`No such file or directory: 'ecephys_session'`): no metadata files are staged
   for it, so the folder does not exist.
+- The published recording paths did not resolve for a session staged into the tasks (local AIND, SpikeGLX, Open
+  Ephys, NWB; not one read in place from S3), since the results collector no longer remaps them
+  (aind-ephys-modules #5). `preprocessed/<recording>.json` recorded the raw data relative to the task's work directory;
+  it now records it relative to the folder holding the session, as in 1.5, and loads with
+  `si.load(json, base_folder=<that folder>)`. `postprocessed/<recording>.zarr` recorded it relative to its work
+  folder; it now records absolute paths, so the analyzer opens with its recording wherever it is published, as long
+  as the raw data stays where it is.
 
 ## [Unreleased]
 

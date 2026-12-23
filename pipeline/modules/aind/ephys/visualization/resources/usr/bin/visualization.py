@@ -191,7 +191,8 @@ def run() -> None:
             try:
                 # the preprocessed recording (lazy, from the raw data) MUST exist
                 assert recording_file.is_file(), f"Preprocessed recording {recording_file} does not exist"
-                recording = utils.retry_transient(si.load, recording_file, base_folder=preprocessed_folder)
+                # its raw data paths are relative to ecephys_data/ (preprocessing.py)
+                recording = utils.retry_transient(si.load, recording_file, base_folder=data_folder / "ecephys_data")
                 analyzer = utils.retry_transient(si.load, analyzer_folder, load_extensions=False)
                 if skip_times:
                     recording.reset_times()

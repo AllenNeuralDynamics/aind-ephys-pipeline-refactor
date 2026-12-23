@@ -28,7 +28,9 @@ from datetime import datetime, timedelta
 # SPIKEINTERFACE
 import spikeinterface as si
 import spikeinterface.preprocessing as spre
-from spikeinterface.core.core_tools import check_json, SIJsonEncoder
+from spikeinterface.core.core_tools import (
+    check_json, SIJsonEncoder, element_is_path, extractor_dict_iterator, set_value_in_extractor_dict
+)
 
 # AIND
 from aind_data_schema.core.processing import DataProcess, ProcessStage
@@ -50,6 +52,8 @@ cli_args = cli.parse_args()
 # Nextflow stages every input into the task directory; outputs are written there too
 data_folder = Path(".")
 results_folder = Path(".")
+# the staged raw session (ecephys_data/<name>); none when the session is read in place by URI
+staged_data = sorted(Path("ecephys_data").iterdir()) if Path("ecephys_data").is_dir() else []
 
 motion_presets = spre.get_motion_presets()
 
@@ -62,6 +66,35 @@ def dump_to_json_or_pickle(recording, results_folder, base_name, relative_to):
         recording.dump_to_json(results_folder / f"{base_name}.json", relative_to=relative_to)
     else:
         recording.dump_to_pickle(results_folder / f"{base_name}.pkl", relative_to=relative_to)
+
+
+def dump_relative_to_session(recording, results_folder, base_name):
+    """
+    The recording's description, as dump_to_json / dump_to_pickle write it, with every path into the staged session
+    (ecephys_data/<name>; si.load resolved its symlinks) written as <name>/..., relative to the session's parent folder,
+    as 1.5's results collector did: the published preprocessed/<recording>.json loads with
+    si.load(json, base_folder=<the folder holding the raw session>), and the tasks load it with
+    base_folder="ecephys_data". Other paths (s3:// URIs, files outside the session) are kept absolute.
+    """
+    for suffix in (".json", ".pkl"):
+        (results_folder / f"{base_name}{suffix}").unlink(missing_ok=True)
+    is_json = recording.check_serializability("json")
+    d = recording.to_dict(
+        include_annotations=True, include_properties=not is_json, include_extra_metadata=is_json, recursive=True
+    )
+    for element in [e for e in extractor_dict_iterator(d) if element_is_path(e)]:
+        if "://" in str(element.value):
+            continue
+        path = Path(element.value).resolve()
+        for staged in staged_data:
+            real = staged.resolve()
+            if path == real or real in path.parents:
+                set_value_in_extractor_dict(d, element.access_path, (Path(staged.name) / path.relative_to(real)).as_posix())
+                d["relative_paths"] = True
+    if is_json:
+        (results_folder / f"{base_name}.json").write_text(json.dumps(d, indent=4, cls=SIJsonEncoder), encoding="utf8")
+    else:
+        (results_folder / f"{base_name}.pkl").write_bytes(pickle.dumps(d))
 
 
 def run() -> None:
@@ -482,21 +515,11 @@ def run() -> None:
                     )
 
                     # This is to reload the recordings lazily
-                    dump_to_json_or_pickle(
-                        recording_processed,
-                        results_folder,
-                        preprocessing_output_filename,
-                        relative_to=results_folder
-                    )
+                    dump_relative_to_session(recording_processed, results_folder, preprocessing_output_filename)
 
                     # this is to reload the motion-corrected recording lazily
                     if recording_corrected is not None:     
-                        dump_to_json_or_pickle(
-                            recording_corrected,
-                            results_folder,
-                            motioncorrected_output_filename,
-                            relative_to=results_folder
-                        )
+                        dump_relative_to_session(recording_corrected, results_folder, motioncorrected_output_filename)
 
                     recording_drift = recording_bin
                     drift_relative_folder = results_folder
