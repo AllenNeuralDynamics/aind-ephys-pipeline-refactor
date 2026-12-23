@@ -1,0 +1,9 @@
+{
+	"version": 1,
+	"attached_datasets": [
+		{
+			"id": "f1d55862-0543-4a6b-915e-d784cb9ebf03",
+			"mount": "ecephys_711054_2024-02-29_16-26-20"
+		}
+	]
+}
