@@ -177,12 +177,18 @@ workflow AIND_EPHYS {
         stepParams( [ 'quality_control' ] )
     )
 
-    // shortcut: the data_process topic has one item per job and step, so it is grouped per row only once every task
-    // has run (no count to group by); fine while EPHYS_METADATA is quick, group by count if rows should not wait
-    def ch_row_data_process = channel.topic('data_process')
-        .map { meta, files -> [ meta.row, files ] }
-        .groupTuple()
-        .map { row, files -> [ rowMeta[row], files.flatten() ] }
+    // every step's data process, one item per job and step, gathered per row as soon as the row's jobs are done (the
+    // data_process topic has no per-row count, so a row would wait for every other row). Sorted, as they arrive in any
+    // order and EPHYS_METADATA hashes the list: unsorted, it reran on -resume
+    def job_data_process = [
+        EPHYS_PREPROCESSING.out.data_process,
+        SPIKESORT.out.sorted.map { meta, _sorted, _sorted_motion, sort_dp, _status -> [ meta, sort_dp ] },
+        EPHYS_POSTPROCESSING.out.data_process,
+        EPHYS_CURATION.out.data_process,
+        EPHYS_VISUALIZATION.out.data_process
+    ]
+    def ch_row_data_process = perRow( job_data_process.inject { a, b -> a.mix( b ) }, rowMeta, job_data_process.size() )
+        .map { meta, files -> [ meta, files.flatten().sort { f -> f.name } ] }
     def ch_row_session = ch_rows.map { r -> [ r[0], r[6] ] }
 
     // Session-level AIND metadata, from small JSON files only: every step's data process (the data_process topic),
@@ -278,11 +284,12 @@ def descriptionOf(preprocessed) {
 }
 
 //
-// Per-job items [ meta, item ] gathered per row: [ row meta, [ one item per job ] ], as soon as the row's jobs are done
+// Per-job items [ meta, item ] gathered per row: [ row meta, [ per_job items per job ] ], as soon as the row's jobs are
+// done
 //
-def perRow(ch, rowMeta) {
+def perRow(ch, rowMeta, int per_job = 1) {
     return ch
-        .map { meta, item -> [ groupKey( rowMeta[meta.row], meta.row_jobs ), item ] }
+        .map { meta, item -> [ groupKey( rowMeta[meta.row], meta.row_jobs * per_job ), item ] }
         .groupTuple()
         .map { key, items -> [ key.getGroupTarget(), items ] }
 }

@@ -95,6 +95,8 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
 - Several sessions per run: every row is processed, each with its own job dispatch, AIND metadata, QC report, NWB
   files and provenance (the session-level steps grouped per row). With several rows each session's results are
   under `<outputDir>/<id>/`; with one row the layout is unchanged.
+- `EPHYS_METADATA` runs per row as soon as the row's jobs are done, instead of after every row's (it gathered
+  the `data_process` topic, which has no per-row count). Its inputs are sorted, so it is cached on `-resume`.
 - `input` `spikeinterface`: a recording saved by SpikeInterface, loaded with `si.load` (job dispatch's
   `reader_type: spikeinterface`; the other `spikeinterface_info` readers are not ported).
 - `NWB_LFP` runs once per stream (job dispatch's jobs grouped by stream), so the probes' LFP is computed in
