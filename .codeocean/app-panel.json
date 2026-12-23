@@ -24,7 +24,7 @@
             "category": "pipeline_options",
             "name": "job_dispatch.input",
             "param_name": "job_dispatch.input",
-            "description": "Format of the session at input_url (DATA_PATH): aind (the session folder), spikeglx / openephys (the session folder), nwb (the .nwb file), spikeinterface (a recording saved by SpikeInterface). Not used with a sample sheet (--input), whose rows give it.",
+            "description": "Format of the session at input_url (DATA_PATH): aind (the session folder), spikeglx / openephys (the session folder), nwb (the .nwb file), spikeinterface (a recording saved by SpikeInterface, or any format read with job_dispatch.spikeinterface_info). Not used with a sample sheet (--input), whose rows give it.",
             "type": "list",
             "value_type": "string",
             "default_value": "aind",
@@ -41,7 +41,7 @@
             "category": "pipeline_options",
             "name": "input",
             "param_name": "input",
-            "description": "Sample sheet (CSV) with one row per session: id,input,path,skip_streams,start,end. input: aind (path = the session folder: s3:// is read in place, a local folder is staged), spikeglx / openephys (path = the session folder), nwb (path = the .nwb file), spikeinterface (path = a recording saved by SpikeInterface). skip_streams: ';'-separated substrings of stream names not to process. start/end: seconds of every stream to work on (empty: whole recording). Several rows: each session's results under <outdir>/<id>/. Without it, the one session at input_url is processed. (null: none)",
+            "description": "Sample sheet (CSV) with one row per session: id,input,path,skip_streams,start,end. input: aind (path = the session folder: s3:// is read in place, a local folder is staged), spikeglx / openephys (path = the session folder), nwb (path = the .nwb file), spikeinterface (path = a recording saved by SpikeInterface, or a session read with job_dispatch.spikeinterface_info). skip_streams: ';'-separated substrings of stream names not to process. start/end: seconds of every stream to work on (empty: whole recording). Several rows: each session's results under <outdir>/<id>/. Without it, the one session at input_url is processed. (null: none)",
             "type": "text",
             "value_type": "string",
             "default_value": "null"
@@ -181,6 +181,16 @@
             "type": "text",
             "value_type": "string",
             "default_value": "300"
+        },
+        {
+            "id": "cef1172cf78d1690",
+            "category": "job_dispatch",
+            "name": "job_dispatch.spikeinterface_info",
+            "param_name": "job_dispatch.spikeinterface_info",
+            "description": "The SpikeInterface reader of every 'spikeinterface' session (input 'spikeinterface'), as in 1.5. Null: the session is a recording saved by SpikeInterface. Each session's path (input_url, or the sample sheet's path) is what the reader opens unless reader_kwargs gives a file_path / folder_path; relative paths in reader_kwargs and probe_paths are inside the session folder. One reader for the whole run. (JSON object) (null: none)",
+            "type": "text",
+            "value_type": "string",
+            "default_value": "null"
         },
         {
             "id": "c707e56840c8d3b3",

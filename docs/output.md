@@ -4,7 +4,7 @@
 
 This document describes the output produced by the pipeline. The steps run in the Nextflow work directory, and the
 workflow outputs (the `output {}` block of `main.nf`) publish their results to the results directory: the
-pipeline's `outputDir`: `RESULTS_PATH`, or `-output-dir` when given (`nextflow.config`). Each job's results are
+pipeline's `outputDir`: `--outdir`, else `RESULTS_PATH`, or `-output-dir` when given (`nextflow.config`). Each job's results are
 published as soon as its task finishes, renamed into the layout below; the session-level files (AIND metadata, the
 quality control report, NWB files, provenance) when their step finishes. With one sample sheet row the layout is at
 the top of the results directory; with several, each session has its own copy of it under `<outputDir>/<id>/`.
@@ -198,6 +198,8 @@ nextflow run pipeline/main.nf -profile docker --input samplesheet.csv \
 import spikeinterface as si
 import spikeinterface.preprocessing as spre
 
+# the raw data is recorded relative to the folder holding the session (the sample sheet's path); a session read in
+# place from S3 is recorded by its s3:// URI, and needs no base_folder
 recording_preprocessed = si.load(
     "path-to-preprocessed.json",
     base_folder="path-to-raw-data-parent"
@@ -228,6 +230,11 @@ sorting_analyzer = si.load("path-to-postprocessed-folder.zarr")
 unit_locations = sorting_analyzer.get_extension("unit_locations").get_data()
 qm = sorting_analyzer.get_extension("quality_metrics").get_data()
 ```
+
+The analyzer refers to its recording (the preprocessed recording) by the raw data's absolute path (or `s3://` URI),
+so it opens with the recording as long as the raw data is where the run read it. Otherwise it opens without one; set
+it from `preprocessed/` with `sorting_analyzer.set_temporary_recording(recording_preprocessed)`. A session staged
+from S3 into an AWS Batch task is recorded by its path in the task, so its analyzer always opens without one.
 
 The `default_qc` and `decoder_label` properties are also included in the `SortingAnalyzer`:
 `sorting_analyzer.get_sorting_property("default_qc")`.

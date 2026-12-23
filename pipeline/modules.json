@@ -17,7 +17,7 @@
           },
           "ephys/jobdispatch": {
             "branch": "main",
-            "git_sha": "caff872751aba832377668bb9cdd3c2b859563aa",
+            "git_sha": "cba72bd40b196ffa5c01be5fbc0e599ea8245414",
             "installed_by": ["modules"]
           },
           "ephys/metadata": {
@@ -27,12 +27,12 @@
           },
           "ephys/postprocessing": {
             "branch": "main",
-            "git_sha": "caff872751aba832377668bb9cdd3c2b859563aa",
+            "git_sha": "d251ef9ed80b31331c4f8c15466b8c46dcb88cbd",
             "installed_by": ["modules"]
           },
           "ephys/preprocessing": {
             "branch": "main",
-            "git_sha": "caff872751aba832377668bb9cdd3c2b859563aa",
+            "git_sha": "d251ef9ed80b31331c4f8c15466b8c46dcb88cbd",
             "installed_by": ["modules"]
           },
           "ephys/qccollector": {
@@ -42,12 +42,12 @@
           },
           "ephys/qualitycontrol": {
             "branch": "main",
-            "git_sha": "caff872751aba832377668bb9cdd3c2b859563aa",
+            "git_sha": "d251ef9ed80b31331c4f8c15466b8c46dcb88cbd",
             "installed_by": ["modules"]
           },
           "ephys/visualization": {
             "branch": "main",
-            "git_sha": "caff872751aba832377668bb9cdd3c2b859563aa",
+            "git_sha": "d251ef9ed80b31331c4f8c15466b8c46dcb88cbd",
             "installed_by": ["modules"]
           },
           "kilosort25/spikesort": {

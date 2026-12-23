@@ -27,6 +27,19 @@ is rebased on the 1.5.3 step pins.
 - Pre-commit hooks update the modules (`nf-core modules update --all`, `nf-core subworkflows update --all`) and
   `pipeline/bin/` on every commit; CI (`.github/workflows/modules.yml`) fails when they are behind aind-ephys-modules.
 
+### Backends as profiles
+
+- `slurm` profile and `pipeline/assets/slurm_submit.sh` (from 1.5's `nextflow_slurm.config` and `slurm_submit.sh`;
+  untested): every step a SLURM job, run with Apptainer; queues from `SLURM_QUEUE` / `SLURM_GPU_QUEUE`
+  (environment: the profiles can't read `--` parameters under every config parser); the per-job steps' time limits
+  scale with the job's duration (4x preprocessing, sorting and postprocessing, 2x visualization and QC, a sixth for
+  curation; the LFP 2x its stream's longest job; at least 1 h, times the attempt). Each job's meta now carries its
+  `duration` (from its job file) and `stream_duration`.
+- The `docker`, `apptainer` and `singularity` profiles cap every task at the machine's CPUs and memory
+  (`process.resourceLimits`): a machine with less than 64 GB no longer needs a `-c` config.
+- `codeocean` tags the jobs with 1.5's cost label (`resourceLabels`, `allen-batch-pipeline: aind-ephys-pipeline`).
+- `--outdir` sets the results directory again, before `RESULTS_PATH` (`-output-dir` still overrides both).
+
 ### Parameters: the 1.5 layout is back
 
 The flat, prefixed parameters (`kilosort4_batch_size`, `preprocessing_filter_type`, ...) mentioned below are replaced
@@ -98,7 +111,7 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
 - `EPHYS_METADATA` runs per row as soon as the row's jobs are done, instead of after every row's (it gathered
   the `data_process` topic, which has no per-row count). Its inputs are sorted, so it is cached on `-resume`.
 - `input` `spikeinterface`: a recording saved by SpikeInterface, loaded with `si.load` (job dispatch's
-  `reader_type: spikeinterface`; the other `spikeinterface_info` readers are not ported).
+  `reader_type: spikeinterface`), or any SpikeInterface reader with `job_dispatch.spikeinterface_info` (Added).
 - `NWB_LFP` runs once per stream (job dispatch's jobs grouped by stream), so the probes' LFP is computed in
   parallel.
 - Job dispatch (`EPHYS_JOB_DISPATCH`, `bin/job_dispatch.py`, a port of aind-ephys-job-dispatch) replaces the per-row
@@ -160,6 +173,13 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
   `job_dispatch.input` (visible and used again, `aind` by default). On Code Ocean the data asset is mounted as `input`
   and its S3 location arrives as `--input_url`. The App Panel has no sample sheet field anymore, and
   `job_dispatch.input` is its second field.
+- `job_dispatch.spikeinterface_info` reads `spikeinterface` sessions with any SpikeInterface reader again, as in 1.5
+  (aind-ephys-modules #6): `reader_type`, `reader_kwargs`, `keep_stream_substrings` / `skip_stream_substrings`,
+  `probe_paths`; visible in the schema and the App Panel (JSON text), `null` by default (a recording saved by
+  SpikeInterface). The reader opens the row's `path` unless `reader_kwargs` gives a `file_path` / `folder_path`;
+  relative paths are inside the session. One session per row: a list of `reader_kwargs` (1.5's `multi_session`) is
+  refused. Fixed from 1.5: multi-stream readers (e.g. Intan) are read per stream (1.5 never matched them as neo
+  readers), and readers with several blocks get `block_index`.
 
 ### Fixed
 
@@ -171,6 +191,13 @@ by the 1.5 parameters, nested by step. The flat names below are those of the ear
   because their other inputs happened to span it. On AWS Batch the analyzers are `s3://` URIs, unchanged.
 - Postprocessing crashed on NWB input (`No such file or directory: 'ecephys_session'`): no metadata files are staged
   for it, so the folder does not exist.
+- The published recording paths did not resolve for a session staged into the tasks (local AIND, SpikeGLX, Open
+  Ephys, NWB; not one read in place from S3), since the results collector no longer remaps them
+  (aind-ephys-modules #5). `preprocessed/<recording>.json` recorded the raw data relative to the task's work directory;
+  it now records it relative to the folder holding the session, as in 1.5, and loads with
+  `si.load(json, base_folder=<that folder>)`. `postprocessed/<recording>.zarr` recorded it relative to its work
+  folder; it now records absolute paths, so the analyzer opens with its recording wherever it is published, as long
+  as the raw data stays where it is.
 
 ## [Unreleased]
 

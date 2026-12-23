@@ -80,7 +80,7 @@ nextflow run pipeline/main.nf \
     -output-dir /path/to/results
 ```
 
-The results go to `RESULTS_PATH`, or to `-output-dir` when given (see [docs/usage.md](docs/usage.md#running-the-pipeline)).
+The results go to `--outdir`, else `RESULTS_PATH`, or to `-output-dir` when given (see [docs/usage.md](docs/usage.md#running-the-pipeline)).
 Choose the sorter with `--spikesorting.sorter` (`kilosort4` by default). Every parameter and its default is in
 [`pipeline/assets/default_params.json`](pipeline/assets/default_params.json), one section per step as in the 1.5
 pipeline, described in [`pipeline/nextflow_schema.json`](pipeline/nextflow_schema.json); override them with dotted

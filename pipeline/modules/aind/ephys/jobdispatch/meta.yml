@@ -46,7 +46,10 @@ input:
   - step_params:
       type: string
       description: |
-        JSON text of the step's parameters (`global_job_kwargs`, `logging` and `job_dispatch`), written to params.json in the task
+        JSON text of the step's parameters (`global_job_kwargs`, `logging` and `job_dispatch`), written to params.json in the task.
+        For spikeinterface input, `job_dispatch.spikeinterface_info` selects the reader (`reader_type`,
+        `reader_kwargs`, `keep_stream_substrings` / `skip_stream_substrings`, `probe_paths`; relative paths are
+        inside the session); without it, the session is a recording saved by SpikeInterface
 output:
   jobs:
     - - meta:

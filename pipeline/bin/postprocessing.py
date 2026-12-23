@@ -22,6 +22,8 @@ os.environ["NUMBA_NUM_THREADS"] = str(max(1, _task_cpus.parse_known_args()[0].n_
 
 import sys
 import numpy as np
+import numcodecs
+import zarr
 from pathlib import Path
 import shutil
 import json
@@ -187,7 +189,8 @@ def run() -> None:
                 preprocessed_file = preprocessed_folder / f"{preprocessed_stem}{suffix}"
                 if preprocessed_file.is_file():
                     try:
-                        recording_lazy = utils.retry_transient(si.load, preprocessed_file, base_folder=data_folder)
+                        # its raw data paths are relative to ecephys_data/ (preprocessing.py)
+                        recording_lazy = utils.retry_transient(si.load, preprocessed_file, base_folder=data_folder / "ecephys_data")
                         logging.info(f"\tLoaded lazy recording from {suffix[1:]}")
                         break
                     except Exception as e:
@@ -363,6 +366,18 @@ def run() -> None:
         logging.info("\tSaving SortingAnalyzer to zarr")
         with timed("saving to zarr"):
             sorting_analyzer = sorting_analyzer.save_as(format="zarr", folder=postprocessing_output_folder)
+        analyzer_root = zarr.open(postprocessing_output_folder, mode="r+")
+        if recording_lazy is not None and "recording" in analyzer_root:
+            # SpikeInterface writes the recording's paths relative to the analyzer's folder, which no longer resolve once
+            # the analyzer is published elsewhere: write them absolute (the raw data's real location; s3:// URIs as is)
+            codec = analyzer_root["recording"].filters[0]
+            rec_dict = recording_lazy.to_dict(recursive=True)
+            if isinstance(codec, numcodecs.JSON):
+                rec_dict = check_json(rec_dict)
+            analyzer_root.create_dataset(
+                "recording", data=np.array([rec_dict], dtype=object), object_codec=codec, overwrite=True
+            )
+            zarr.consolidate_metadata(analyzer_root.store)
         try:
             shutil.rmtree(scratch_folder / "tmp_analyzer")
         except:

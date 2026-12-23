@@ -204,8 +204,8 @@ def run() -> None:
         recording_preprocessed = None
         if ecephys_sorted_folder is not None:
             preprocessed_json_file = ecephys_sorted_folder / f"preprocessed_{recording_name}.json"
-            # paths in the preprocessed JSON are relative to the task directory, where the session is staged
-            base_folder = data_folder
+            # paths in the preprocessed JSON are relative to ecephys_data/, where the session is staged (preprocessing.py)
+            base_folder = data_folder / "ecephys_data"
             recording_preprocessed = load_preprocessed_recording(
                 preprocessed_json_file, session_name, ecephys_folder, base_folder
             )
